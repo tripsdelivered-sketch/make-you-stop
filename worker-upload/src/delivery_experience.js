@@ -162,6 +162,35 @@ export async function recordDeliveryEvent(request, env) {
   if (body.job_id && !safeId(body.job_id)) return json({ success:false, error:"Invalid job_id" }, 400);
   const eventType = String(body.event_type || "").trim();
   if (!eventType || eventType.length > 100) return json({ success:false, error:"Invalid event_type" }, 400);
+  // Sandbox confirmation is recorded separately; never set the live order sent timestamp.
+  if (eventType === "test_email_sent") {
+    const metadata = body.metadata || {};
+    if (!safeId(body.job_id) || metadata.test_mode !== true ||
+        metadata.recipient !== "hello@makeyoustop.com" ||
+        typeof metadata.provider_message_id !== "string" ||
+        !/^[A-Za-z0-9_.-]{1,250}$/.test(metadata.provider_message_id)) {
+      return json({ success:false, error:"Invalid test email confirmation" }, 400);
+    }
+    const job = await env.DB.prepare("SELECT job_id FROM job_context WHERE order_id=? AND job_id=?")
+      .bind(body.order_id, body.job_id).first();
+    if (!job) return json({ success:false, error:"Order job not found" }, 404);
+    const built = await env.DB.prepare("SELECT event_id FROM delivery_events WHERE order_id=? AND job_id=? AND event_type='delivery_email_built' LIMIT 1")
+      .bind(body.order_id, body.job_id).first();
+    if (!built) return json({ success:false, error:"Delivery email has not been built" }, 409);
+    const event_id = "evt_" + (await sha256Hex(JSON.stringify([body.order_id, body.job_id, eventType, metadata.provider_message_id]))).slice(0,24);
+    await env.DB.prepare(`INSERT OR IGNORE INTO delivery_events
+      (event_id, order_id, job_id, event_type, metadata_json, created_at)
+      VALUES (?, ?, ?, ?, ?, datetime('now'))`)
+      .bind(event_id, body.order_id, body.job_id, eventType, JSON.stringify({
+        test_mode:true, recipient:metadata.recipient, provider_message_id:metadata.provider_message_id
+      })).run();
+    return json({ success:true, event_id, test_mode:true, live_order_marked_sent:false });
+  }
+  // Live confirmation must be implemented against a persisted, verified payment mode.
+  // An authenticated caller cannot set a live delivery timestamp via this event interface.
+  if (["email_sent","delivery_email_sent","live_email_sent","order_delivered"].includes(eventType)) {
+    return json({ success:false, error:"Live delivery confirmation is not enabled" }, 409);
+  }
   const event_id = await insertEvent(env, body.order_id, body.job_id || null, eventType, body.metadata || {});
   return json({ success:true, event_id });
 }
