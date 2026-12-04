@@ -1,3 +1,4 @@
+import { ensureCoreSchema } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
@@ -765,12 +766,14 @@ export default {
       }
 
       if (request.method === "GET" && path === "/health") {
+        await ensureCoreSchema(env);
         return json({
           success: true,
           service: "make-you-stop-backend",
           bucket: BUCKET_NAME,
           d1_configured: Boolean(env.DB),
-          r2_configured: Boolean(env.BUCKET)
+          r2_configured: Boolean(env.BUCKET),
+          core_schema_ready: true
         });
       }
 
