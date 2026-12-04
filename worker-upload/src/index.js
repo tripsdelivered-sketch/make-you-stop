@@ -1,3 +1,4 @@
+import { registerPaidCheckout } from "./checkout_registration.js";
 import { ensureCoreSchema } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
@@ -780,6 +781,10 @@ export default {
       // Backward-compatible Guide upload: existing Make #410 can continue PUT /
       if (request.method === "PUT" && (path === "/" || path === "/upload")) {
         return uploadObject(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/checkouts/register") {
+        return registerPaidCheckout(request, env);
       }
 
       if (request.method === "POST" && path === "/api/deliverables/complete") {
