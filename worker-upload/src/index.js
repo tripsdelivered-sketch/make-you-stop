@@ -1,4 +1,4 @@
-import { ensureCoreSchema, bootstrapExistingImageWordsCanary } from "./core_schema.js";
+import { ensureCoreSchema } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
@@ -775,14 +775,6 @@ export default {
           r2_configured: Boolean(env.BUCKET),
           core_schema_ready: true
         });
-      }
-
-      // Temporary hostname-locked migration route for the existing paid Image / Words canary.
-      if (request.method === "GET" && path === "/test/bootstrap-existing-image-words-canary") {
-        if (url.hostname !== "make-you-stop-upload.make-you-stop.workers.dev") {
-          return json({ success: false, error: "Migration route unavailable on this host" }, 404);
-        }
-        return json(await bootstrapExistingImageWordsCanary(env));
       }
 
       // Backward-compatible Guide upload: existing Make #410 can continue PUT /
