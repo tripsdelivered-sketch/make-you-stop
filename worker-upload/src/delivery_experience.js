@@ -259,6 +259,78 @@ function nextStepCards(productKey) {
   return [["Create another personalised creative →","Return to Make You Stop with your saved creator/brand context."],["Explore another format →","Choose the next format that fits your idea."],different];
 }
 
+// Resolve actual finished files for lanes with a separate binary output.
+// The existing presentation button and Hooks behavior remain unchanged.
+async function finishedFileLinks(request, env, body, productKey) {
+  const types = {
+    video_reel: { kind:"videos", mime:"video/mp4", ext:".mp4", label:"Download finished video (MP4)" },
+    image_words: { kind:"images", mime:"image/png", ext:".png", label:"Download finished image" },
+    guide_ebook: { kind:"guides", mime:"application/pdf", ext:".pdf", label:"Download finished guide (PDF)" }
+  };
+  const type = types[productKey];
+  if (!type) return [];
+  if (!safeId(body.job_id)) throw new Error("A job ID is required for finished file delivery");
+  const { results: rows } = await env.DB.prepare(`SELECT deliverable_id, r2_key, mime_type, content_json
+    FROM deliverables WHERE order_id=? AND job_id=? AND deliverable_type=? AND status='completed'`)
+    .bind(body.order_id, body.job_id, productKey).all();
+  if (rows.length !== 1) throw new Error("Expected one completed deliverable for the job");
+  const row = rows[0];
+  let files;
+  if (productKey === "image_words") {
+    const manifest = JSON.parse(row.content_json || "{}");
+    if (!Array.isArray(manifest.images) || !manifest.images.length ||
+        Number(manifest.image_count) !== manifest.images.length) {
+      throw new Error("Finished image manifest is incomplete");
+    }
+    files = [];
+    for (const item of manifest.images) {
+      if (!safeId(item.component_id)) throw new Error("Invalid image component");
+      const component = await env.DB.prepare(`SELECT r2_key, mime_type FROM deliverable_components
+        WHERE component_id=? AND deliverable_id=? AND order_id=? AND job_id=? AND status='completed'`)
+        .bind(item.component_id, row.deliverable_id, body.order_id, body.job_id).first();
+      if (!component || component.r2_key !== item.r2_key || component.mime_type !== item.mime_type) {
+        throw new Error("Image component does not match the completed manifest");
+      }
+      files.push(component);
+    }
+  } else {
+    files = [row];
+  }
+  const seen = new Set();
+  for (const file of files) {
+    const prefix = type.kind + "/" + body.order_id + "/" + body.job_id + "/";
+    if (typeof file.r2_key !== "string" || !file.r2_key.startsWith(prefix) ||
+        !/^[A-Za-z0-9_.-]+$/.test(file.r2_key.slice(prefix.length)) ||
+        !file.r2_key.endsWith(type.ext) || file.mime_type !== type.mime || seen.has(file.r2_key)) {
+      throw new Error("Invalid or duplicate finished file reference");
+    }
+    seen.add(file.r2_key);
+    const object = await env.BUCKET.head(file.r2_key);
+    if (!object || object.size <= 0 || object.httpMetadata?.contentType !== type.mime) {
+      throw new Error("Finished file is missing or has unexpected metadata");
+    }
+  }
+  const links = [];
+  for (let i=0; i<files.length; i++) {
+    const file = files[i];
+    const token = randomToken();
+    const tokenHash = await sha256Hex(token);
+    const expires = new Date(Date.now() + 365 * 86400000).toISOString();
+    const name = productKey === "image_words" ? `make-you-stop-image-${i+1}.png` : `make-you-stop-${productKey}${type.ext}`;
+    await env.DB.prepare(`INSERT INTO download_tokens
+      (token_hash, order_id, r2_key, display_name, mime_type, active, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, 1, datetime('now'), ?)`)
+      .bind(tokenHash, body.order_id, file.r2_key, name, type.mime, expires).run();
+    const label = productKey === "image_words" ? `${type.label} ${i+1} (PNG)` : type.label;
+    const url = await makeTrackedUrl(request, env, {
+      order_id:body.order_id, job_id:body.job_id, link_type:"finished_file_download",
+      label, destination_url:`${new URL(request.url).origin}/download/${token}`
+    });
+    links.push({ label, url, mime_type:type.mime });
+  }
+  return links;
+}
+
 export async function buildDeliveryEmail(request, env) {
   const e = auth(request, env); if (e) return e;
   await ensureTables(env);
@@ -272,6 +344,17 @@ export async function buildDeliveryEmail(request, env) {
   const returnUrl = safeUrl(body.return_url);
   if (!deliveryUrl) return json({ success:false, error:"delivery_url is required" }, 400);
   if (!returnUrl) return json({ success:false, error:"return_url is required" }, 400);
+
+  let finishedFiles;
+  try {
+    finishedFiles = await finishedFileLinks(request, env, body, productKey);
+  } catch (error) {
+    await insertEvent(env, body.order_id, body.job_id || null, "delivery_files_not_ready", { product_key:productKey });
+    return json({ success:false, error:"Finished file delivery is not ready" }, 409);
+  }
+  const finishedHtml = finishedFiles.map(file => `<a class="button" href="${escapeHtml(file.url)}">${escapeHtml(file.label)}</a>`).join("");
+  const finishedText = finishedFiles.map(file => `${file.label}: ${file.url}`).join("\n");
+  const primaryLabel = finishedFiles.length ? "Open supporting presentation (PDF)" : `Open your ${copy.name}`;
 
   const openUrl = await makeTrackedUrl(request, env, {
     order_id:body.order_id, job_id:body.job_id || null, link_type:"delivery_open",
@@ -309,7 +392,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 </style></head><body><div class="wrap"><div class="card">
 <div class="head"><div class="brand">MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1>${escapeHtml(copy.heading)}</h1></div>
 <div class="body"><p>${escapeHtml(copy.intro)}</p><p>${escapeHtml(copy.detail)}</p>
-<a class="button" href="${escapeHtml(openUrl)}">Open your ${escapeHtml(copy.name)}</a>
+<a class="button" href="${escapeHtml(openUrl)}">${escapeHtml(primaryLabel)}</a>${finishedHtml}
 <div class="next"><h2>Want to take this further?</h2><p>Keep the momentum going without starting from scratch. Your creator/brand context can carry into the next job.</p>
 <div class="next-grid">${cardsHtml}</div></div>
 </div></div>
@@ -317,7 +400,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 <a href="${escapeHtml(terms)}">Terms &amp; Conditions</a> · <a href="${escapeHtml(refund)}">Refund Policy</a> · <a href="${escapeHtml(privacy)}">Privacy Policy</a></div>
 </div></body></html>`;
 
-  const text = `${copy.intro}\n\n${copy.detail}\n\nOpen your ${copy.name}: ${openUrl}\n\nWant to take this further?\n${cards.map(([title, detail]) => `${title} ${detail}`).join("\n")}\nSee your next options: ${upgradeUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
+  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}\n\nWant to take this further?\n${cards.map(([title, detail]) => `${title} ${detail}`).join("\n")}\nSee your next options: ${upgradeUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
 
   await insertEvent(env, body.order_id, body.job_id || null, "delivery_email_built", { product_key:productKey });
 
@@ -327,7 +410,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
     subject:copy.subject,
     html,
     text,
-    links:{ delivery:openUrl, upgrade:upgradeUrl, terms, refund_policy:refund, privacy_policy:privacy, shop:`${SHOP_BASE}/#shop` },
+    links:{ delivery:openUrl, ...(finishedFiles.length ? { finished_files:finishedFiles } : {}), upgrade:upgradeUrl, terms, refund_policy:refund, privacy_policy:privacy, shop:`${SHOP_BASE}/#shop` },
     presentation:{ brand:"make_you_stop", theme:"black_coral", mobile_first:true, desktop_friendly:true, max_email_width_px:620 },
     tracking:{ delivery_open:true, upgrade_click:true, trace_endpoint:`/api/orders/${body.order_id}/trace` },
     send_state:"not_sent"
