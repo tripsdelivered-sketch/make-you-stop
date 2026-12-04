@@ -1,0 +1,488 @@
+{
+  "schema_version": 1,
+  "status": "staged_not_registered",
+  "manifests": [
+    {
+      "product_key": "tiktok_shop_readiness_sprint",
+      "display_name": "Readiness Sprint",
+      "manifest_version": 1,
+      "offer_contract": {
+        "currency": "AUD",
+        "amount_minor": 79700,
+        "quote_required": false,
+        "hooks_target": 10,
+        "short_form_concepts_target": 3,
+        "finished_images": 1,
+        "finished_visual_videos": 1,
+        "storyboard_showcases": 1,
+        "unboxing_concepts": 0,
+        "video_audio": "none",
+        "requires_scope_review": false
+      },
+      "jobs": [
+        {
+          "job_key": "hooks_1",
+          "role": "primary",
+          "deliverable_type": "hooks",
+          "requested_lane": "hooks",
+          "counts_toward_expected": true,
+          "sequence_index": 1,
+          "delivery_order": 1,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_1",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 2,
+          "delivery_order": 2,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_1",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 3,
+          "delivery_order": 3,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "storyboard_showcase_1",
+          "role": "primary",
+          "deliverable_type": "storyboard_showcase",
+          "requested_lane": "storyboard_showcase",
+          "counts_toward_expected": true,
+          "sequence_index": 4,
+          "delivery_order": 4,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "what_to_say_guide_1",
+          "role": "primary",
+          "deliverable_type": "what_to_say_guide",
+          "requested_lane": "what_to_say_guide",
+          "counts_toward_expected": true,
+          "sequence_index": 5,
+          "delivery_order": 5,
+          "intake_type": "creative_brief"
+        }
+      ],
+      "planning_requirements": {
+        "commerce_concepts": 3,
+        "cta_bank": true,
+        "live_openings": false,
+        "content_roadmap": false,
+        "creator_brief": false
+      },
+      "launch_gate": {
+        "enabled": false,
+        "stripe_mapping_verified": false,
+        "multi_job_delivery_verified": false,
+        "distinct_creative_verified": false,
+        "planning_sections_verified": false
+      }
+    },
+    {
+      "product_key": "tiktok_shop_launch_system",
+      "display_name": "Launch System",
+      "manifest_version": 1,
+      "offer_contract": {
+        "currency": "AUD",
+        "amount_minor": 149700,
+        "quote_required": false,
+        "hooks_target": 20,
+        "short_form_concepts_target": 6,
+        "finished_images": 3,
+        "finished_visual_videos": 3,
+        "storyboard_showcases": 2,
+        "unboxing_concepts": 2,
+        "video_audio": "none",
+        "requires_scope_review": false
+      },
+      "jobs": [
+        {
+          "job_key": "hooks_1",
+          "role": "primary",
+          "deliverable_type": "hooks",
+          "requested_lane": "hooks",
+          "counts_toward_expected": true,
+          "sequence_index": 1,
+          "delivery_order": 1,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "hooks_2",
+          "role": "primary",
+          "deliverable_type": "hooks",
+          "requested_lane": "hooks",
+          "counts_toward_expected": true,
+          "sequence_index": 2,
+          "delivery_order": 2,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_1",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 3,
+          "delivery_order": 3,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_2",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 4,
+          "delivery_order": 4,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_3",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 5,
+          "delivery_order": 5,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_1",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 6,
+          "delivery_order": 6,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_2",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 7,
+          "delivery_order": 7,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_3",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 8,
+          "delivery_order": 8,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "storyboard_showcase_1",
+          "role": "primary",
+          "deliverable_type": "storyboard_showcase",
+          "requested_lane": "storyboard_showcase",
+          "counts_toward_expected": true,
+          "sequence_index": 9,
+          "delivery_order": 9,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "storyboard_showcase_2",
+          "role": "primary",
+          "deliverable_type": "storyboard_showcase",
+          "requested_lane": "storyboard_showcase",
+          "counts_toward_expected": true,
+          "sequence_index": 10,
+          "delivery_order": 10,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "unboxing_product_reveal_1",
+          "role": "primary",
+          "deliverable_type": "unboxing_product_reveal",
+          "requested_lane": "unboxing_product_reveal",
+          "counts_toward_expected": true,
+          "sequence_index": 11,
+          "delivery_order": 11,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "unboxing_product_reveal_2",
+          "role": "primary",
+          "deliverable_type": "unboxing_product_reveal",
+          "requested_lane": "unboxing_product_reveal",
+          "counts_toward_expected": true,
+          "sequence_index": 12,
+          "delivery_order": 12,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "what_to_say_guide_1",
+          "role": "primary",
+          "deliverable_type": "what_to_say_guide",
+          "requested_lane": "what_to_say_guide",
+          "counts_toward_expected": true,
+          "sequence_index": 13,
+          "delivery_order": 13,
+          "intake_type": "creative_brief"
+        }
+      ],
+      "planning_requirements": {
+        "commerce_concepts": 6,
+        "cta_bank": true,
+        "live_openings": true,
+        "content_roadmap": true,
+        "creator_brief": false
+      },
+      "launch_gate": {
+        "enabled": false,
+        "stripe_mapping_verified": false,
+        "multi_job_delivery_verified": false,
+        "distinct_creative_verified": false,
+        "planning_sections_verified": false
+      }
+    },
+    {
+      "product_key": "tiktok_shop_launch_partner",
+      "display_name": "Launch Partner",
+      "manifest_version": 1,
+      "offer_contract": {
+        "currency": "AUD",
+        "amount_minor": 279700,
+        "quote_required": true,
+        "hooks_target": 30,
+        "short_form_concepts_target": 10,
+        "finished_images": 5,
+        "finished_visual_videos": 5,
+        "storyboard_showcases": 3,
+        "unboxing_concepts": 3,
+        "video_audio": "none",
+        "requires_scope_review": true
+      },
+      "jobs": [
+        {
+          "job_key": "hooks_1",
+          "role": "primary",
+          "deliverable_type": "hooks",
+          "requested_lane": "hooks",
+          "counts_toward_expected": true,
+          "sequence_index": 1,
+          "delivery_order": 1,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "hooks_2",
+          "role": "primary",
+          "deliverable_type": "hooks",
+          "requested_lane": "hooks",
+          "counts_toward_expected": true,
+          "sequence_index": 2,
+          "delivery_order": 2,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "hooks_3",
+          "role": "primary",
+          "deliverable_type": "hooks",
+          "requested_lane": "hooks",
+          "counts_toward_expected": true,
+          "sequence_index": 3,
+          "delivery_order": 3,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_1",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 4,
+          "delivery_order": 4,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_2",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 5,
+          "delivery_order": 5,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_3",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 6,
+          "delivery_order": 6,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_4",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 7,
+          "delivery_order": 7,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "image_words_5",
+          "role": "primary",
+          "deliverable_type": "image_words",
+          "requested_lane": "Image / Words",
+          "counts_toward_expected": true,
+          "sequence_index": 8,
+          "delivery_order": 8,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_1",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 9,
+          "delivery_order": 9,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_2",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 10,
+          "delivery_order": 10,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_3",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 11,
+          "delivery_order": 11,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_4",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 12,
+          "delivery_order": 12,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "video_reel_5",
+          "role": "primary",
+          "deliverable_type": "video_reel",
+          "requested_lane": "video_reel",
+          "counts_toward_expected": true,
+          "sequence_index": 13,
+          "delivery_order": 13,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "storyboard_showcase_1",
+          "role": "primary",
+          "deliverable_type": "storyboard_showcase",
+          "requested_lane": "storyboard_showcase",
+          "counts_toward_expected": true,
+          "sequence_index": 14,
+          "delivery_order": 14,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "storyboard_showcase_2",
+          "role": "primary",
+          "deliverable_type": "storyboard_showcase",
+          "requested_lane": "storyboard_showcase",
+          "counts_toward_expected": true,
+          "sequence_index": 15,
+          "delivery_order": 15,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "storyboard_showcase_3",
+          "role": "primary",
+          "deliverable_type": "storyboard_showcase",
+          "requested_lane": "storyboard_showcase",
+          "counts_toward_expected": true,
+          "sequence_index": 16,
+          "delivery_order": 16,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "unboxing_product_reveal_1",
+          "role": "primary",
+          "deliverable_type": "unboxing_product_reveal",
+          "requested_lane": "unboxing_product_reveal",
+          "counts_toward_expected": true,
+          "sequence_index": 17,
+          "delivery_order": 17,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "unboxing_product_reveal_2",
+          "role": "primary",
+          "deliverable_type": "unboxing_product_reveal",
+          "requested_lane": "unboxing_product_reveal",
+          "counts_toward_expected": true,
+          "sequence_index": 18,
+          "delivery_order": 18,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "unboxing_product_reveal_3",
+          "role": "primary",
+          "deliverable_type": "unboxing_product_reveal",
+          "requested_lane": "unboxing_product_reveal",
+          "counts_toward_expected": true,
+          "sequence_index": 19,
+          "delivery_order": 19,
+          "intake_type": "creative_brief"
+        },
+        {
+          "job_key": "what_to_say_guide_1",
+          "role": "primary",
+          "deliverable_type": "what_to_say_guide",
+          "requested_lane": "what_to_say_guide",
+          "counts_toward_expected": true,
+          "sequence_index": 20,
+          "delivery_order": 20,
+          "intake_type": "creative_brief"
+        }
+      ],
+      "planning_requirements": {
+        "commerce_concepts": 10,
+        "cta_bank": true,
+        "live_openings": true,
+        "content_roadmap": true,
+        "creator_brief": true
+      },
+      "launch_gate": {
+        "enabled": false,
+        "stripe_mapping_verified": false,
+        "multi_job_delivery_verified": false,
+        "distinct_creative_verified": false,
+        "planning_sections_verified": false
+      }
+    }
+  ]
+}
