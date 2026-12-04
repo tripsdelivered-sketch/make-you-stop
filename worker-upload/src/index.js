@@ -1,4 +1,4 @@
-import { ensureCoreSchema } from "./core_schema.js";
+import { ensureCoreSchema, bootstrapExistingImageWordsCanary } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
@@ -10,7 +10,7 @@ import { buildHookPackPresentation, buildPresentation, presentationRegistry, pre
 
 const BUCKET_NAME = "make-you-stop-deliverables";
 const MAX_KEY_LENGTH = 512;
-const RETURN_BASE = "https://make-you-stop-upload.tripsdelivered.workers.dev";
+const RETURN_BASE = "https://make-you-stop-upload.make-you-stop.workers.dev";
 const SHOP_BASE = "https://makeyoustop.com";
 
 const FILE_RULES = {
@@ -777,6 +777,14 @@ export default {
         });
       }
 
+      // Temporary hostname-locked migration route for the existing paid Image / Words canary.
+      if (request.method === "GET" && path === "/test/bootstrap-existing-image-words-canary") {
+        if (url.hostname !== "make-you-stop-upload.make-you-stop.workers.dev") {
+          return json({ success: false, error: "Migration route unavailable on this host" }, 404);
+        }
+        return json(await bootstrapExistingImageWordsCanary(env));
+      }
+
       // Backward-compatible Guide upload: existing Make #410 can continue PUT /
       if (request.method === "PUT" && (path === "/" || path === "/upload")) {
         return uploadObject(request, env);
@@ -1126,7 +1134,7 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
       // Re-sends canonical production context to FINAL SAFE without mutating job/order state.
       if (request.method === "GET" && path === "/test/replay-existing-hooks-canary") {
         try {
-          const expectedHost = "selling-flow-v1-make-you-stop-upload.tripsdelivered.workers.dev";
+          const expectedHost = "selling-flow-v1-make-you-stop-upload.make-you-stop.workers.dev";
           const canaryJobId = "job_02ca17db91627381330247d5";
           const canaryOrderId = "ord_c77bbc78a180401cea0fa893";
   
@@ -1190,7 +1198,7 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
       // Re-sends canonical production context to FINAL SAFE without mutating job/order state.
       if (request.method === "GET" && path === "/test/replay-existing-image-words-canary") {
         try {
-          const expectedHost = "selling-flow-v1-make-you-stop-upload.tripsdelivered.workers.dev";
+          const expectedHost = "selling-flow-v1-make-you-stop-upload.make-you-stop.workers.dev";
           const canaryJobId = "job_4e3d9dfce1ff48a818ac5c1a";
           const canaryOrderId = "ord_c8599be30e01fe8019f010b7";
 
