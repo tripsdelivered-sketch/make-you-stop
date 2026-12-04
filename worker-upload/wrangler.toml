@@ -19,7 +19,7 @@ bucket_name = "make-you-stop-deliverables"
 [[d1_databases]]
 binding = "DB"
 database_name = "make-you-stop"
-database_id = "30a78783-9720-4e34-b729-8d4c0e2b36a9"
+database_id = "128d8fa8-7282-4881-94d7-0eb3470223ce"
 
 [stream]
 binding = "STREAM"
@@ -27,7 +27,7 @@ binding = "STREAM"
 [[previews.d1_databases]]
 binding = "DB"
 database_name = "make-you-stop"
-database_id = "30a78783-9720-4e34-b729-8d4c0e2b36a9"
+database_id = "128d8fa8-7282-4881-94d7-0eb3470223ce"
 
 [previews.stream]
 binding = "STREAM"
