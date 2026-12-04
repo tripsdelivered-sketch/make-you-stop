@@ -1,3 +1,4 @@
+import { submitDeliveryReview } from "./delivery_review.js";
 import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
 import { ensureCoreSchema } from "./core_schema.js";
@@ -782,6 +783,10 @@ export default {
       // Backward-compatible Guide upload: existing Make #410 can continue PUT /
       if (request.method === "PUT" && (path === "/" || path === "/upload")) {
         return uploadObject(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/reviews/submit") {
+        return submitDeliveryReview(request, env);
       }
 
       if (request.method === "POST" && path === "/api/rework/events") {
