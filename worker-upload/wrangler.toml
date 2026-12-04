@@ -1,3 +1,4 @@
+# Make You Stop account migration trigger
 name = "make-you-stop-upload"
 main = "src/index.js"
 compatibility_date = "2026-10-27"
