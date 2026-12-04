@@ -1,3 +1,4 @@
+import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
 import { ensureCoreSchema } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
@@ -781,6 +782,10 @@ export default {
       // Backward-compatible Guide upload: existing Make #410 can continue PUT /
       if (request.method === "PUT" && (path === "/" || path === "/upload")) {
         return uploadObject(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/rework/events") {
+        return recordRework(request, env);
       }
 
       if (request.method === "POST" && path === "/api/checkouts/register") {
