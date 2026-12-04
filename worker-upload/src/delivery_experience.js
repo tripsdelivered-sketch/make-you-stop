@@ -338,7 +338,22 @@ export async function buildDeliveryEmail(request, env) {
   if (!body || !safeId(body.order_id)) return json({ success:false, error:"Invalid order_id" }, 400);
   if (body.job_id && !safeId(body.job_id)) return json({ success:false, error:"Invalid job_id" }, 400);
 
-  const productKey = String(body.product_key || "hooks");
+  // Resolve the child lane from canonical job context, not the purchased bundle key.
+  const purchasedKey = String(body.product_key || "hooks");
+  const supportedLanes = new Set(["hooks","image_words","video_reel","what_to_say_guide","storyboard","storyboard_showcase","guide_ebook","unboxing_product_reveal"]);
+  let productKey = purchasedKey;
+  if (body.job_id) {
+    const job = await env.DB.prepare(`SELECT product_key, deliverable_type, job_role, counts_toward_expected
+      FROM job_context WHERE order_id=? AND job_id=?`).bind(body.order_id, body.job_id).first();
+    if (!job || (job.product_key !== purchasedKey && job.deliverable_type !== purchasedKey) ||
+        !supportedLanes.has(job.deliverable_type) || job.job_role !== "primary" ||
+        Number(job.counts_toward_expected) !== 1) {
+      return json({ success:false, error:"Canonical primary delivery job could not be verified" }, 409);
+    }
+    productKey = job.deliverable_type;
+  } else if (!supportedLanes.has(purchasedKey)) {
+    return json({ success:false, error:"A canonical job is required for package delivery" }, 400);
+  }
   const copy = productCopy(productKey);
   const deliveryUrl = safeUrl(body.delivery_url);
   const returnUrl = safeUrl(body.return_url);
