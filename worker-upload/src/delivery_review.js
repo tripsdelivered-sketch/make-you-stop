@@ -4,6 +4,11 @@ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
 const hash=async value=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))));
 const id=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,200}$/.test(x);
 async function schema(env){
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS review_notification_queue(
+    request_id TEXT PRIMARY KEY, priority TEXT NOT NULL CHECK(priority IN ('urgent','digest')),
+    state TEXT NOT NULL DEFAULT 'pending', assessment_state TEXT NOT NULL DEFAULT 'awaiting_review',
+    created_at TEXT NOT NULL DEFAULT(datetime('now'))
+  )`).run();
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS delivery_review_tokens(
     token_hash TEXT PRIMARY KEY,order_id TEXT NOT NULL,job_id TEXT NOT NULL,expires_at TEXT NOT NULL,used_at TEXT
   )`).run();
@@ -45,6 +50,10 @@ export async function submitDeliveryReview(request,env){
     env.DB.prepare(`INSERT OR IGNORE INTO delivery_review_requests(request_id,token_hash,order_id,job_id,category,reason)
       SELECT ?,token_hash,order_id,job_id,?,? FROM delivery_review_tokens
       WHERE token_hash=? AND used_at IS NULL AND expires_at>datetime('now')`).bind(requestId,b.category,b.reason.trim(),tokenHash),
+    // Classification is provisional; never dismiss a request or decide customer liability here.
+    env.DB.prepare(`INSERT OR IGNORE INTO review_notification_queue(request_id,priority)
+      SELECT request_id,CASE WHEN category IN ('technical_issue','deliverable_correction') THEN 'urgent' ELSE 'digest' END
+      FROM delivery_review_requests WHERE token_hash=?`).bind(tokenHash),
     env.DB.prepare(`UPDATE delivery_review_tokens SET used_at=datetime('now') WHERE token_hash=? AND used_at IS NULL
       AND EXISTS(SELECT 1 FROM delivery_review_requests WHERE token_hash=?)`).bind(tokenHash,tokenHash)
   ]);
