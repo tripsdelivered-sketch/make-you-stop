@@ -1117,6 +1117,16 @@ export async function expandOrder(request, env, orderId) {
   await updateOrderManifest(env, orderId, resolved, expectedCount);
 
   const storefrontIntake = await applyLandingBriefAsIntake(env, orderId, created, shoppingIntent);
+  // Handoff metadata only: the authenticated ingress can request a secure upload
+  // session and deliver it to the verified purchaser. Do not mint tokens on replay.
+  const assetBrief = shoppingIntent?.brief || {};
+  const requiresMaterials = Boolean(assetBrief.materials_link || (assetBrief.asset_status && assetBrief.asset_status !== "mys_decide"));
+  const pendingPrimary = requiresMaterials && order.payment_status === "paid"
+    ? await env.DB.prepare("SELECT job_id FROM job_context WHERE order_id=? AND job_role='primary' AND status='awaiting_intake' AND intake_status='pending' ORDER BY sequence_index LIMIT 2").bind(orderId).all()
+    : {results:[]};
+  const uploadHandoff = (pendingPrimary.results || []).length === 1
+    ? {required:true, status:"awaiting_materials", order_id:orderId, job_id:pendingPrimary.results[0].job_id, asset_status:assetBrief.asset_status || "reference_only", session_endpoint:"/api/upload-sessions", production_released:false}
+    : null;
   const productionDispatch = await dispatchReadyJobsToMake(env, orderId);
 
   if (safeId(body.stripe_event_id)) {
@@ -1148,6 +1158,7 @@ export async function expandOrder(request, env, orderId) {
     expected_deliverables: expectedCount,
     shopping_intent: shoppingIntent,
     storefront_intake: storefrontIntake,
+    ...(uploadHandoff ? { upload_handoff: uploadHandoff } : {}),
     production_dispatch: productionDispatch,
     jobs: created
   });
