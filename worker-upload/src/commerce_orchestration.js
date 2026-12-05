@@ -508,6 +508,10 @@ function cleanBrief(value) {
     const cleaned = cleanText(input[key], key === "extra_notes" || key === "must_include" ? 2000 : 800);
     if (cleaned) out[key] = cleaned;
   }
+  if (typeof input.materials_link === "string" && input.materials_link.length <= 500) {
+    try { const url = new URL(input.materials_link); if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) out.materials_link = url.href; } catch {}
+  }
+  out.asset_reuse_permission = input.asset_reuse_permission === "same_brand_allowed" ? "same_brand_allowed" : "current_order_only";
   const platforms = cleanTextList(input.platforms, 8, 80);
   if (platforms.length) out.platforms = platforms;
   return out;
@@ -955,7 +959,10 @@ function landingBriefCanStartProduction(productKey, brief, jobs) {
   if (!primaries.length || !primaries.every(j=>lanes.has(j.deliverable_type))) return false;
   // Do not dispatch work requiring assets which the storefront has not collected.
   const visual = primaries.some(j=>["image_words","storyboard","storyboard_showcase","unboxing_product_reveal","video_reel"].includes(j.deliverable_type));
-  if (visual && brief.asset_status && brief.asset_status!=="mys_decide") return false;
+  if (brief.asset_status && brief.asset_status!=="mys_decide") return false;
+  // A supplied-material link is context, not evidence of successfully ingested files.
+  if (brief.materials_link) return false;
+  if (visual && !brief.asset_status) return false;
   if (primaries.some(j=>j.deliverable_type==="guide_ebook") && !String(brief.guide_outcome||"").trim()) return false;
   return true;
 }
