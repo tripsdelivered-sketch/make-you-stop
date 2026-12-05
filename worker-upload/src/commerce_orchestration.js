@@ -917,7 +917,7 @@ async function mirrorJob(env, ctx, body) {
 
   const names = Object.keys(values).filter((name) => cols.has(name) && name !== "created_at" && name !== "updated_at");
   const placeholders = names.map(() => "?").join(", ");
-  const updates = names.filter((name) => name !== "job_id").map((name) => `${name}=excluded.${name}`).join(", ");
+  const updates = names.filter((name) => !["job_id","status"].includes(name)).map((name) => `${name}=excluded.${name}`).join(", ");
 
   if (!names.includes("job_id")) return;
 
@@ -947,52 +947,49 @@ async function updateOrderManifest(env, orderId, resolved, expectedCount) {
 }
 
 
-function landingBriefCanStartProduction(productKey, brief) {
+function landingBriefCanStartProduction(productKey, brief, jobs) {
   if (!brief || typeof brief !== "object") return false;
-  const hasCore = Boolean(brief.promotion_subject && brief.brand_summary && brief.key_message);
-  if (!hasCore) return false;
-  return new Set(["hooks", "image_words", "what_to_say_guide"]).has(productKey);
+  if (![brief.promotion_subject,brief.brand_summary,brief.key_message].every(v=>typeof v==="string" && v.trim())) return false;
+  const lanes = new Set(["hooks","image_words","what_to_say_guide","storyboard","storyboard_showcase","unboxing_product_reveal","guide_ebook","video_reel"]);
+  const primaries = (jobs || []).filter(j=>j.job_role==="primary");
+  if (!primaries.length || !primaries.every(j=>lanes.has(j.deliverable_type))) return false;
+  // Do not dispatch work requiring assets which the storefront has not collected.
+  const visual = primaries.some(j=>["image_words","storyboard","storyboard_showcase","unboxing_product_reveal","video_reel"].includes(j.deliverable_type));
+  if (visual && brief.asset_status && brief.asset_status!=="mys_decide") return false;
+  if (primaries.some(j=>j.deliverable_type==="guide_ebook") && !String(brief.guide_outcome||"").trim()) return false;
+  return true;
 }
 
 async function applyLandingBriefAsIntake(env, orderId, jobs, shoppingIntent) {
-  if (!shoppingIntent || !landingBriefCanStartProduction(shoppingIntent.selected_product_key, shoppingIntent.brief)) {
-    return { applied: false };
+  if (!shoppingIntent || !landingBriefCanStartProduction(shoppingIntent.selected_product_key, shoppingIntent.brief, jobs)) {
+    return { applied: false, reason:"brief_or_assets_require_review" };
   }
-
-  const primary = (jobs || []).find((job) => job.job_role === "primary");
-  if (!primary) return { applied: false };
-
-  const submissionId = await stableId("intake", orderId + "|" + primary.job_id + "|storefront");
-  const payload = {
-    source: "storefront_pre_payment_brief",
-    audience: shoppingIntent.audience || null,
-    niches: shoppingIntent.niches || [],
-    needs: shoppingIntent.needs || [],
-    goal: shoppingIntent.goal || null,
-    product_key: shoppingIntent.selected_product_key,
-    brief: shoppingIntent.brief || {}
-  };
-
-  await env.DB.prepare(`
-    INSERT INTO intake_submissions (submission_id, token_hash, order_id, job_id, payload_json, created_at)
-    VALUES (?, 'storefront', ?, ?, ?, datetime('now'))
-    ON CONFLICT(submission_id) DO UPDATE SET
-      payload_json=excluded.payload_json
-  `).bind(submissionId, orderId, primary.job_id, JSON.stringify(payload)).run();
-
-  await env.DB.prepare(`
-    UPDATE job_context
-    SET intake_status='complete', status='production_ready', updated_at=datetime('now')
-    WHERE job_id=?
-  `).bind(primary.job_id).run();
-
-  await env.DB.prepare(`
-    UPDATE job_context
-    SET status='production_ready', updated_at=datetime('now')
-    WHERE parent_job_id=? AND intake_status='shared_parent'
-  `).bind(primary.job_id).run();
-
-  return { applied: true, submission_id: submissionId, job_id: primary.job_id };
+  const primaries = jobs.filter(j=>j.job_role==="primary");
+  const applied = [];
+  for (const primary of primaries) {
+    const submissionId = await stableId("intake", orderId + "|" + primary.job_id + "|storefront");
+    const payload = {
+      source:"storefront_pre_payment_brief", audience:shoppingIntent.audience || null,
+      niches:shoppingIntent.niches || [], needs:shoppingIntent.needs || [], goal:shoppingIntent.goal || null,
+      product_key:shoppingIntent.selected_product_key, brief:shoppingIntent.brief || {},
+      sequence_index:primary.sequence_index, deliverable_type:primary.deliverable_type
+    };
+    // Atomic D1 batch: only pending jobs can enter production; never reset a claimed/completed job.
+    const results = await env.DB.batch([
+      env.DB.prepare(`INSERT INTO intake_submissions (submission_id, token_hash, order_id, job_id, payload_json, created_at)
+        SELECT ?, 'storefront', ?, ?, ?, datetime('now') FROM job_context
+        WHERE job_id=? AND order_id=? AND status='awaiting_intake' AND intake_status='pending'
+        ON CONFLICT(submission_id) DO NOTHING`).bind(submissionId,orderId,primary.job_id,JSON.stringify(payload),primary.job_id,orderId),
+      env.DB.prepare(`UPDATE job_context SET intake_status='complete',status='production_ready',updated_at=datetime('now')
+        WHERE job_id=? AND order_id=? AND status='awaiting_intake' AND intake_status='pending'
+        AND EXISTS (SELECT 1 FROM intake_submissions WHERE submission_id=? AND job_id=?)`).bind(primary.job_id,orderId,submissionId,primary.job_id),
+      env.DB.prepare(`UPDATE job_context SET status='production_ready',updated_at=datetime('now')
+        WHERE order_id=? AND parent_job_id=? AND intake_status='shared_parent' AND status='awaiting_intake'
+        AND EXISTS (SELECT 1 FROM job_context WHERE job_id=? AND status='production_ready' AND intake_status='complete')`).bind(orderId,primary.job_id,primary.job_id)
+    ]);
+    if (Number(results[1]?.meta?.changes||0)>0) applied.push({submission_id:submissionId,job_id:primary.job_id});
+  }
+  return {applied:applied.length>0,submission_id:applied[0]?.submission_id||null,job_id:applied[0]?.job_id||null,jobs:applied};
 }
 
 export async function expandOrder(request, env, orderId) {
