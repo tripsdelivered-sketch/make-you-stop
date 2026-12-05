@@ -5,7 +5,7 @@ import { ensureCoreSchema } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
-import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload } from "./customer_uploads.js";
+import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload, claimUploadInvitation, confirmUploadInvitation } from "./customer_uploads.js";
 import { createRenderAssetReference, serveRenderAsset } from "./render_assets.js";
 import { ensureAssetIntelligence, upsertAssetIntelligence, createVideoAnalysisSource, videoAnalysisStatus, cleanupVideoAnalysisSource } from "./asset_intelligence.js";
 import { createTrackedLink, followTrackedLink, recordDeliveryEvent, upsertCreatorBrandProfile, orderTrace, buildDeliveryEmail, packageDeliveryReadiness, buildPackageDeliveryEmail, claimPackageDelivery, confirmPackageDelivery } from "./delivery_experience.js";
@@ -1311,6 +1311,14 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
 
       if (request.method === "POST" && path === "/api/upload-sessions") {
         return createUploadSession(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/upload-invitations/claim") {
+        return claimUploadInvitation(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/upload-invitations/confirm") {
+        return confirmUploadInvitation(request, env);
       }
 
       if (request.method === "GET" && path === "/api/canva/status") {
