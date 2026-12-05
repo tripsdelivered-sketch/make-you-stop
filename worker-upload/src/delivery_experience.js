@@ -361,6 +361,37 @@ async function finishedFileLinks(request, env, body, productKey) {
   return links;
 }
 
+// Readiness is evaluated from canonical primary jobs and stored files, never from a caller's count.
+async function inspectPackage(env, orderId) {
+  const order=await env.DB.prepare("SELECT order_id,expected_deliverables,product_selected,status FROM orders WHERE order_id=?").bind(orderId).first();
+  if(!order) return {ready:false,reason:"order_not_found"};
+  const expected=Number(order.expected_deliverables);
+  const {results:jobs}=await env.DB.prepare("SELECT job_id,deliverable_id,deliverable_type,status,delivery_order FROM job_context WHERE order_id=? AND job_role='primary' AND counts_toward_expected=1 ORDER BY delivery_order,sequence_index,job_id").bind(orderId).all();
+  if(!Number.isSafeInteger(expected)||expected<2||jobs.length!==expected) return {ready:false,reason:"package_manifest_mismatch"};
+  const ids=new Set(), items=[];
+  for(const job of jobs){
+    if(!safeId(job.job_id)||!safeId(job.deliverable_id)||ids.has(job.deliverable_id)) return {ready:false,reason:"package_identity_conflict"};
+    ids.add(job.deliverable_id);
+    const deliverable=await env.DB.prepare("SELECT deliverable_id FROM deliverables WHERE order_id=? AND job_id=? AND deliverable_id=? AND deliverable_type=? AND status='completed'").bind(orderId,job.job_id,job.deliverable_id,job.deliverable_type).first();
+    if(!deliverable||job.status!=="complete") return {ready:false,reason:"creative_pending"};
+    const presentation=await env.DB.prepare("SELECT r2_key,mime_type FROM deliverable_components WHERE component_id=? AND order_id=? AND job_id=? AND deliverable_id=? AND component_type='presentation' AND status='completed'").bind("presentation_"+job.job_id,orderId,job.job_id,job.deliverable_id).first();
+    const prefix="canva/"+orderId+"/"+job.job_id+"/";
+    if(!presentation||presentation.mime_type!=="application/pdf"||typeof presentation.r2_key!=="string"||!presentation.r2_key.startsWith(prefix)||!/^[A-Za-z0-9_.-]+\.pdf$/.test(presentation.r2_key.slice(prefix.length))) return {ready:false,reason:"presentation_pending"};
+    const object=await env.BUCKET.head(presentation.r2_key);
+    if(!object||object.size<=0||object.httpMetadata?.contentType!=="application/pdf") return {ready:false,reason:"presentation_file_pending"};
+    items.push({job,presentation});
+  }
+  return {ready:true,order,items};
+}
+
+export async function packageDeliveryReadiness(request,env) {
+  const e=auth(request,env);if(e)return e;
+  const body=await readJson(request);
+  if(!body||!safeId(body.order_id))return json({success:false,error:"Invalid order_id"},400);
+  const result=await inspectPackage(env,body.order_id);
+  return json({success:true,ready:result.ready,reason:result.reason||null,order_id:body.order_id,primary_count:result.items?.length||0,send_enabled:false});
+}
+
 export async function buildDeliveryEmail(request, env) {
   const e = auth(request, env); if (e) return e;
   await ensureTables(env);
