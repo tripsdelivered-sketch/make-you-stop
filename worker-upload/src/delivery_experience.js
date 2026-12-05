@@ -291,14 +291,14 @@ function nextStepCards(productKey) {
 
 // Resolve actual finished files for lanes with a separate binary output.
 // The existing presentation button and Hooks behavior remain unchanged.
-async function finishedFileLinks(request, env, body, productKey) {
+async function inspectFinishedFiles(env, body, productKey) {
   const types = {
     video_reel: { kind:"videos", mime:"video/mp4", ext:".mp4", label:"Download finished video (MP4)" },
     image_words: { kind:"images", mime:"image/png", ext:".png", label:"Download finished image" },
     guide_ebook: { kind:"guides", mime:"application/pdf", ext:".pdf", label:"Download finished guide (PDF)" }
   };
   const type = types[productKey];
-  if (!type) return [];
+  if (!type) return {type:null,files:[]};
   if (!safeId(body.job_id)) throw new Error("A job ID is required for finished file delivery");
   const { results: rows } = await env.DB.prepare(`SELECT deliverable_id, r2_key, mime_type, content_json
     FROM deliverables WHERE order_id=? AND job_id=? AND deliverable_type=? AND status='completed'`)
@@ -340,6 +340,12 @@ async function finishedFileLinks(request, env, body, productKey) {
       throw new Error("Finished file is missing or has unexpected metadata");
     }
   }
+  return {type,files};
+}
+
+async function finishedFileLinks(request, env, body, productKey) {
+  const {type,files} = await inspectFinishedFiles(env,body,productKey);
+  if (!type) return [];
   const links = [];
   for (let i=0; i<files.length; i++) {
     const file = files[i];
@@ -379,7 +385,13 @@ async function inspectPackage(env, orderId) {
     if(!presentation||presentation.mime_type!=="application/pdf"||typeof presentation.r2_key!=="string"||!presentation.r2_key.startsWith(prefix)||!/^[A-Za-z0-9_.-]+\.pdf$/.test(presentation.r2_key.slice(prefix.length))) return {ready:false,reason:"presentation_pending"};
     const object=await env.BUCKET.head(presentation.r2_key);
     if(!object||object.size<=0||object.httpMetadata?.contentType!=="application/pdf") return {ready:false,reason:"presentation_file_pending"};
-    items.push({job,presentation});
+    let finished;
+    try {
+      finished=await inspectFinishedFiles(env,{order_id:orderId,job_id:job.job_id},job.deliverable_type);
+    } catch {
+      return {ready:false,reason:"finished_creative_file_pending",job_id:job.job_id};
+    }
+    items.push({job,presentation,finished_files:finished.files});
   }
   return {ready:true,order,items};
 }
@@ -389,7 +401,7 @@ export async function packageDeliveryReadiness(request,env) {
   const body=await readJson(request);
   if(!body||!safeId(body.order_id))return json({success:false,error:"Invalid order_id"},400);
   const result=await inspectPackage(env,body.order_id);
-  return json({success:true,ready:result.ready,reason:result.reason||null,order_id:body.order_id,primary_count:result.items?.length||0,send_enabled:false});
+  return json({success:true,ready:result.ready,reason:result.reason||null,order_id:body.order_id,primary_count:result.items?.length||0,blocked_job_id:result.job_id||null,finished_file_count:result.items?.reduce((n,item)=>n+item.finished_files.length,0)||0,send_enabled:false});
 }
 
 export async function buildDeliveryEmail(request, env) {
