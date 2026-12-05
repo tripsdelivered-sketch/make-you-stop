@@ -404,6 +404,42 @@ export async function packageDeliveryReadiness(request,env) {
   return json({success:true,ready:result.ready,reason:result.reason||null,order_id:body.order_id,primary_count:result.items?.length||0,blocked_job_id:result.job_id||null,finished_file_count:result.items?.reduce((n,item)=>n+item.finished_files.length,0)||0,send_enabled:false});
 }
 
+// Package email preparation only. Sending will require a separate atomic claim.
+export async function buildPackageDeliveryEmail(request,env) {
+  const e=auth(request,env);if(e)return e;
+  if(env.PACKAGE_EMAIL_PREVIEW_ENABLED!=="true")return json({success:false,error:"Package email preview disabled"},503);
+  const body=await readJson(request);
+  if(!body||!safeId(body.order_id)||body.test_mode!==true)return json({success:false,error:"Sandbox package preview required"},400);
+  const result=await inspectPackage(env,body.order_id);
+  if(!result.ready)return json({success:false,ready:false,reason:result.reason,send_enabled:false},409);
+  await ensureTables(env);
+  const names={hooks:"Hook Pack",image_words:"Image / Words",video_reel:"Video / Reel",what_to_say_guide:"What to Say Guide",storyboard:"Storyboard",storyboard_showcase:"Storyboard + Showcase",guide_ebook:"Guide / eBook",unboxing_product_reveal:"Unboxing / Product Reveal"};
+  if(result.items.some(item=>!names[item.job.deliverable_type]))return json({success:false,error:"Unsupported package lane"},409);
+  const origin=new URL(request.url).origin;
+  const statements=[],sections=[],seen=new Set();
+  for(const [index,item] of result.items.entries()){
+    const title=(index+1)+". "+names[item.job.deliverable_type];
+    const files=[{...item.presentation,label:"Open presentation (PDF)"},...item.finished_files.map((file,i)=>({...file,label:"Download finished "+({"video/mp4":"video (MP4)","image/png":"image "+(i+1)+" (PNG)","application/pdf":"guide (PDF)"}[file.mime_type])}))];
+    const links=[];
+    for(const [i,file] of files.entries()){
+      if(seen.has(file.r2_key))return json({success:false,error:"Duplicate package file"},409);
+      seen.add(file.r2_key);
+      const token=randomToken(),hash=await sha256Hex(token);
+      const ext={"application/pdf":".pdf","image/png":".png","video/mp4":".mp4"}[file.mime_type];
+      if(!ext)return json({success:false,error:"Unsupported package file"},409);
+      const filename="make-you-stop-"+(index+1)+"-"+(i===0?"presentation":"creative-"+i)+ext;
+      statements.push(env.DB.prepare(`INSERT INTO download_tokens (token_hash,order_id,r2_key,display_name,mime_type,active,created_at,expires_at)
+        VALUES (?,?,?,?,?,1,datetime('now'),?)`).bind(hash,body.order_id,file.r2_key,filename,file.mime_type,new Date(Date.now()+365*86400000).toISOString()));
+      links.push({label:file.label,url:origin+"/download/"+token});
+    }
+    sections.push({title,links});
+  }
+  const html='<!doctype html><html><body style="margin:0;background:#111;color:#fff;font-family:Arial,sans-serif"><div style="max-width:620px;margin:auto;padding:24px"><p style="color:#ff5f4a;font-weight:bold;letter-spacing:2px">MAKE YOU STOP</p><h1>Your creative package is ready.</h1><p>Your complete collection is here. Open each presentation and download the finished files below.</p>'+sections.map(section=>'<div style="padding:20px;margin:16px 0;border:1px solid #444;border-radius:16px"><h2 style="font-size:20px">'+escapeHtml(section.title)+'</h2>'+section.links.map(link=>'<a style="display:block;background:#ff5f4a;color:#111;padding:14px;margin:10px 0;border-radius:8px;font-weight:bold;text-decoration:none" href="'+escapeHtml(link.url)+'">'+escapeHtml(link.label)+'</a>').join("")+'</div>').join("")+'<p>Questions about your creative? Reply to this email.</p><p>Make You Stop · makeyoustop.com</p></div></body></html>';
+  const text="Your creative package is ready.\n\n"+sections.map(section=>section.title+"\n"+section.links.map(link=>link.label+": "+link.url).join("\n")).join("\n\n")+"\n\nQuestions? Reply to this email.\nMake You Stop · makeyoustop.com";
+  await env.DB.batch(statements);
+  return json({success:true,ready:true,test_mode:true,recipient:"hello@makeyoustop.com",subject:"Your Make You Stop creative package is ready",html,text,creative_count:sections.length,file_count:seen.size,send_enabled:false,send_state:"preview_only"});
+}
+
 export async function buildDeliveryEmail(request, env) {
   const e = auth(request, env); if (e) return e;
   await ensureTables(env);
