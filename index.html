@@ -405,7 +405,9 @@
     <label>What are you promoting?<textarea id="briefPromotion" rows="3" placeholder="Product, service, topic, offer, idea or message"></textarea></label>
     <label>Tell us a little about your brand, business or page<textarea id="briefBrand" rows="3" placeholder="A short description is enough"></textarea></label>
     <label>What would you like people to know?<textarea id="briefMessage" rows="3" placeholder="The main message, benefit, fact or takeaway"></textarea></label>
+    <label>Who is this for? <span class="optional">(optional)</span><input id="briefAudienceDetail" maxlength="300" placeholder="e.g. busy parents, first-time buyers"></label>
     <div id="adaptiveBriefFields" class="adaptive-brief-fields"></div>
+    <details style="border:1px solid #ddd;border-radius:8px;padding:12px;margin:12px 0"><summary style="cursor:pointer;font-weight:750">Brand details &amp; materials (optional)</summary><p style="font-size:13px">Share your brand guidelines, product information, photos or videos. Use a link to materials you have permission to share. Direct file upload is not yet connected in this preview.</p><label>Brand website or shared material link<input id="briefBrandMaterials" type="url" maxlength="500" placeholder="https://"></label><label>Brand guidelines, approved claims or things to avoid<textarea id="briefBrandGuidelines" rows="2" maxlength="800" placeholder="Colours, tone, facts, restrictions"></textarea></label></details>
     <label>Anything else you'd like us to know? <span class="optional">(optional)</span><textarea id="briefNotes" rows="3" placeholder="Anything important we should keep in mind"></textarea></label>
   </div>
   <div class="smart-brief-actions">
@@ -557,7 +559,7 @@ function openSmartBrief(){const item=oneCheckoutItem();const p=selectedProduct()
 function closeSmartBrief(){hide($('#smartBriefBackdrop'));hide($('#smartBriefPanel'));$('#smartBriefPanel').setAttribute('aria-hidden','true')}
 $('#smartBriefClose')?.addEventListener('click',closeSmartBrief);$('#smartBriefBackdrop')?.addEventListener('click',closeSmartBrief);
 function valueOf(id){const el=$(id);return el?String(el.value||'').trim():''}
-function collectBrief(){const promotion=valueOf('#briefPromotion'),brand=valueOf('#briefBrand'),message=valueOf('#briefMessage');if(!promotion||!brand||!message){$('#briefStatus').textContent='Please answer the three main questions first.';return null}return {promotion_subject:promotion,brand_summary:brand,key_message:message,platforms:$$('input[name=briefPlatform]:checked').map(x=>x.value),cta:valueOf('#briefCta'),destination_url:valueOf('#briefUrl'),asset_status:valueOf('#briefAssets'),filming_plan:valueOf('#briefFilming'),guide_outcome:valueOf('#briefGuideOutcome'),must_include:valueOf('#briefMustInclude'),template_key:valueOf('#briefTemplate'),extra_notes:valueOf('#briefNotes')}}
+function collectBrief(){const promotion=valueOf('#briefPromotion'),brand=valueOf('#briefBrand'),message=valueOf('#briefMessage');if(!promotion||!brand||!message){$('#briefStatus').textContent='Please answer the three main questions first.';return null}const materialLink=valueOf('#briefBrandMaterials'),guidelines=valueOf('#briefBrandGuidelines');if(materialLink){try{const u=new URL(materialLink);if(!['https:','http:'].includes(u.protocol))throw Error('Invalid URL')}catch(e){$('#briefStatus').textContent='Please enter a valid website or shared-material link.';return null}}return {promotion_subject:promotion,brand_summary:brand,key_message:message,audience_detail:valueOf('#briefAudienceDetail'),platforms:$$('input[name=briefPlatform]:checked').map(x=>x.value),cta:valueOf('#briefCta'),destination_url:valueOf('#briefUrl'),asset_status:valueOf('#briefAssets'),filming_plan:valueOf('#briefFilming'),guide_outcome:valueOf('#briefGuideOutcome'),must_include:valueOf('#briefMustInclude'),template_key:valueOf('#briefTemplate'),extra_notes:[valueOf('#briefNotes'),materialLink?'Brand materials link (reference; not a verified upload): '+materialLink:'',guidelines?'Brand guidelines and approved constraints: '+guidelines:''].filter(Boolean).join('\n').slice(0,2000)}}
 async function createShoppingIntent(item){const response=await fetch('https://make-you-stop-upload.make-you-stop.workers.dev/api/shop-intents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audience:item.audience,niches:[item.unitNiches[0]],product_key:item.key,brief:item.brief,source:'website'})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Unable to prepare checkout.');return data}
 $('#checkoutPreview')?.addEventListener('click',()=>{if(cart.length!==1){$('#checkoutStatus').textContent='Choose one product for this checkout.';return}openSmartBrief()});
 $('#briefContinue')?.addEventListener('click',async()=>{const item=oneCheckoutItem();if(!item)return;const brief=collectBrief();if(!brief)return;item.brief=brief;const link=stripeCheckoutLinks[item.key];if(!link){$('#briefStatus').textContent='Brief saved. Stripe mapping for this product is the remaining checkout connection.';return}const btn=$('#briefContinue');btn.disabled=true;$('#briefStatus').textContent='Preparing secure checkout…';try{const intent=await createShoppingIntent(item);item.intentId=intent.intent_id;const url=new URL(link);url.searchParams.set('client_reference_id',intent.intent_id);window.location.href=url.toString()}catch(err){$('#briefStatus').textContent=err.message||'Unable to prepare checkout.';btn.disabled=false}});
@@ -850,7 +852,18 @@ function renderQuickShop(){
  $('#quickHelp')?.addEventListener('click',()=>openNicheDropdown(audience==='small-business'?'small-business':'creator'));
  const queryAudience=new URLSearchParams(window.location.search).get('audience');if(['creator','small-business'].includes(queryAudience))chooseQuickAudience(queryAudience);
 }
+function applyPackageInterest(){
+ const key=new URLSearchParams(window.location.search).get('package_interest');
+ const packages={readiness_sprint:'TikTok Shop Ready — Readiness Sprint',launch_system:'TikTok Shop Ready — Launch System',launch_partner:'TikTok Shop Ready — Launch Partner'};
+ if(!Object.prototype.hasOwnProperty.call(packages,key))return;
+ $('#brandInterest').value=packages[key];
+ $('#brandBrief').placeholder='Tell us about your product, audience, main message and launch goals. Include a brand website or shared-material link if helpful.';
+ const form=$('#brandEnquiryForm');const title=document.createElement('p');title.style.fontWeight='800';title.textContent=packages[key];form.prepend(title);
+ form.querySelector('button[type=submit]').textContent='Review package enquiry';
+ form.querySelector('.form-note').textContent='Preview only — package payment and enquiry delivery are not yet connected.';
+}
 renderQuickShop();
+applyPackageInterest();
 renderCart();
 applyReturnOrderContext();
 applyControlledTestContext();
