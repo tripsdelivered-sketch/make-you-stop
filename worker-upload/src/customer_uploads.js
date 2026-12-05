@@ -69,7 +69,7 @@ async function session(env, token) {
   const tokenHash = await hash(token);
   const row = await env.DB.prepare("SELECT token_hash,order_id,job_id,customer_id,brand_id,max_files,uploaded_count,active,expires_at FROM upload_sessions WHERE token_hash=?").bind(tokenHash).first();
   if (!row || Number(row.active) !== 1) return null;
-  if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return null;
+  if (!Number.isFinite(Date.parse(row.expires_at)) || Date.parse(row.expires_at) <= Date.now()) return null;
   return row;
 }
 
@@ -83,8 +83,13 @@ export async function createUploadSession(request, env) {
   if (body.customer_id && !safeId(body.customer_id)) return j({success:false,error:"Invalid customer_id"},400);
   if (body.brand_id && !safeId(body.brand_id)) return j({success:false,error:"Invalid brand_id"},400);
 
-  const maxFiles = Math.min(Math.max(Number(body.max_files || DEFAULT_MAX_FILES),1),20);
-  const ttlHours = Math.min(Math.max(Number(body.ttl_hours || 48),1),168);
+  const owner = await env.DB.prepare("SELECT o.customer_id,o.brand_id,o.payment_status,j.status,j.intake_status FROM orders o JOIN job_context j ON j.order_id=o.order_id WHERE o.order_id=? AND j.job_id=? AND j.job_role='primary'").bind(body.order_id,body.job_id).first();
+  if (!owner || owner.payment_status !== "paid" || owner.status !== "awaiting_intake" || owner.intake_status !== "pending") return j({success:false,error:"Paid pending job required"},409);
+  if ((body.customer_id && body.customer_id!==owner.customer_id)||(body.brand_id && body.brand_id!==owner.brand_id)) return j({success:false,error:"Order ownership conflict"},409);
+  body.customer_id=owner.customer_id;
+  body.brand_id=owner.brand_id;
+  const maxFiles = Math.min(Math.max(Math.floor(Number(body.max_files || DEFAULT_MAX_FILES)) || DEFAULT_MAX_FILES,1),20);
+  const ttlHours = Math.min(Math.max(Number(body.ttl_hours || 48) || 48,1),168);
   const token = randomToken(32);
   const tokenHash = await hash(token);
   const expiresAt = new Date(Date.now() + ttlHours * 3600000).toISOString();
@@ -134,7 +139,7 @@ export async function uploadFile(request, env, token) {
 
   let name = "upload";
   try { name = decodeURIComponent(request.headers.get("X-File-Name") || "upload"); } catch {}
-  const reuse = request.headers.get("X-Reuse-Permission") === "same_brand_allowed" ? "same_brand_allowed" : "current_order_only";
+  const reuse = s.brand_id && s.customer_id && request.headers.get("X-Reuse-Permission") === "same_brand_allowed" ? "same_brand_allowed" : "current_order_only";
   const assetId = "asset_" + randomToken(18);
   const key = "assets/" + s.order_id + "/" + s.job_id + "/" + assetId + "." + ext;
 
