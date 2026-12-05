@@ -5,7 +5,8 @@
     "Working prices from 2026-12-05 handover; verify before Stripe activation.",
     "Creator content posts are concept/direction deliverables, not finished image orders; do not register until an existing lane output contract is verified.",
     "Brand primary jobs are proposed engineering mappings, not additional purchased entitlements. Each hook job must deliver exactly ten distinct hooks. Supporting scripts and directions must be verified before enablement.",
-    "All packages remain disabled. No Stripe IDs are assumed."
+    "All packages remain disabled. No Stripe IDs are assumed.",
+    "TikTok Shop Ready scope is limited to existing lane outputs; separate commerce concepts, CTA banks, LIVE guidance, content roadmaps and creator briefs are not package entitlements. AUD working amounts apply only to the Australian pathway and require repricing review after scope reduction. International USD amounts remain unapproved; quote on enquiry. All launch gates remain disabled pending verified fulfilment."
   ],
   "manifests": [
     {
@@ -341,13 +342,14 @@
         "amount_minor": 79700,
         "quote_required": false,
         "hooks_target": 10,
-        "short_form_concepts_target": 3,
+        "short_form_concepts_target": 0,
         "finished_images": 1,
         "finished_visual_videos": 1,
         "storyboard_showcases": 1,
         "unboxing_concepts": 0,
         "video_audio": "none",
-        "requires_scope_review": false
+        "requires_scope_review": false,
+        "what_to_say_guides": 1
       },
       "jobs": [
         {
@@ -402,8 +404,8 @@
         }
       ],
       "planning_requirements": {
-        "commerce_concepts": 3,
-        "cta_bank": true,
+        "commerce_concepts": 0,
+        "cta_bank": false,
         "live_openings": false,
         "content_roadmap": false,
         "creator_brief": false
@@ -425,13 +427,14 @@
         "amount_minor": 149700,
         "quote_required": false,
         "hooks_target": 20,
-        "short_form_concepts_target": 6,
+        "short_form_concepts_target": 0,
         "finished_images": 3,
         "finished_visual_videos": 3,
         "storyboard_showcases": 2,
         "unboxing_concepts": 2,
         "video_audio": "none",
-        "requires_scope_review": false
+        "requires_scope_review": false,
+        "what_to_say_guides": 1
       },
       "jobs": [
         {
@@ -566,10 +569,10 @@
         }
       ],
       "planning_requirements": {
-        "commerce_concepts": 6,
-        "cta_bank": true,
-        "live_openings": true,
-        "content_roadmap": true,
+        "commerce_concepts": 0,
+        "cta_bank": false,
+        "live_openings": false,
+        "content_roadmap": false,
         "creator_brief": false
       },
       "launch_gate": {
@@ -589,13 +592,14 @@
         "amount_minor": 279700,
         "quote_required": true,
         "hooks_target": 30,
-        "short_form_concepts_target": 10,
+        "short_form_concepts_target": 0,
         "finished_images": 5,
         "finished_visual_videos": 5,
         "storyboard_showcases": 3,
         "unboxing_concepts": 3,
         "video_audio": "none",
-        "requires_scope_review": true
+        "requires_scope_review": true,
+        "what_to_say_guides": 1
       },
       "jobs": [
         {
@@ -800,11 +804,11 @@
         }
       ],
       "planning_requirements": {
-        "commerce_concepts": 10,
-        "cta_bank": true,
-        "live_openings": true,
-        "content_roadmap": true,
-        "creator_brief": true
+        "commerce_concepts": 0,
+        "cta_bank": false,
+        "live_openings": false,
+        "content_roadmap": false,
+        "creator_brief": false
       },
       "launch_gate": {
         "enabled": false,
