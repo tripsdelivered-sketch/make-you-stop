@@ -60,7 +60,8 @@ async function ensure(env) {
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_upload_sessions_order ON upload_sessions(order_id)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS uploaded_assets (asset_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT NOT NULL, customer_id TEXT, brand_id TEXT, original_name TEXT, r2_key TEXT NOT NULL, mime_type TEXT NOT NULL, size_bytes INTEGER, reuse_permission TEXT NOT NULL DEFAULT 'current_order_only', source_type TEXT NOT NULL DEFAULT 'supplied', created_at TEXT NOT NULL DEFAULT (datetime('now')))"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_uploaded_assets_order ON uploaded_assets(order_id)"),
-    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_uploaded_assets_brand ON uploaded_assets(brand_id)")
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_uploaded_assets_brand ON uploaded_assets(brand_id)"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS upload_completions (job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, token_hash TEXT NOT NULL, asset_count INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_verification', created_at TEXT NOT NULL DEFAULT (datetime('now')))")
   ]);
 }
 
@@ -86,6 +87,8 @@ export async function createUploadSession(request, env) {
   const owner = await env.DB.prepare("SELECT o.customer_id,o.brand_id,o.payment_status,j.status,j.intake_status FROM orders o JOIN job_context j ON j.order_id=o.order_id WHERE o.order_id=? AND j.job_id=? AND j.job_role='primary'").bind(body.order_id,body.job_id).first();
   if (!owner || owner.payment_status !== "paid" || owner.status !== "awaiting_intake" || owner.intake_status !== "pending") return j({success:false,error:"Paid pending job required"},409);
   if ((body.customer_id && body.customer_id!==owner.customer_id)||(body.brand_id && body.brand_id!==owner.brand_id)) return j({success:false,error:"Order ownership conflict"},409);
+  const finished = await env.DB.prepare("SELECT job_id FROM upload_completions WHERE job_id=?").bind(body.job_id).first();
+  if (finished) return j({success:false,error:"Uploads already submitted for review"},409);
   body.customer_id=owner.customer_id;
   body.brand_id=owner.brand_id;
   const maxFiles = Math.min(Math.max(Math.floor(Number(body.max_files || DEFAULT_MAX_FILES)) || DEFAULT_MAX_FILES,1),20);
@@ -114,11 +117,12 @@ export async function uploadPage(env, token) {
     "<p><strong>" + remaining + "</strong> upload slots remaining.</p>",
     "<label>Can these files be reused for future work for the same brand?</label><select id='reuse'><option value='current_order_only'>No — this order only</option><option value='same_brand_allowed'>Yes — same brand future work</option></select>",
     "<input id='files' type='file' multiple accept='image/png,image/jpeg,image/webp,video/mp4,video/quicktime,application/pdf'>",
-    "<button id='go'" + (remaining < 1 ? " disabled" : "") + ">Upload files</button><p id='status'></p>",
+    "<button id='go'" + (remaining < 1 ? " disabled" : "") + ">Upload files</button> <button id='finish' type='button'>Finish uploading</button><p id='status' role='status'></p>",
     "<p>Maximum 50 MB per file. Accepted: PNG, JPG/JPEG, WEBP, MP4, MOV and PDF.</p></div></main>",
     "<script>",
     "const token=" + JSON.stringify(token) + ",limit=" + remaining + ",max=" + MAX_FILE_BYTES + ";const f=document.getElementById('files'),b=document.getElementById('go'),s=document.getElementById('status');",
-    "b&&b.addEventListener('click',async()=>{const files=[...f.files];if(!files.length){s.className='err';s.textContent='Choose at least one file.';return}if(files.length>limit){s.className='err';s.textContent='Choose no more than '+limit+' files.';return}for(const x of files){if(x.size>max){s.className='err';s.textContent=x.name+' is larger than 50 MB.';return}}b.disabled=true;let n=0;try{for(const x of files){s.className='';s.textContent='Uploading '+x.name+'…';const r=await fetch('/customer-upload/'+encodeURIComponent(token)+'/file',{method:'PUT',headers:{'Content-Type':x.type||'application/octet-stream','X-File-Name':encodeURIComponent(x.name),'X-File-Size':String(x.size),'X-Reuse-Permission':document.getElementById('reuse').value},body:x});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Upload failed.');n++}s.className='ok';s.textContent=n+' file'+(n===1?'':'s')+' uploaded securely.';f.value=''}catch(err){s.className='err';s.textContent=err.message||'Upload failed.';b.disabled=false}});",
+    "b&&b.addEventListener('click',async()=>{const files=[...f.files];if(!files.length){s.className='err';s.textContent='Choose at least one file.';return}if(files.length>limit){s.className='err';s.textContent='Choose no more than '+limit+' files.';return}for(const x of files){if(x.size>max){s.className='err';s.textContent=x.name+' is larger than 50 MB.';return}}b.disabled=true;document.getElementById('finish').disabled=true;let n=0;try{for(const x of files){s.className='';s.textContent='Uploading '+x.name+'…';const r=await fetch('/customer-upload/'+encodeURIComponent(token)+'/file',{method:'PUT',headers:{'Content-Type':x.type||'application/octet-stream','X-File-Name':encodeURIComponent(x.name),'X-File-Size':String(x.size),'X-Reuse-Permission':document.getElementById('reuse').value},body:x});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Upload failed.');n++}s.className='ok';s.textContent=n+' file'+(n===1?'':'s')+' uploaded securely.';f.value='';b.disabled=true;document.getElementById('finish').disabled=false;const again=document.createElement('button');again.type='button';again.textContent='Add more files';again.onclick=()=>location.reload();if(n<limit)s.after(again)}catch(err){s.className='err';s.textContent=(err.message||'Upload failed.')+' Reload before trying again to avoid duplicate files.';f.value='';document.getElementById('finish').disabled=false}});",
+    "const finish=document.getElementById('finish');finish.addEventListener('click',async()=>{if(f.files.length){s.textContent='Upload the selected files before finishing.';return}finish.disabled=true;b.disabled=true;try{const r=await fetch('/customer-upload/'+encodeURIComponent(token)+'/finish',{method:'POST'});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Unable to finish');s.className='ok';s.textContent='Files submitted. We will verify your materials before production begins.';f.disabled=true;document.getElementById('reuse').disabled=true}catch(e){s.className='err';s.textContent=e.message;finish.disabled=false;b.disabled=limit<1}});",
     "</script></body></html>"
   ].join("");
   return h(page,200);
@@ -143,7 +147,17 @@ export async function uploadFile(request, env, token) {
   const assetId = "asset_" + randomToken(18);
   const key = "assets/" + s.order_id + "/" + s.job_id + "/" + assetId + "." + ext;
 
-  await env.BUCKET.put(key, request.body, {
+  const lock = await env.DB.prepare("UPDATE upload_sessions SET active=2 WHERE token_hash=? AND active=1 AND uploaded_count<max_files AND NOT EXISTS (SELECT 1 FROM upload_completions WHERE job_id=?)").bind(s.token_hash,s.job_id).run();
+  if(Number(lock.meta?.changes||0)!==1)return j({success:false,error:"Upload session busy or closed"},409);
+  try {
+  // Check actual bytes, not just browser-provided size metadata.
+  const reader=request.body?.getReader();
+  if(!reader)return j({success:false,error:"Missing file"},400);
+  const chunks=[];let actual=0;
+  while(true){const {done,value}=await reader.read();if(done)break;actual+=value.byteLength;if(actual>MAX_FILE_BYTES||actual>size){await reader.cancel();return j({success:false,error:"File exceeds declared size"},413)}chunks.push(value)}
+  if(actual!==size)return j({success:false,error:"File size mismatch"},400);
+  const data=new Blob(chunks,{type:mime});
+  await env.BUCKET.put(key, data.stream(), {
     httpMetadata:{contentType:mime},
     customMetadata:{source:"customer_upload",reuse_permission:reuse}
   });
@@ -151,10 +165,11 @@ export async function uploadFile(request, env, token) {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO uploaded_assets (asset_id,order_id,job_id,customer_id,brand_id,original_name,r2_key,mime_type,size_bytes,reuse_permission,source_type,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,'supplied',datetime('now'))")
       .bind(assetId,s.order_id,s.job_id,s.customer_id || null,s.brand_id || null,String(name).slice(0,300),key,mime,size,reuse),
-    env.DB.prepare("UPDATE upload_sessions SET uploaded_count=uploaded_count+1,active=CASE WHEN uploaded_count+1>=max_files THEN 0 ELSE active END WHERE token_hash=? AND active=1 AND uploaded_count<max_files").bind(s.token_hash)
+    env.DB.prepare("UPDATE upload_sessions SET uploaded_count=uploaded_count+1 WHERE token_hash=? AND active=2 AND uploaded_count<max_files").bind(s.token_hash)
   ]);
 
   return j({success:true,asset_id:assetId,mime_type:mime,size_bytes:size,reuse_permission:reuse});
+  } finally {await env.DB.prepare("UPDATE upload_sessions SET active=1 WHERE token_hash=? AND active=2").bind(s.token_hash).run();}
 }
 
 export async function orderAssets(request, env, orderId) {
@@ -164,4 +179,32 @@ export async function orderAssets(request, env, orderId) {
   if (!safeId(orderId)) return j({success:false,error:"Invalid order_id"},400);
   const result = await env.DB.prepare("SELECT asset_id,order_id,job_id,customer_id,brand_id,original_name,r2_key,mime_type,size_bytes,reuse_permission,source_type,created_at FROM uploaded_assets WHERE order_id=? ORDER BY created_at ASC").bind(orderId).all();
   return j({success:true,assets:result.results || []});
+}
+
+export async function finishUpload(request,env,token){
+  await ensure(env);
+  const s=await session(env,token);
+  if(!s)return j({success:false,error:"Upload link unavailable or expired"},404);
+  const lock=await env.DB.prepare("UPDATE upload_sessions SET active=2 WHERE token_hash=? AND active=1").bind(s.token_hash).run();
+  if(Number(lock.meta?.changes||0)!==1)return j({success:false,error:"Upload in progress"},409);
+  try{
+    const owner=await env.DB.prepare("SELECT o.payment_status,j.status,j.intake_status FROM orders o JOIN job_context j ON j.order_id=o.order_id WHERE o.order_id=? AND j.job_id=?").bind(s.order_id,s.job_id).first();
+    if(!owner||owner.payment_status!=="paid"||owner.status!=="awaiting_intake"||owner.intake_status!=="pending")return j({success:false,error:"Order is not awaiting materials"},409);
+    const rows=await env.DB.prepare("SELECT r2_key,size_bytes,mime_type FROM uploaded_assets WHERE order_id=? AND job_id=?").bind(s.order_id,s.job_id).all();
+    const assets=rows.results||[];
+    if(!assets.length)return j({success:false,error:"Upload at least one file before finishing"},400);
+    for(const asset of assets){
+      if(!asset.r2_key.startsWith("assets/"+s.order_id+"/"+s.job_id+"/")||!TYPES[asset.mime_type])return j({success:false,error:"Asset requires review"},409);
+      const obj=await env.BUCKET.head(asset.r2_key);
+      if(!obj||obj.size!==Number(asset.size_bytes)||obj.httpMetadata?.contentType!==asset.mime_type)return j({success:false,error:"File verification failed"},409);
+    }
+    // Explicit completion receipt only. No intake or production status changes.
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO upload_completions (job_id,order_id,token_hash,asset_count) VALUES (?,?,?,?) ON CONFLICT(job_id) DO NOTHING").bind(s.job_id,s.order_id,s.token_hash,assets.length),
+      env.DB.prepare("UPDATE upload_sessions SET active=0 WHERE token_hash=? AND active=2").bind(s.token_hash)
+    ]);
+    return j({success:true,status:"awaiting_verification",asset_count:assets.length,production_released:false});
+  }finally{
+    await env.DB.prepare("UPDATE upload_sessions SET active=1 WHERE token_hash=? AND active=2").bind(s.token_hash).run();
+  }
 }
