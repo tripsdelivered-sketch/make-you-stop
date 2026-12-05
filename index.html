@@ -285,10 +285,19 @@
   <style>
 .quick-shop-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.quick-shop-tile{background:#fff;border:1px solid #dedbd3;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;color:#171717;min-width:0}.quick-shop-tile h3{font-size:20px;line-height:1.15;margin:0}.quick-shop-tile p{font-size:14px;line-height:1.45;margin:0;color:#555}.quick-shop-tile .quick-price{font-size:26px;font-weight:850;margin-top:auto}.quick-shop-tile a,.quick-shop-tile button{display:block;text-align:center;border-radius:7px;padding:12px 10px;background:#171717;color:#fff;font-weight:750;text-decoration:none;border:0}.quick-shop-tile .quick-pending{font-size:12px;color:#555}.quick-help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;background:#fff;border:1px solid #dedbd3;border-radius:12px;margin-bottom:16px}.quick-help p{margin:4px 0;color:#555}.quick-premium{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:16px 0;padding:18px;border:1px solid #dedbd3;border-radius:10px}.quick-premium p{margin:0}@media(max-width:1000px){.quick-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.quick-shop-grid{gap:8px}.quick-shop-tile{padding:13px;gap:8px}.quick-shop-tile h3{font-size:17px}.quick-shop-tile .quick-price{font-size:22px}.quick-shop-tile a{font-size:13px}}
 </style>
+<style>
+.quick-entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.quick-entry{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid #d9d5ce;border-radius:10px;padding:clamp(16px,3vw,32px);text-align:left;font:inherit;cursor:pointer;background:#f4f1ec;color:#171717;min-width:0}.quick-entry.business{background:#171717;color:#fff;border-color:#171717}.quick-entry strong{font-size:clamp(21px,3vw,34px);line-height:1.12}.quick-entry .entry-copy{font-size:15px;line-height:1.5;max-width:32ch}.quick-entry .entry-action{display:block;margin-top:auto;font-weight:800;text-decoration:underline;text-underline-offset:4px}.quick-entry[aria-pressed="true"]{outline:3px solid #e85a46;outline-offset:3px}.quick-shop-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}.quick-shop-heading h3{margin:0}.quick-paths{display:grid;grid-template-columns:1fr 1fr;gap:12px}.quick-paths a{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #dedbd3;border-radius:10px;padding:16px;background:#fff;color:#171717;text-decoration:none}.quick-paths span{display:block;color:#555;font-size:13px}.quick-entry:focus-visible,.quick-paths a:focus-visible{outline:3px solid #e85a46;outline-offset:3px}#quickShopChoices[hidden],#shopEntryBar[hidden]{display:none!important}@media(max-width:540px){.quick-entry-grid{gap:8px}.quick-entry{padding:14px}.quick-entry .entry-copy{font-size:13px}.quick-paths{grid-template-columns:1fr}}
+</style>
+<div class="quick-entry-grid" aria-label="Choose your shop">
+ <button class="quick-entry business" type="button" data-quick-audience="small-business" aria-pressed="false" aria-controls="quickShopChoices"><strong>I'm a Business</strong><span class="entry-copy">Creative content for your products, services and brand.</span><span class="entry-action">Explore creatives →</span></button>
+ <button class="quick-entry" type="button" data-quick-audience="creator" aria-pressed="false" aria-controls="quickShopChoices"><strong>I'm a Creator</strong><span class="entry-copy">Better hooks, stronger stories and content people stop for.</span><span class="entry-action">Explore creatives →</span></button>
+</div>
+<div id="quickShopChoices" hidden>
+<div class="quick-shop-heading"><h3 id="quickShopTitle">Choose your creative</h3><button type="button" class="reset-shop" id="quickShopBack">Change shop</button></div>
 <div class="quick-shop-grid" id="quickShopGrid" aria-label="Shop individual creatives"></div>
 <div class="quick-help"><div><strong>Not sure what you need?</strong><p>Find your best creative match.</p></div><button type="button" class="btn primary" id="quickHelp">Help me choose →</button></div>
-<div class="quick-premium"><div><strong>Preparing for TikTok Shop?</strong><p>Explore our specialist Australian launch packages.</p></div><a class="btn light" href="tiktok-shop-ready.html">TikTok Shop Ready →</a></div>
-<div class="shop-entry-bar" id="shopEntryBar">
+</div><div class="quick-paths"><a href="#brand-path"><div><strong>Brand campaigns &amp; UGC</strong><span>Tailored creative for larger projects.</span></div><b aria-hidden="true">→</b></a><a href="tiktok-shop-ready.html"><div><strong>TikTok Shop Ready — Australia</strong><span>Specialist product content and launch packages.</span></div><b aria-hidden="true">→</b></a></div>
+<div class="shop-entry-bar" id="shopEntryBar" hidden>
     <div><strong id="shopAudienceLabel">Personalised recommendations</strong><span id="shopNicheLabel">Optional — choose your niche and creative needs.</span></div>
     <div class="shop-entry-actions"><button type="button" data-shop-audience="creator">I’m a Creator</button><button type="button" data-shop-audience="small-business">I’m a Business</button></div>
   </div>
@@ -793,13 +802,14 @@ function applyCreativeProductPage(){
     const note=document.createElement('p');note.textContent='Creative test example — your deliverable is tailored to your own brief.';note.style.fontSize='13px';
     $('#creativeProductProof').append(img,note);
   }
+  const routeAudience=params.get('audience');if(product.audiences.includes(routeAudience)){const selector=$('#creativeProductAudience');selector.value=routeAudience;selector.closest('label').hidden=true;}
   const niche=$('#creativeProductNiche');
   for(const input of $$('#topNicheChips input')){const option=document.createElement('option');option.value=input.value;option.textContent=input.value;niche.appendChild(option);} const other=document.createElement('option');other.value='__custom__';other.textContent='Another niche';niche.appendChild(other);const custom=$('#creativeProductCustomNiche');niche.addEventListener('change',()=>{custom.hidden=niche.value!=='__custom__';custom.required=!custom.hidden;});
   const related={hooks:['storyboard','what_to_say_guide'],image_words:['storyboard_showcase'],what_to_say_guide:['storyboard'],storyboard:['storyboard_showcase'],storyboard_showcase:['video_reel'],unboxing_product_reveal:['video_reel'],video_reel:['hooks'],guide_ebook:['hooks']};
   const area=$('#creativeProductRelated');
   const heading=document.createElement('h3');heading.textContent='Other creative options';area.appendChild(heading);
   const note=document.createElement('p');note.textContent='Optional separate purchases — not added to this order.';area.appendChild(note);
-  for(const key of related[product.key]||[]){const p=catalog.find(x=>x.key===key);if(!p)continue;const a=document.createElement('a');a.className='btn light';a.style.margin='4px';a.href='?creative='+encodeURIComponent(p.key)+'#creativeProductPage';a.textContent=p.name+' · US$'+p.price;area.appendChild(a);}
+  for(const key of related[product.key]||[]){const p=catalog.find(x=>x.key===key);if(!p)continue;const a=document.createElement('a');a.className='btn light';a.style.margin='4px';a.href='?creative='+encodeURIComponent(p.key)+(product.audiences.includes(routeAudience)?'&audience='+encodeURIComponent(routeAudience):'')+'#creativeProductPage';a.textContent=p.name+' · US$'+p.price;area.appendChild(a);}
   $('#creativeProductStart').addEventListener('submit',e=>{
     e.preventDefault();
     const chosenAudience=$('#creativeProductAudience').value,chosenNiche=niche.value==='__custom__'?custom.value.trim():niche.value;
@@ -826,7 +836,19 @@ function renderQuickShop(){
  else tile.append(h,desc,price,link);
  grid.appendChild(tile);
  }
+ const chooseQuickAudience=next=>{
+  if(!['creator','small-business'].includes(next))return;
+  // Keep existing cart ownership intact; the direct route creates its own fresh selection.
+  audience=next;
+  $('#quickShopTitle').textContent=next==='small-business'?'Business creatives':'Creator creatives';
+  $$('[data-quick-audience]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.quickAudience===next)));
+  for(const link of grid.querySelectorAll('a')){const url=new URL(link.getAttribute('href'),window.location.href);url.searchParams.set('audience',next);link.href=url.pathname+url.search+url.hash;}
+  show($('#quickShopChoices'));
+ };
+ $$('[data-quick-audience]').forEach(btn=>btn.addEventListener('click',()=>chooseQuickAudience(btn.dataset.quickAudience)));
+ $('#quickShopBack')?.addEventListener('click',()=>{hide($('#quickShopChoices'));$$('[data-quick-audience]').forEach(btn=>btn.setAttribute('aria-pressed','false'));});
  $('#quickHelp')?.addEventListener('click',()=>openNicheDropdown(audience==='small-business'?'small-business':'creator'));
+ const queryAudience=new URLSearchParams(window.location.search).get('audience');if(['creator','small-business'].includes(queryAudience))chooseQuickAudience(queryAudience);
 }
 renderQuickShop();
 renderCart();
