@@ -872,12 +872,14 @@ function renderQuickShop(){
  const queryAudience=new URLSearchParams(window.location.search).get('audience');if(['creator','small-business'].includes(queryAudience))chooseQuickAudience(queryAudience);
 }
 function applyPackageInterest(){
- const key=new URLSearchParams(window.location.search).get('package_interest');
+ const params=new URLSearchParams(window.location.search);const key=params.get('package_interest');
  const packages={readiness_sprint:'TikTok Shop Ready — Readiness Sprint',launch_system:'TikTok Shop Ready — Launch System',launch_partner:'TikTok Shop Ready — Launch Partner'};
  if(!Object.prototype.hasOwnProperty.call(packages,key))return;
- $('#brandInterest').value=packages[key];
+ const market=params.get('market');const marketLabel=market==='australia'?'Australia 2027':market==='international'?'International Brands & Sellers':'';
+ $('#brandInterest').value=packages[key]+(marketLabel?' · '+marketLabel:'');
  $('#brandBrief').placeholder='Tell us about your product, audience, main message and launch goals. Include a brand website or shared-material link if helpful.';
- const form=$('#brandEnquiryForm');const title=document.createElement('p');title.style.fontWeight='800';title.textContent=packages[key];form.prepend(title);
+ const form=$('#brandEnquiryForm');const title=document.createElement('p');title.style.fontWeight='800';title.textContent=packages[key]+(marketLabel?' · '+marketLabel:'');form.prepend(title);
+ const marketField=document.createElement('label');marketField.textContent='Target selling market';const marketInput=document.createElement('input');marketInput.name='target_market';marketInput.required=true;marketInput.maxLength=120;marketInput.placeholder='e.g. Australia, United States, United Kingdom';marketInput.value=market==='australia'?'Australia':'';marketField.appendChild(marketInput);title.after(marketField);
  form.querySelector('button[type=submit]').textContent='Review package enquiry';
  form.querySelector('.form-note').textContent='Preview only — package payment and enquiry delivery are not yet connected.';
 }
