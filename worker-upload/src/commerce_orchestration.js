@@ -951,6 +951,21 @@ async function updateOrderManifest(env, orderId, resolved, expectedCount) {
 }
 
 
+function briefRequiresMaterials(brief) {
+  return Boolean(brief && (brief.materials_link || (brief.asset_status && brief.asset_status !== "mys_decide")));
+}
+
+// Fail closed for linked storefront orders requiring materials. This check is
+// shared by legacy intake and production claims. Verification/release is a
+// separate controlled operation and is deliberately not enabled here.
+async function orderRequiresMaterials(env, orderId) {
+  const rows = await env.DB.prepare("SELECT brief_json FROM shopping_intents WHERE order_id=?").bind(orderId).all();
+  return (rows.results || []).some(row => {
+    try { return briefRequiresMaterials(JSON.parse(row.brief_json || "{}")); }
+    catch { return true; }
+  });
+}
+
 function landingBriefCanStartProduction(productKey, brief, jobs) {
   if (!brief || typeof brief !== "object") return false;
   if (![brief.promotion_subject,brief.brand_summary,brief.key_message].every(v=>typeof v==="string" && v.trim())) return false;
@@ -1120,7 +1135,7 @@ export async function expandOrder(request, env, orderId) {
   // Handoff metadata only: the authenticated ingress can request a secure upload
   // session and deliver it to the verified purchaser. Do not mint tokens on replay.
   const assetBrief = shoppingIntent?.brief || {};
-  const requiresMaterials = Boolean(assetBrief.materials_link || (assetBrief.asset_status && assetBrief.asset_status !== "mys_decide"));
+  const requiresMaterials = briefRequiresMaterials(assetBrief);
   const pendingPrimary = requiresMaterials && order.payment_status === "paid"
     ? await env.DB.prepare("SELECT job_id FROM job_context WHERE order_id=? AND job_role='primary' AND status='awaiting_intake' AND intake_status='pending' ORDER BY sequence_index LIMIT 2").bind(orderId).all()
     : {results:[]};
@@ -1211,6 +1226,12 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
     return new Response("<h1>Your order exists, but the creative job is not ready yet.</h1>", {
       status: 409,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  if (await orderRequiresMaterials(env, intent.order_id)) {
+    return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your creative materials — Make You Stop</title></head><body style="font-family:Arial,sans-serif;max-width:620px;margin:80px auto;padding:0 20px"><h1>Your creative materials</h1><p>We need to review your materials before your creative work can begin. If you have not received upload instructions, please contact hello@makeyoustop.com.</p></body></html>`, {
+      status:200, headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}
     });
   }
 
@@ -1332,6 +1353,12 @@ export async function submitIntake(request, env, rawToken) {
   const body = await readJson(request);
   if (!body) return json({ success: false, error: "Invalid JSON" }, 400);
 
+  if (await orderRequiresMaterials(env, row.order_id)) {
+    return json({success:false,error:"Customer materials require verification before production",production_released:false},409);
+  }
+  const pending = await env.DB.prepare(`SELECT job_id FROM job_context WHERE order_id=? AND status='awaiting_intake' AND intake_status='pending' AND job_role='primary' AND (? IS NULL OR job_id=?) LIMIT 1`).bind(row.order_id,row.job_id || null,row.job_id || null).first();
+  if (!pending) return json({success:false,error:"Order is no longer awaiting intake"},409);
+
   const payloadJson = JSON.stringify(body);
   if (payloadJson.length > 250000) return json({ success: false, error: "Intake payload is too large" }, 413);
 
@@ -1353,15 +1380,15 @@ export async function submitIntake(request, env, rawToken) {
     await env.DB.prepare(`
       UPDATE job_context
       SET intake_status='complete', status='production_ready', updated_at=datetime('now')
-      WHERE job_id=?
-    `).bind(row.job_id).run();
+      WHERE job_id=? AND order_id=? AND status='awaiting_intake' AND intake_status='pending'
+    `).bind(row.job_id,row.order_id).run();
 
     const ctx = await env.DB.prepare("SELECT parent_job_id FROM job_context WHERE job_id=?").bind(row.job_id).first();
     if (!ctx?.parent_job_id) {
       await env.DB.prepare(`
         UPDATE job_context
         SET intake_status='shared_parent', status='production_ready', updated_at=datetime('now')
-        WHERE parent_job_id=? AND intake_status='shared_parent'
+        WHERE parent_job_id=? AND intake_status='shared_parent' AND status='awaiting_intake'
       `).bind(row.job_id).run();
     }
   } else {
@@ -1370,7 +1397,7 @@ export async function submitIntake(request, env, rawToken) {
       SET intake_status=CASE WHEN intake_status='shared_parent' THEN intake_status ELSE 'complete' END,
           status='production_ready',
           updated_at=datetime('now')
-      WHERE order_id=?
+      WHERE order_id=? AND status='awaiting_intake' AND intake_status IN ('pending','shared_parent')
     `).bind(row.order_id).run();
   }
 
@@ -1443,6 +1470,10 @@ export async function claimProductionJob(request, env, jobId) {
   `).bind(jobId).first();
 
   if (!existing) return json({ success: false, error: "Job context not found" }, 404);
+
+  if (await orderRequiresMaterials(env, existing.order_id)) {
+    return json({success:false,error:"Customer materials require verification before production",production_released:false},409);
+  }
 
   // A retry using the same deterministic claim is a safe replay, not a second production start.
   if (existing.status === "production_claimed" && existing.production_claim_id === requestedClaimId) {
