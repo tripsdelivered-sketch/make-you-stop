@@ -83,6 +83,36 @@
 
 
 <main>
+<section class="wrap section" id="creativeProductPage" hidden aria-labelledby="creativeProductTitle">
+  <a href="index.html#shop">← Back to Creative Shop</a>
+  <div class="case-card" style="margin-top:22px">
+    <div><p class="eyebrow">MAKE YOU STOP · CREATIVE SHOP</p>
+      <h2 id="creativeProductTitle" style="font-size:clamp(32px,5vw,52px);line-height:1.05;margin:12px 0"></h2>
+      <p id="creativeProductDescription"></p>
+      <p id="creativeProductPrice" style="font-size:32px;font-weight:850;color:white"></p>
+      <h3 style="font-size:24px">What you receive</h3>
+      <ul id="creativeProductIncludes"></ul>
+      <p><strong>Make You Stop Bonus</strong></p><p id="creativeProductBonus"></p>
+      <div id="creativeProductProof"></div>
+    </div>
+    <div style="background:#fff;color:#111;border-radius:22px;padding:24px">
+      <h3 style="font-size:26px;margin:0 0 12px">Make it yours</h3>
+      <p style="color:#555">Choose who this creative is for. We'll confirm your short brief before payment.</p>
+      <form id="creativeProductStart">
+        <label style="display:block;margin:14px 0">I'm shopping as
+          <select id="creativeProductAudience" required style="display:block;width:100%;padding:12px;margin-top:6px"><option value="">Choose</option><option value="creator">Creator</option><option value="small-business">Business</option></select>
+        </label>
+        <label style="display:block;margin:14px 0">My niche
+          <select id="creativeProductNiche" required style="display:block;width:100%;padding:12px;margin-top:6px"><option value="">Choose</option></select>
+        </label>
+        <button type="submit" class="btn primary">Continue to creative brief →</button>
+        <p style="color:#555;font-size:13px">One creative product per checkout. Sandbox checkout only during testing.</p>
+        <p style="color:#555;font-size:13px">For a different niche or a larger campaign, <a href="index.html#shop" style="text-decoration:underline">use the full creative shop</a>.</p>
+      </form>
+    </div>
+  </div>
+  <div id="creativeProductRelated" style="margin:24px 0"></div>
+</section>
 <section class="wrap hero">
 <div>
 <p class="eyebrow">Creative built for the scroll.</p>
@@ -466,7 +496,7 @@ function renderNicheAssignment(row,item){
 }
 function createProductRow(p,kind){
  const existing=cartItemFor(p.key); const row=document.createElement('article'); row.className='shop-list-row'+(existing?' selected':'')+(kind==='recommended'?' recommended':'')+(kind==='best'?' best-match':'');
- row.innerHTML='<div class="shop-list-main"><label class="shop-check"><input type="checkbox" '+(existing?'checked':'')+'><span class="check-box"></span></label><div class="shop-list-copy"><div class="shop-list-kicker">'+p.label+(kind==='best'?'<span class="best-match-badge">Best match</span>':kind==='recommended'?'<span class="recommended-badge">Recommended</span>':'')+'</div><h3>'+p.name+'</h3><p>'+p.desc+'</p><button class="details-toggle" type="button">What’s included + bonus</button><div class="product-niche-assign" '+(existing?'':'hidden')+'></div></div><div class="shop-list-buy"><strong class="shop-list-price">'+money(p.price)+'</strong><div class="qty-control" '+(existing?'':'hidden')+'><button type="button" data-qty="minus">−</button><span>'+(existing?.qty||1)+'</span><button type="button" data-qty="plus">+</button></div></div></div><div class="shop-list-details" hidden><div><strong>You receive</strong><ul>'+p.includes.map(i=>'<li>'+i+'</li>').join('')+'</ul></div><div class="list-bonus"><strong>Make You Stop Bonus</strong><span>'+p.bonus+'</span></div></div>';
+ row.innerHTML='<div class="shop-list-main"><label class="shop-check"><input type="checkbox" '+(existing?'checked':'')+'><span class="check-box"></span></label><div class="shop-list-copy"><div class="shop-list-kicker">'+p.label+(kind==='best'?'<span class="best-match-badge">Best match</span>':kind==='recommended'?'<span class="recommended-badge">Recommended</span>':'')+'</div><h3>'+p.name+'</h3><p>'+p.desc+'</p><button class="details-toggle" type="button">What’s included + bonus</button> <a style="text-decoration:underline;font-size:13px" href="?creative='+encodeURIComponent(p.key)+'#creativeProductPage">Product details</a><div class="product-niche-assign" '+(existing?'':'hidden')+'></div></div><div class="shop-list-buy"><strong class="shop-list-price">'+money(p.price)+'</strong><div class="qty-control" '+(existing?'':'hidden')+'><button type="button" data-qty="minus">−</button><span>'+(existing?.qty||1)+'</span><button type="button" data-qty="plus">+</button></div></div></div><div class="shop-list-details" hidden><div><strong>You receive</strong><ul>'+p.includes.map(i=>'<li>'+i+'</li>').join('')+'</ul></div><div class="list-bonus"><strong>Make You Stop Bonus</strong><span>'+p.bonus+'</span></div></div>';
  row.querySelector('input[type=checkbox]').addEventListener('change',e=>toggleProduct(p,e.target.checked));
  row.querySelector('.details-toggle').addEventListener('click',e=>{const d=row.querySelector('.shop-list-details');d.hidden=!d.hidden;e.currentTarget.textContent=d.hidden?'What’s included + bonus':'Hide details'});
  row.querySelector('[data-qty=plus]')?.addEventListener('click',()=>changeQty(p.key,1)); row.querySelector('[data-qty=minus]')?.addEventListener('click',()=>changeQty(p.key,-1));
@@ -737,8 +767,52 @@ function applyControlledTestContext(){
   $('#briefStatus').textContent='Controlled '+audienceLabel+' '+product.name+' test prefill — review, then continue to Stripe Sandbox.';
 }
 
+function applyCreativeProductPage(){
+  const params=new URLSearchParams(window.location.search);
+  if(params.has('controlled_test')||params.has('return_token')||window.location.hash.startsWith('#review='))return;
+  const product=catalog.find(p=>p.key===params.get('creative'));
+  if(!product)return;
+  const page=$('#creativeProductPage');
+  if(!page)return;
+  // The same canonical catalogue and checkout handler serve every direct product URL.
+  $('#creativeProductTitle').textContent=product.name;
+  $('#creativeProductDescription').textContent=product.desc;
+  $('#creativeProductPrice').textContent='US
+</script>
+</body></html>+Number(product.price).toFixed(0)+' · one-off';
+  $('#creativeProductBonus').textContent=product.bonus;
+  document.title=product.name+' — Make You Stop';
+  for(const item of product.includes){const li=document.createElement('li');li.textContent=item;$('#creativeProductIncludes').appendChild(li);}
+  const images={hooks:'assets/hawaii-group-hook.png',image_words:'assets/amanti-coffee.png',storyboard:'assets/hawaii-real-storyboard.jpg',storyboard_showcase:'assets/beauty-real-story.png',video_reel:'assets/hawaii-poster.jpg'};
+  if(images[product.key]){
+    const img=document.createElement('img');img.src=images[product.key];img.alt='Make You Stop creative test example';img.style.cssText='display:block;width:100%;max-height:320px;object-fit:contain;border-radius:14px;background:#f4f0e9';
+    const note=document.createElement('p');note.textContent='Creative test example — your deliverable is tailored to your own brief.';note.style.fontSize='13px';
+    $('#creativeProductProof').append(img,note);
+  }
+  const niche=$('#creativeProductNiche');
+  for(const input of $('#topNicheChips input')){const option=document.createElement('option');option.value=input.value;option.textContent=input.value;niche.appendChild(option);}
+  const related={hooks:['storyboard','what_to_say_guide'],image_words:['storyboard_showcase'],what_to_say_guide:['storyboard'],storyboard:['storyboard_showcase'],storyboard_showcase:['video_reel'],unboxing_product_reveal:['video_reel'],video_reel:['hooks'],guide_ebook:['hooks']};
+  const area=$('#creativeProductRelated');
+  const heading=document.createElement('h3');heading.textContent='Other creative options';area.appendChild(heading);
+  const note=document.createElement('p');note.textContent='Optional separate purchases — not added to this order.';area.appendChild(note);
+  for(const key of related[product.key]||[]){const p=catalog.find(x=>x.key===key);if(!p)continue;const a=document.createElement('a');a.className='btn light';a.style.margin='4px';a.href='?creative='+encodeURIComponent(p.key)+'#creativeProductPage';a.textContent=p.name+' · US
+</script>
+</body></html>+p.price;area.appendChild(a);}
+  $('#creativeProductStart').addEventListener('submit',e=>{
+    e.preventDefault();
+    const chosenAudience=$('#creativeProductAudience').value,chosenNiche=niche.value;
+    if(!product.audiences.includes(chosenAudience)||!$('#topNicheChips input').some(x=>x.value===chosenNiche))return;
+    audience=chosenAudience;selectedNiches=[chosenNiche];setTopNicheChecks(selectedNiches);
+    cart=[{id:'direct_'+Date.now(),key:product.key,name:product.name,price:product.price,audience,qty:1,unitNiches:[chosenNiche],brief:null,intentId:null}];
+    renderCart();openSmartBrief();
+  });
+  show(page);
+  // Ordinary homepage navigation remains available, with no automatic checkout.
+  requestAnimationFrame(()=>page.scrollIntoView({block:'start'}));
+}
 renderCart();
 applyReturnOrderContext();
 applyControlledTestContext();
+applyCreativeProductPage();
 </script>
 </body></html>
