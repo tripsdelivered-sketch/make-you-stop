@@ -29,29 +29,38 @@ export async function registerPaidCheckout(request,env){
     amount_total INTEGER NOT NULL, currency TEXT NOT NULL, stripe_customer_id TEXT,
     stripe_payment_intent_id TEXT, source TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT(datetime('now'))
   )`).run();
-  const existing=await env.DB.prepare("SELECT customer_id,product_key,checkout_session_id,stripe_checkout_session_id FROM orders WHERE order_id=?").bind(orderId).first();
+  const existing=await env.DB.prepare("SELECT customer_id,brand_id,product_key,checkout_session_id,stripe_checkout_session_id FROM orders WHERE order_id=?").bind(orderId).first();
   if(existing && (existing.customer_id!==customerId || (existing.product_key && existing.product_key!==b.product_key) ||
     (existing.checkout_session_id && existing.checkout_session_id!==s.id) ||
     (existing.stripe_checkout_session_id && existing.stripe_checkout_session_id!==s.id))) return json({success:false,error:"Existing order identity conflict"},409);
+  // Metadata may select an existing owned brand, but may never create or transfer ownership.
+  const requestedBrand=s.metadata?.brand_id || null;
+  if(requestedBrand && !safeId(requestedBrand)) return json({success:false,error:"Invalid brand reference"},400);
+  if(existing?.brand_id && requestedBrand && existing.brand_id!==requestedBrand) return json({success:false,error:"Existing order brand conflict"},409);
+  const brandId=existing?.brand_id || requestedBrand || null;
+  if(brandId){
+    const owned=await env.DB.prepare("SELECT brand_id FROM brands WHERE brand_id=? AND customer_id=?").bind(brandId,customerId).first();
+    if(!owned) return json({success:false,error:"Brand ownership requires review"},409);
+  }
   const previous=await env.DB.prepare("SELECT * FROM checkout_payment_records WHERE checkout_session_id=?").bind(s.id).first();
   if(previous && (previous.order_id!==orderId || previous.customer_id!==customerId || previous.livemode!==0 || previous.amount_total!==s.amount_total || previous.currency!==s.currency)) return json({success:false,error:"Payment record conflict"},409);
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO customers(customer_id,email,customer_email,name,stripe_customer_id,source)
       VALUES(?,?,?,?,?,'stripe_sandbox') ON CONFLICT(customer_id) DO NOTHING`).bind(customerId,email,email,name,stripeCustomer),
-    env.DB.prepare(`INSERT INTO orders(order_id,customer_id,customer_email,checkout_session_id,stripe_checkout_session_id,
+    env.DB.prepare(`INSERT INTO orders(order_id,customer_id,brand_id,customer_email,checkout_session_id,stripe_checkout_session_id,
       stripe_payment_intent_id,stripe_customer_id,payment_status,amount_total,currency,product_key,product_selected,source)
-      VALUES(?,?,?,?,?,?,?,'paid',?,?,?,?,'stripe_sandbox')
-      ON CONFLICT(order_id) DO UPDATE SET amount_total=excluded.amount_total,currency=excluded.currency,
+      VALUES(?,?,?,?,?,?,?,?,'paid',?,?,?,?,'stripe_sandbox')
+      ON CONFLICT(order_id) DO UPDATE SET brand_id=COALESCE(orders.brand_id,excluded.brand_id),amount_total=excluded.amount_total,currency=excluded.currency,
       stripe_checkout_session_id=excluded.stripe_checkout_session_id,stripe_payment_intent_id=excluded.stripe_payment_intent_id,
       stripe_customer_id=excluded.stripe_customer_id,product_key=excluded.product_key,updated_at=datetime('now')
-      WHERE orders.customer_id=excluded.customer_id AND (orders.product_key IS NULL OR orders.product_key=excluded.product_key)`)
-      .bind(orderId,customerId,email,s.id,s.id,paymentIntent,stripeCustomer,s.amount_total,s.currency,b.product_key,b.product_key),
+      WHERE orders.customer_id=excluded.customer_id AND (orders.product_key IS NULL OR orders.product_key=excluded.product_key) AND (orders.brand_id IS NULL OR orders.brand_id=excluded.brand_id)`)
+      .bind(orderId,customerId,brandId,email,s.id,s.id,paymentIntent,stripeCustomer,s.amount_total,s.currency,b.product_key,b.product_key),
     env.DB.prepare(`INSERT INTO checkout_payment_records(checkout_session_id,order_id,customer_id,livemode,payment_status,amount_total,currency,stripe_customer_id,stripe_payment_intent_id,source)
       VALUES(?,?,?,0,'paid',?,?,?,?, 'trusted_make_sandbox') ON CONFLICT(checkout_session_id) DO NOTHING`)
       .bind(s.id,orderId,customerId,s.amount_total,s.currency,stripeCustomer,paymentIntent)
   ]);
-  const saved=await env.DB.prepare("SELECT customer_id,product_key FROM orders WHERE order_id=?").bind(orderId).first();
-  if(!saved || saved.customer_id!==customerId || saved.product_key!==b.product_key) return json({success:false,error:"Order registration conflict"},409);
+  const saved=await env.DB.prepare("SELECT customer_id,brand_id,product_key FROM orders WHERE order_id=?").bind(orderId).first();
+  if(!saved || saved.customer_id!==customerId || saved.product_key!==b.product_key || (saved.brand_id||null)!==brandId) return json({success:false,error:"Order registration conflict"},409);
   const history=await env.DB.prepare("SELECT COUNT(*) AS count FROM checkout_payment_records WHERE customer_id=? AND livemode=0 AND payment_status='paid'").bind(customerId).first();
-  return json({success:true,order_id:orderId,customer_id:customerId,product_key:b.product_key,livemode:false,sandbox_paid_orders:Number(history?.count||0),sandbox_returning_customer:Number(history?.count||0)>1,live_delivery_enabled:false});
+  return json({success:true,order_id:orderId,customer_id:customerId,brand_id:brandId,product_key:b.product_key,livemode:false,sandbox_paid_orders:Number(history?.count||0),sandbox_returning_customer:Number(history?.count||0)>1,live_delivery_enabled:false});
 }
