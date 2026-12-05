@@ -218,3 +218,61 @@ export async function finishUpload(request,env,token){
     await env.DB.prepare("UPDATE upload_sessions SET active=1 WHERE token_hash=? AND active=2").bind(s.token_hash).run();
   }
 }
+
+const TEST_UPLOAD_RECIPIENT = "hello@makeyoustop.com";
+
+async function ensureInvitationClaims(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS upload_invitation_claims (
+    job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, claim_id TEXT NOT NULL UNIQUE,
+    recipient TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'claimed',
+    provider_message_id TEXT, created_at TEXT NOT NULL DEFAULT(datetime('now')), sent_at TEXT
+  )`).run();
+}
+
+function invitationCopy(url) {
+  if (typeof url !== "string" || !/^https:\/\/make-you-stop-upload\.make-you-stop\.workers\.dev\/customer-upload\/[A-Za-z0-9_-]{43}$/.test(url)) throw new Error("Invalid upload URL");
+  const subject = "Your Make You Stop order — send us your materials";
+  const text = "Thanks for your order!\n\nUpload the photos, video clips or PDFs you want us to review for your creative.\n\nUpload your materials: " + url + "\n\nThis private link is available for 48 hours. You can upload up to 10 files, each up to 50 MB. Select Finish uploading when you're done. We will verify your materials before production begins.\n\nNeed help? Contact hello@makeyoustop.com.\n\nMAKE YOU STOP";
+  const html = '<div style="background:#111111;color:#fff;font-family:Arial,sans-serif;padding:30px;max-width:600px;margin:auto;border-radius:12px"><p style="font-weight:bold;letter-spacing:2px"><span style="color:#FF5F4A">●</span> MAKE YOU STOP</p><h1 style="font-size:28px">Send us your materials.</h1><p>Thanks for your order! Upload the photos, video clips or PDFs you want us to review for your creative.</p><p style="margin:30px 0"><a style="background:#FF5F4A;color:#111111;font-weight:bold;padding:14px 20px;border-radius:6px;text-decoration:none" href="' + url + '">Upload your materials</a></p><p>Use this private link within 48 hours. Upload up to 10 files, each up to 50 MB. Select <strong>Finish uploading</strong> when you are done.</p><p>We will verify your materials before production begins.</p><p>Need help? <a style="color:#FF5F4A" href="mailto:hello@makeyoustop.com">Contact Make You Stop</a>.</p></div>';
+  return {subject,html,text};
+}
+
+export async function claimUploadInvitation(request,env) {
+  const e=auth(request,env);if(e)return e;
+  if(env.UPLOAD_INVITATION_TEST_ENABLED!=="true")return j({success:false,send_allowed:false,error:"Upload invitation testing disabled"},503);
+  let body;try{body=await request.json()}catch{return j({success:false,error:"Invalid JSON"},400)}
+  if(!body||body.test_mode!==true||!safeId(body.order_id)||!safeId(body.job_id))return j({success:false,send_allowed:false,error:"Sandbox order and job required"},400);
+  await ensure(env);
+  await ensureInvitationClaims(env);
+  const prior=await env.DB.prepare("SELECT state FROM upload_invitation_claims WHERE job_id=? AND order_id=?").bind(body.job_id,body.order_id).first();
+  if(prior)return j({success:true,send_allowed:false,state:prior.state,reason:"already_claimed_or_sent"});
+  const paid=await env.DB.prepare(`SELECT o.order_id FROM orders o JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id
+    JOIN job_context j ON j.order_id=o.order_id
+    WHERE o.order_id=? AND j.job_id=? AND j.job_role='primary' AND j.status='awaiting_intake' AND j.intake_status='pending'
+    AND o.payment_status='paid' AND p.payment_status='paid' AND p.livemode=0 AND p.checkout_session_id LIKE 'cs_test_%'`).bind(body.order_id,body.job_id).first();
+  if(!paid)return j({success:false,send_allowed:false,error:"Paid pending Sandbox order required"},409);
+  const intents=await env.DB.prepare("SELECT brief_json FROM shopping_intents WHERE order_id=?").bind(body.order_id).all();
+  const requires=(intents.results||[]).some(row=>{try{const b=JSON.parse(row.brief_json);return Boolean(b&&(b.materials_link||(b.asset_status&&b.asset_status!=="mys_decide")))}catch{return false}});
+  if(!requires)return j({success:false,send_allowed:false,error:"No confirmed materials requirement"},409);
+  const claimId="invite_"+randomToken(24);
+  const claimed=await env.DB.prepare("INSERT OR IGNORE INTO upload_invitation_claims(job_id,order_id,claim_id,recipient,state) VALUES (?,?,?,?,'claimed')").bind(body.job_id,body.order_id,claimId,TEST_UPLOAD_RECIPIENT).run();
+  if(Number(claimed.meta?.changes||0)!==1)return j({success:true,send_allowed:false,reason:"already_claimed_or_sent"});
+  // A failed/ambiguous claim is retained for operator review, never automatically retried.
+  const sessionRequest=new Request(new URL("/api/upload-sessions",request.url),{method:"POST",headers:{"Authorization":"Bearer "+env.UPLOAD_SECRET,"Content-Type":"application/json"},body:JSON.stringify({order_id:body.order_id,job_id:body.job_id,max_files:10,ttl_hours:48})});
+  const sessionResponse=await createUploadSession(sessionRequest,env);
+  const data=await sessionResponse.json();
+  if(!sessionResponse.ok||!data.success)return j({success:false,send_allowed:false,state:"claimed",reason:"upload_session_requires_review"},409);
+  const copy=invitationCopy(data.upload_url);
+  return j({success:true,send_allowed:true,test_mode:true,recipient:TEST_UPLOAD_RECIPIENT,claim_id:claimId,state:"claimed",...copy,production_released:false});
+}
+
+export async function confirmUploadInvitation(request,env) {
+  const e=auth(request,env);if(e)return e;
+  let body;try{body=await request.json()}catch{return j({success:false,error:"Invalid JSON"},400)}
+  if(!body||body.test_mode!==true||body.recipient!==TEST_UPLOAD_RECIPIENT||!safeId(body.order_id)||!safeId(body.job_id)||!safeId(body.claim_id)||typeof body.provider_message_id!=="string"||!/^[A-Za-z0-9_.-]{1,250}$/.test(body.provider_message_id))return j({success:false,error:"Invalid invitation confirmation"},400);
+  await ensureInvitationClaims(env);
+  await env.DB.prepare("UPDATE upload_invitation_claims SET state='sent',provider_message_id=?,sent_at=datetime('now') WHERE job_id=? AND order_id=? AND claim_id=? AND recipient=? AND state='claimed'").bind(body.provider_message_id,body.job_id,body.order_id,body.claim_id,TEST_UPLOAD_RECIPIENT).run();
+  const row=await env.DB.prepare("SELECT state,provider_message_id FROM upload_invitation_claims WHERE job_id=? AND order_id=? AND claim_id=? AND recipient=?").bind(body.job_id,body.order_id,body.claim_id,TEST_UPLOAD_RECIPIENT).first();
+  if(row?.state!=="sent"||row.provider_message_id!==body.provider_message_id)return j({success:false,error:"Invitation confirmation conflict"},409);
+  return j({success:true,state:"sent",production_released:false});
+}
