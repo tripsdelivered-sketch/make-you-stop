@@ -276,3 +276,51 @@ export async function confirmUploadInvitation(request,env) {
   if(row?.state!=="sent"||row.provider_message_id!==body.provider_message_id)return j({success:false,error:"Invitation confirmation conflict"},409);
   return j({success:true,state:"sent",production_released:false});
 }
+
+/* Record operator review separately from production release. R2 metadata alone
+   does not prove content suitability, malware safety or engine compatibility. */
+export async function approveUploadedMaterials(request,env) {
+  const e=auth(request,env);if(e)return e;
+  if(env.UPLOAD_INVITATION_TEST_ENABLED!=="true")return j({success:false,error:"Sandbox materials review disabled"},503);
+  let b;try{b=await request.json()}catch{return j({success:false,error:"Invalid JSON"},400)}
+  if(!b||b.test_mode!==true||!safeId(b.order_id)||!safeId(b.job_id)||b.review_confirmed!==true||
+    !Array.isArray(b.asset_ids)||!b.asset_ids.length||b.asset_ids.length>20||!b.asset_ids.every(safeId)||new Set(b.asset_ids).size!==b.asset_ids.length||
+    typeof b.review_notes!=="string"||!b.review_notes.trim()||b.review_notes.length>2000)
+    return j({success:false,error:"Explicit review, exact asset IDs and review notes required"},400);
+  await ensure(env);
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS upload_material_reviews (
+    job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, asset_snapshot_json TEXT NOT NULL,
+    review_notes TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT(datetime('now'))
+  )`).run();
+  const owner=await env.DB.prepare(`SELECT o.customer_id,o.brand_id FROM orders o
+    JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id
+    JOIN job_context j ON j.order_id=o.order_id
+    WHERE o.order_id=? AND j.job_id=? AND j.job_role='primary'
+    AND j.status='awaiting_intake' AND j.intake_status='pending'
+    AND o.payment_status='paid' AND p.payment_status='paid' AND p.livemode=0`).bind(b.order_id,b.job_id).first();
+  if(!owner)return j({success:false,error:"Paid pending Sandbox job required"},409);
+  const receipt=await env.DB.prepare("SELECT asset_count,status FROM upload_completions WHERE order_id=? AND job_id=?").bind(b.order_id,b.job_id).first();
+  if(!receipt||receipt.status!=="awaiting_verification")return j({success:false,error:"Completed upload receipt required"},409);
+  const active=await env.DB.prepare("SELECT token_hash FROM upload_sessions WHERE job_id=? AND active IN (1,2) LIMIT 1").bind(b.job_id).first();
+  if(active)return j({success:false,error:"Upload session remains open"},409);
+  const rows=await env.DB.prepare("SELECT asset_id,customer_id,brand_id,r2_key,mime_type,size_bytes FROM uploaded_assets WHERE order_id=? AND job_id=? ORDER BY asset_id").bind(b.order_id,b.job_id).all();
+  const assets=rows.results||[];
+  if(assets.length!==Number(receipt.asset_count)||assets.length!==b.asset_ids.length||!assets.every(a=>b.asset_ids.includes(a.asset_id)))
+    return j({success:false,error:"Reviewed asset IDs must match all submitted files"},409);
+  const snapshot=[];
+  for(const a of assets){
+    if((a.customer_id||null)!==(owner.customer_id||null)||(a.brand_id||null)!==(owner.brand_id||null)||
+      !TYPES[a.mime_type]||!a.r2_key.startsWith("assets/"+b.order_id+"/"+b.job_id+"/")||
+      !Number.isSafeInteger(Number(a.size_bytes))||Number(a.size_bytes)<=0||Number(a.size_bytes)>MAX_FILE_BYTES)
+      return j({success:false,error:"Asset identity or file metadata conflict"},409);
+    const obj=await env.BUCKET.head(a.r2_key);
+    if(!obj||obj.size!==Number(a.size_bytes)||obj.httpMetadata?.contentType!==a.mime_type||!obj.etag)
+      return j({success:false,error:"Stored file verification failed"},409);
+    snapshot.push({asset_id:a.asset_id,r2_key:a.r2_key,mime_type:a.mime_type,size_bytes:Number(a.size_bytes),etag:obj.etag});
+  }
+  const serialized=JSON.stringify(snapshot);
+  const result=await env.DB.prepare("INSERT OR IGNORE INTO upload_material_reviews(job_id,order_id,asset_snapshot_json,review_notes) VALUES (?,?,?,?)").bind(b.job_id,b.order_id,serialized,b.review_notes.trim()).run();
+  const saved=await env.DB.prepare("SELECT order_id,asset_snapshot_json FROM upload_material_reviews WHERE job_id=?").bind(b.job_id).first();
+  if(!saved||saved.order_id!==b.order_id||saved.asset_snapshot_json!==serialized)return j({success:false,error:"Review snapshot conflict"},409);
+  return j({success:true,status:"review_recorded",idempotent_replay:Number(result.meta?.changes||0)===0,asset_count:assets.length,production_released:false,release_blocker:"engine_asset_contract_not_verified"});
+}
