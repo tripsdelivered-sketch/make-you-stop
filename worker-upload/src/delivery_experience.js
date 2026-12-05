@@ -368,6 +368,15 @@ export async function buildDeliveryEmail(request, env) {
   if (!body || !safeId(body.order_id)) return json({ success:false, error:"Invalid order_id" }, 400);
   if (body.job_id && !safeId(body.job_id)) return json({ success:false, error:"Invalid job_id" }, 400);
 
+  // Package fulfilment must not leak into the single-creative email path.
+  // Check both the order expectation and canonical primary job count.
+  const deliveryOrder = await env.DB.prepare("SELECT expected_deliverables FROM orders WHERE order_id=?").bind(body.order_id).first();
+  if (!deliveryOrder) return json({success:false,error:"Order not found"},404);
+  const primaryCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM job_context WHERE order_id=? AND job_role='primary' AND counts_toward_expected=1").bind(body.order_id).first();
+  if (Number(deliveryOrder.expected_deliverables)>1 || Number(primaryCount?.count||0)>1) {
+    return json({success:false,error:"Package requires consolidated delivery",code:"package_delivery_required"},409);
+  }
+
   // Resolve the child lane from canonical job context, not the purchased bundle key.
   const purchasedKey = String(body.product_key || "hooks");
   const supportedLanes = new Set(["hooks","image_words","video_reel","what_to_say_guide","storyboard","storyboard_showcase","guide_ebook","unboxing_product_reveal"]);
