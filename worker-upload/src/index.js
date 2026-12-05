@@ -785,8 +785,22 @@ export default {
         return uploadObject(request, env);
       }
 
-      if (request.method === "POST" && path === "/api/reviews/submit") {
-        return submitDeliveryReview(request, env);
+      if (path === "/api/reviews/submit" || path === "/api/reviews/config") {
+        const origin = request.headers.get("Origin");
+        const allowedOrigin = env.REVIEW_TURNSTILE_HOSTNAME === "makeyoustop.com" ? "https://makeyoustop.com" : null;
+        if (!allowedOrigin || origin !== allowedOrigin) return json({success:false,error:"Review origin not permitted"},403);
+        const headers = {"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store"};
+        if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
+        let response;
+        if (path === "/api/reviews/config" && request.method === "GET") {
+          const enabled = env.REVIEW_REQUESTS_ENABLED === "true" && env.REVIEW_STOREFRONT_READY === "true" && Boolean(env.TURNSTILE_SECRET_KEY && env.REVIEW_TURNSTILE_SITE_KEY);
+          response = json({success:true,enabled,site_key:enabled?env.REVIEW_TURNSTILE_SITE_KEY:null});
+        } else if (path === "/api/reviews/submit" && request.method === "POST") {
+          response = env.REVIEW_STOREFRONT_READY === "true" ? await submitDeliveryReview(request,env) : json({success:false,error:"Review submission unavailable"},503);
+        } else { response = json({success:false,error:"Method not allowed"},405); }
+        const result = new Response(response.body,response);
+        for (const [key,value] of Object.entries(headers)) result.headers.set(key,value);
+        return result;
       }
 
       if (request.method === "POST" && path === "/api/rework/events") {
