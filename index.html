@@ -103,7 +103,7 @@
           <select id="creativeProductAudience" required style="display:block;width:100%;padding:12px;margin-top:6px"><option value="">Choose</option><option value="creator">Creator</option><option value="small-business">Business</option></select>
         </label>
         <label style="display:block;margin:14px 0">My niche
-          <select id="creativeProductNiche" required style="display:block;width:100%;padding:12px;margin-top:6px"><option value="">Choose</option></select><input id="creativeProductCustomNiche" hidden maxlength="100" placeholder="Your niche" style="width:100%;padding:12px;margin-top:8px">
+          <select id="creativeProductNiche" required style="display:block;width:100%;padding:12px;margin-top:6px"><option value="">Choose</option></select><input id="creativeProductCustomNiche" hidden maxlength="80" placeholder="Your niche" style="width:100%;padding:12px;margin-top:8px">
         </label>
         <button type="submit" class="btn primary">Continue to creative brief →</button>
         <p style="color:#555;font-size:13px">One creative product per checkout. Sandbox checkout only during testing.</p>
@@ -118,16 +118,71 @@
 <p class="eyebrow">Creative built for the scroll.</p>
 <h1>In a world of endless scrolling, <span class="accent">we make your customers stop — and give them a reason to stay to the end.</span></h1>
 <p class="lead">Hooks, storyboards, visual mockups, images, videos and scripts built around one goal: make people feel something, wonder what happens next, and stay for the payoff.</p>
-<div class="actions"><a class="btn primary" href="#work">See the proof</a><a class="btn light" href="#shop">Shop creative</a></div>
+<div class="actions"><a class="btn primary" href="#shop">Shop creative →</a><a class="btn light" href="#work">See the proof</a></div>
 </div>
 <div class="hero-showcase">
-<img alt="Premium creative review using real Victoria’s Secret gloss test frames" src="assets/hero-premium-vs-corrected.jpg"/>
+<img alt="Premium creative review using real Victoria’s Secret gloss test frames" fetchpriority="high" decoding="async" src="assets/hero-premium-vs-corrected.jpg"/>
 </div>
 </section>
 <div class="marquee-strip" aria-label="Make You Stop niches and creative services"><div class="marquee-track">
 <span>CREATORS</span><b>•</b><span>BEAUTY</span><b>•</b><span>TRAVEL</span><b>•</b><span>BUSINESS</span><b>•</b><span>SAAS</span><b>•</b><span>FITNESS</span><b>•</b><span>PET</span><b>•</b><span>BRANDS</span><b>•</b><span>FOOD</span><b>•</b><span>ECOMMERCE</span><b>•</b><span>HOOKS</span><b>•</b><span>REELS</span><b>•</b><span>STORYBOARDS</span><b>•</b>
 <span aria-hidden="true">CREATORS</span><b aria-hidden="true">•</b><span aria-hidden="true">BEAUTY</span><b aria-hidden="true">•</b><span aria-hidden="true">TRAVEL</span><b aria-hidden="true">•</b><span aria-hidden="true">BUSINESS</span><b aria-hidden="true">•</b><span aria-hidden="true">SAAS</span><b aria-hidden="true">•</b><span aria-hidden="true">FITNESS</span><b aria-hidden="true">•</b><span aria-hidden="true">PET</span><b aria-hidden="true">•</b><span aria-hidden="true">BRANDS</span><b aria-hidden="true">•</b><span aria-hidden="true">FOOD</span><b aria-hidden="true">•</b><span aria-hidden="true">ECOMMERCE</span><b aria-hidden="true">•</b><span aria-hidden="true">HOOKS</span><b aria-hidden="true">•</b><span aria-hidden="true">REELS</span><b aria-hidden="true">•</b><span aria-hidden="true">STORYBOARDS</span><b aria-hidden="true">•</b>
 </div></div>
+<section class="wrap section" id="shop">
+  <div class="shop-intro">
+    <p class="eyebrow">READY-TO-ORDER CREATIVE</p>
+    <h2>Start with what you need today.</h2>
+    <p>Choose a creative. Tell us a little about your idea. We’ll take it from there.</p>
+  </div>
+  <style>
+.quick-shop-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.quick-shop-tile{background:#fff;border:1px solid #dedbd3;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;color:#171717;min-width:0}.quick-shop-tile h3{font-size:20px;line-height:1.15;margin:0}.quick-shop-tile p{font-size:14px;line-height:1.45;margin:0;color:#555}.quick-shop-tile .quick-price{font-size:26px;font-weight:850;margin-top:auto}.quick-shop-tile a,.quick-shop-tile button{display:block;text-align:center;border-radius:7px;padding:12px 10px;background:#171717;color:#fff;font-weight:750;text-decoration:none;border:0}.quick-shop-tile .quick-pending{font-size:12px;color:#555}.quick-help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;background:#fff;border:1px solid #dedbd3;border-radius:12px;margin-bottom:16px}.quick-help p{margin:4px 0;color:#555}.quick-premium{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:16px 0;padding:18px;border:1px solid #dedbd3;border-radius:10px}.quick-premium p{margin:0}@media(max-width:1000px){.quick-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.quick-shop-grid{gap:8px}.quick-shop-tile{padding:13px;gap:8px}.quick-shop-tile h3{font-size:17px}.quick-shop-tile .quick-price{font-size:22px}.quick-shop-tile a{font-size:13px}}
+</style>
+<style>
+.quick-entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.quick-entry{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid #d9d5ce;border-radius:10px;padding:clamp(16px,3vw,32px);text-align:left;font:inherit;cursor:pointer;background:#f4f1ec;color:#171717;min-width:0}.quick-entry.business{background:#171717;color:#fff;border-color:#171717}.quick-entry strong{font-size:clamp(21px,3vw,34px);line-height:1.12}.quick-entry .entry-copy{font-size:15px;line-height:1.5;max-width:32ch}.quick-entry .entry-action{display:block;margin-top:auto;font-weight:800;text-decoration:underline;text-underline-offset:4px}.quick-entry[aria-pressed="true"]{outline:3px solid #e85a46;outline-offset:3px}.quick-shop-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}.quick-shop-heading h3{margin:0}.quick-paths{display:grid;grid-template-columns:1fr 1fr;gap:12px}.quick-paths a{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #dedbd3;border-radius:10px;padding:16px;background:#fff;color:#171717;text-decoration:none}.quick-paths span{display:block;color:#555;font-size:13px}.quick-entry:focus-visible,.quick-paths a:focus-visible{outline:3px solid #e85a46;outline-offset:3px}#quickShopChoices[hidden],#shopEntryBar[hidden]{display:none!important}@media(max-width:540px){.quick-entry-grid{gap:8px}.quick-entry{padding:14px}.quick-entry .entry-copy{font-size:13px}.quick-paths{grid-template-columns:1fr}}
+</style>
+<div class="quick-entry-grid" aria-label="Choose your shop">
+ <button class="quick-entry business" type="button" data-quick-audience="small-business" aria-pressed="false" aria-controls="quickShopChoices"><strong>I'm a Business</strong><span class="entry-copy">Creative content for your products, services and brand.</span><span class="entry-action">Explore creatives →</span></button>
+ <button class="quick-entry" type="button" data-quick-audience="creator" aria-pressed="false" aria-controls="quickShopChoices"><strong>I'm a Creator</strong><span class="entry-copy">Better hooks, stronger stories and content people stop for.</span><span class="entry-action">Explore creatives →</span></button>
+</div>
+<div id="quickShopChoices" hidden>
+<div class="quick-shop-heading"><h3 id="quickShopTitle">Choose your creative</h3><button type="button" class="reset-shop" id="quickShopBack">Change shop</button></div>
+<div class="quick-shop-grid" id="quickShopGrid" aria-label="Shop individual creatives"></div>
+<div class="quick-help"><div><strong>Not sure what you need?</strong><p>Find your best creative match.</p></div><button type="button" class="btn primary" id="quickHelp">Help me choose →</button></div>
+</div><div class="quick-paths"><a href="#brand-path"><div><strong>Brand campaigns &amp; UGC</strong><span>Tailored creative for larger projects.</span></div><b aria-hidden="true">→</b></a><a href="tiktok-shop-ready.html"><div><strong>TikTok Shop Ready — Australia</strong><span>Specialist product content and launch packages.</span></div><b aria-hidden="true">→</b></a></div>
+<div class="shop-entry-bar" id="shopEntryBar" hidden>
+    <div><strong id="shopAudienceLabel">Personalised recommendations</strong><span id="shopNicheLabel">Optional — choose your niche and creative needs.</span></div>
+    <div class="shop-entry-actions"><button type="button" data-shop-audience="creator">I’m a Creator</button><button type="button" data-shop-audience="small-business">I’m a Business</button></div>
+  </div>
+
+  <div class="help-flow compact-shop-context" id="helpFlow" hidden>
+    <div class="compact-context-row"><div><strong id="compactContextTitle">Your choices</strong><span id="compactContextText"></span></div><button type="button" class="edit-niches-inline" id="editTopNiches">Change choices</button></div>
+    <div class="asset-reassurance"><strong>Short, relevant brief only.</strong><span>Before payment we’ll ask the few details the selected product needs. If assets are needed, we’ll only ask for them for that product.</span></div>
+  </div>
+  <div id="needChipSource" hidden>
+    <div class="need-pill-grid mega-need-list" id="needChips">
+      <label><input type="checkbox" value="hooks" data-label="Hooks"><span>Hooks</span></label>
+      <label><input type="checkbox" value="image" data-label="Image / Words"><span>Image / Words</span></label>
+      <label><input type="checkbox" value="say" data-label="What to Say"><span>What to Say</span></label>
+      <label><input type="checkbox" value="video" data-label="Video / Reel"><span>Video / Reel</span></label>
+      <label><input type="checkbox" value="storyboard" data-label="Storyboard / Showcase"><span>Storyboard / Showcase</span></label>
+      <label><input type="checkbox" value="guide" data-label="Guide / Mini eBook"><span>Guide / Mini eBook</span></label>
+      <label><input type="checkbox" value="unboxing" data-label="Unboxing / Product Reveal"><span>Unboxing / Product Reveal</span></label>
+      <label><input type="checkbox" value="unsure" data-label="I’m not sure — show me a good starting point"><span>I’m not sure — show me a good starting point</span></label>
+    </div>
+  </div>
+
+  <div id="shopResults" hidden>
+    <div class="results-toolbar"><div><p class="eyebrow">CHOOSE YOUR CREATIVE</p><h3>Best matches for what you selected</h3><p>You can still browse all creative options below.</p></div><button type="button" class="reset-shop" id="resetShop">Start again</button></div>
+    <div class="smart-product-section" id="bestMatchSection" hidden><div class="smart-section-head"><span>BEST MATCH</span><p></p></div><div class="shop-list" id="bestMatchGrid"></div></div>
+    <div class="smart-product-section" id="recommendedSection" hidden><div class="smart-section-head"><span>RECOMMENDED WITH IT</span><p>Useful supporting options where they genuinely add value.</p></div><div class="shop-list" id="recommendedGrid"></div></div>
+    <div class="smart-product-section other-products" id="otherSection"><div class="smart-section-head"><span></span><p></p></div><div class="shop-list" id="dynamicShopGrid"></div></div>
+    <div class="review-order-block" id="reviewOrderBlock" hidden><div><p class="eyebrow">REVIEW</p><h3>Happy with your selections?</h3><p>Check quantity and niche assignment before checkout.</p></div><button class="btn primary" id="reviewOrderButton" type="button">Review order</button></div>
+    <p class="preview-note"></p>
+  </div>
+
+  <div class="creator-custom-link"><span>Need something outside the ready-to-order options?</span><a href="#brand-path" id="creatorCustomLink">Tell us about a larger project →</a></div>
+</section>
+
 <section class="portfolio-band section" id="work">
 <div class="wrap">
 <div class="section-head">
@@ -138,17 +193,17 @@
 <div class="portfolio-subhead"><span>POLISHED / COMMERCIAL</span><h3>Brand-led creative</h3></div>
 <div class="portfolio-grid">
 <article class="portfolio-card">
-<div class="portfolio-img"><img alt="Victoria's Secret lip gloss creative test" src="assets/vs-payoff.jpg"/></div>
+<div class="portfolio-img"><img loading="lazy" decoding="async" alt="Victoria's Secret lip gloss creative test" src="assets/vs-payoff.jpg"/></div>
 <div class="portfolio-copy"><span>BEAUTY • ENGINE TEST</span><h3>Victoria’s Secret Gloss</h3>
 <dl><dt>Selling</dt><dd>Lip gloss / beauty product</dd><dt>Hook</dt><dd>Gloss, shine and close-up texture.</dd><dt>Creative idea</dt><dd>Application → movement → visual payoff.</dd></dl></div>
 </article>
 <article class="portfolio-card">
-<div class="portfolio-img"><img alt="Amanti Coffee creative" src="assets/amanti-coffee.png"/></div>
+<div class="portfolio-img"><img loading="lazy" decoding="async" alt="Amanti Coffee creative" src="assets/amanti-coffee.png"/></div>
 <div class="portfolio-copy"><span>COFFEE • CREATIVE TEST</span><h3>Amanti Coffee</h3>
 <dl><dt>Selling</dt><dd>Coffee brand / lifestyle product</dd><dt>Hook</dt><dd>“Comment what your coffee order says about you.”</dd><dt>Creative idea</dt><dd>Turn a coffee moment into a participation prompt.</dd></dl></div>
 </article>
 <article class="portfolio-card">
-<div class="portfolio-img"><img alt="Hawaii group travel creative" src="assets/hawaii-group-hook.png"/></div>
+<div class="portfolio-img"><img loading="lazy" decoding="async" alt="Hawaii group travel creative" src="assets/hawaii-group-hook.png"/></div>
 <div class="portfolio-copy"><span>TRAVEL • ENGINE TEST</span><h3>Hawaii Group Travel</h3>
 <dl><dt>Selling</dt><dd>Destination / resort experience</dd><dt>Hook</dt><dd>“When everyone wants a different Hawaii day...”</dd><dt>Creative idea</dt><dd>Group tension → different experiences → one destination payoff.</dd></dl></div>
 </article>
@@ -156,23 +211,23 @@
 <div class="portfolio-subhead second"><span>REAL / SUPPLIED MATERIAL</span><h3>Everyday footage can become content too.</h3></div>
 <div class="portfolio-grid natural-grid">
 <article class="portfolio-card">
-<div class="portfolio-img natural"><img alt="Close-up cat photo supplied by customer" src="assets/cat-close.jpg"/></div>
+<div class="portfolio-img natural"><img loading="lazy" decoding="async" alt="Close-up cat photo supplied by customer" src="assets/cat-close.jpg"/></div>
 <div class="portfolio-copy"><span>PET / CREATOR-STYLE</span><h3>Ordinary moment → relatable hook</h3>
 <dl><dt>Source</dt><dd>Real phone photo / footage</dd><dt>Hook idea</dt><dd>“POV: your cat thinks he runs the business.”</dd><dt>Angle</dt><dd>Personality, humour, interruption</dd><dt>Use</dt><dd>Turn everyday pet moments into a short social story.</dd></dl></div>
 </article>
 <article class="portfolio-card">
-<div class="portfolio-img natural"><img alt="Real sunset beach photo" src="assets/sunset-beach-vertical.jpg"/></div>
+<div class="portfolio-img natural"><img loading="lazy" decoding="async" alt="Real sunset beach photo" src="assets/sunset-beach-vertical.jpg"/></div>
 <div class="portfolio-copy"><span>LIFESTYLE / TRAVEL</span><h3>Mood-led storytelling</h3>
 <dl><dt>Source</dt><dd>Real sunset / ocean photography</dd><dt>Hook idea</dt><dd>“Not every hook has to shout.”</dd><dt>Angle</dt><dd>Pause, emotion, reflection</dd><dt>Use</dt><dd>Build calm, text-led content from footage a customer already has.</dd></dl></div>
 </article>
 <article class="portfolio-card">
-<div class="portfolio-img natural"><img alt="Real blue water coastal photo" src="assets/blue-water-wide.jpg"/></div>
+<div class="portfolio-img natural"><img loading="lazy" decoding="async" alt="Real blue water coastal photo" src="assets/blue-water-wide.jpg"/></div>
 <div class="portfolio-copy"><span>TRAVEL / CREATOR-STYLE</span><h3>Reset-led travel content</h3>
 <dl><dt>Source</dt><dd>Real location photo / clip</dd><dt>Hook idea</dt><dd>“What if the reset you need is this simple?”</dd><dt>Angle</dt><dd>Freedom, reset, anticipation</dd><dt>Use</dt><dd>Use real-life visuals as the base for hooks, reels or image posts.</dd></dl></div>
 </article>
 <article class="portfolio-card">
 <div class="portfolio-img natural video-card">
-<video controls="" muted="" playsinline="" preload="metadata" src="assets/horse-real.mov"></video>
+<video controls="" muted="" playsinline="" preload="none" src="assets/horse-real.mov"></video>
 </div>
 <div class="portfolio-copy">
 <span>LIFESTYLE / STORY MOMENT</span><h3>Real moment → emotional content</h3>
@@ -192,17 +247,17 @@
 <article class="case">
 <div class="case-card">
 <div><p class="eyebrow">BEAUTY / SKINCARE • SUPPLIED ASSETS</p><h3>Start with something real.</h3><p>Your uploaded photos and your daughter’s story become the creative source — not generic filler.</p><ul><li>Use the actual people and products supplied</li><li>Find the human hook inside the story</li><li>Shape a clear 3-step progression</li><li>Build the visual direction before filming</li><li>Keep the result recognisably yours</li></ul><a class="btn primary" href="#shop">See Storyboard + Showcase</a></div>
-<div class="visual"><img alt="Beauty skincare showcase" src="assets/beauty-real-story.png"/></div>
+<div class="visual"><img loading="lazy" decoding="async" alt="Beauty skincare showcase" src="assets/beauty-real-story.png"/></div>
 </div>
 <div class="proof-note"><span class="proof-chip">Real supplied photos + real story</span><strong>Customer material → creative direction.</strong><span>This example shows how Make You Stop can work with what a customer already has.</span></div>
 </article>
 <article class="case">
 <div class="case-card">
 <div><p class="eyebrow">CREATOR / TRAVEL • HAWAII TEST</p><h3>Plan the story from the content itself.</h3><p>The storyboard now uses frames from the actual Hawaii test, so the plan and the finished Reel clearly belong together.</p><ul><li>HOOK → PLAN → FILM</li><li>Opening situation people recognise</li><li>Pool, lagoon and beach progression</li><li>Clear destination payoff</li><li>Short-form pacing</li></ul></div>
-<div class="visual"><img alt="Hawaii storyboard built from actual video frames" src="assets/hawaii-real-storyboard.jpg"/></div>
+<div class="visual"><img loading="lazy" decoding="async" alt="Hawaii storyboard built from actual video frames" src="assets/hawaii-real-storyboard.jpg"/></div>
 </div>
 <div class="result">
-<div class="result-media"><video controls="" playsinline="" poster="assets/hawaii-poster.jpg" preload="metadata" src="assets/hawaii-engine-test-91.mp4"></video></div>
+<div class="result-media"><video controls="" playsinline="" poster="assets/hawaii-poster.jpg" preload="none" src="assets/hawaii-engine-test-91.mp4"></video></div>
 <div><span class="proof-chip">Actual engine test • Run 91</span><h4>Watch the Hawaii idea become the finished video.</h4><p>This is the real Hawaii/Hilton test output: a group-travel hook, pool/lagoon/beach sequence and the Hilton Hawaiian Village payoff.</p></div>
 </div>
 </article>
@@ -274,61 +329,6 @@
     </div>
     <a class="btn primary monthly-hooks-cta" href="#shop">Start with a Hook Pack →</a>
   </div>
-</section>
-
-<section class="wrap section" id="shop">
-  <div class="shop-intro">
-    <p class="eyebrow">READY-TO-ORDER CREATIVE</p>
-    <h2>Start with what you need today.</h2>
-    <p>Choose a creative. Tell us a little about your idea. We’ll take it from there.</p>
-  </div>
-  <style>
-.quick-shop-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.quick-shop-tile{background:#fff;border:1px solid #dedbd3;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;color:#171717;min-width:0}.quick-shop-tile h3{font-size:20px;line-height:1.15;margin:0}.quick-shop-tile p{font-size:14px;line-height:1.45;margin:0;color:#555}.quick-shop-tile .quick-price{font-size:26px;font-weight:850;margin-top:auto}.quick-shop-tile a,.quick-shop-tile button{display:block;text-align:center;border-radius:7px;padding:12px 10px;background:#171717;color:#fff;font-weight:750;text-decoration:none;border:0}.quick-shop-tile .quick-pending{font-size:12px;color:#555}.quick-help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;background:#fff;border:1px solid #dedbd3;border-radius:12px;margin-bottom:16px}.quick-help p{margin:4px 0;color:#555}.quick-premium{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:16px 0;padding:18px;border:1px solid #dedbd3;border-radius:10px}.quick-premium p{margin:0}@media(max-width:1000px){.quick-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.quick-shop-grid{gap:8px}.quick-shop-tile{padding:13px;gap:8px}.quick-shop-tile h3{font-size:17px}.quick-shop-tile .quick-price{font-size:22px}.quick-shop-tile a{font-size:13px}}
-</style>
-<style>
-.quick-entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.quick-entry{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid #d9d5ce;border-radius:10px;padding:clamp(16px,3vw,32px);text-align:left;font:inherit;cursor:pointer;background:#f4f1ec;color:#171717;min-width:0}.quick-entry.business{background:#171717;color:#fff;border-color:#171717}.quick-entry strong{font-size:clamp(21px,3vw,34px);line-height:1.12}.quick-entry .entry-copy{font-size:15px;line-height:1.5;max-width:32ch}.quick-entry .entry-action{display:block;margin-top:auto;font-weight:800;text-decoration:underline;text-underline-offset:4px}.quick-entry[aria-pressed="true"]{outline:3px solid #e85a46;outline-offset:3px}.quick-shop-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}.quick-shop-heading h3{margin:0}.quick-paths{display:grid;grid-template-columns:1fr 1fr;gap:12px}.quick-paths a{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #dedbd3;border-radius:10px;padding:16px;background:#fff;color:#171717;text-decoration:none}.quick-paths span{display:block;color:#555;font-size:13px}.quick-entry:focus-visible,.quick-paths a:focus-visible{outline:3px solid #e85a46;outline-offset:3px}#quickShopChoices[hidden],#shopEntryBar[hidden]{display:none!important}@media(max-width:540px){.quick-entry-grid{gap:8px}.quick-entry{padding:14px}.quick-entry .entry-copy{font-size:13px}.quick-paths{grid-template-columns:1fr}}
-</style>
-<div class="quick-entry-grid" aria-label="Choose your shop">
- <button class="quick-entry business" type="button" data-quick-audience="small-business" aria-pressed="false" aria-controls="quickShopChoices"><strong>I'm a Business</strong><span class="entry-copy">Creative content for your products, services and brand.</span><span class="entry-action">Explore creatives →</span></button>
- <button class="quick-entry" type="button" data-quick-audience="creator" aria-pressed="false" aria-controls="quickShopChoices"><strong>I'm a Creator</strong><span class="entry-copy">Better hooks, stronger stories and content people stop for.</span><span class="entry-action">Explore creatives →</span></button>
-</div>
-<div id="quickShopChoices" hidden>
-<div class="quick-shop-heading"><h3 id="quickShopTitle">Choose your creative</h3><button type="button" class="reset-shop" id="quickShopBack">Change shop</button></div>
-<div class="quick-shop-grid" id="quickShopGrid" aria-label="Shop individual creatives"></div>
-<div class="quick-help"><div><strong>Not sure what you need?</strong><p>Find your best creative match.</p></div><button type="button" class="btn primary" id="quickHelp">Help me choose →</button></div>
-</div><div class="quick-paths"><a href="#brand-path"><div><strong>Brand campaigns &amp; UGC</strong><span>Tailored creative for larger projects.</span></div><b aria-hidden="true">→</b></a><a href="tiktok-shop-ready.html"><div><strong>TikTok Shop Ready — Australia</strong><span>Specialist product content and launch packages.</span></div><b aria-hidden="true">→</b></a></div>
-<div class="shop-entry-bar" id="shopEntryBar" hidden>
-    <div><strong id="shopAudienceLabel">Personalised recommendations</strong><span id="shopNicheLabel">Optional — choose your niche and creative needs.</span></div>
-    <div class="shop-entry-actions"><button type="button" data-shop-audience="creator">I’m a Creator</button><button type="button" data-shop-audience="small-business">I’m a Business</button></div>
-  </div>
-
-  <div class="help-flow compact-shop-context" id="helpFlow" hidden>
-    <div class="compact-context-row"><div><strong id="compactContextTitle">Your choices</strong><span id="compactContextText"></span></div><button type="button" class="edit-niches-inline" id="editTopNiches">Change choices</button></div>
-    <div class="asset-reassurance"><strong>Short, relevant brief only.</strong><span>Before payment we’ll ask the few details the selected product needs. If assets are needed, we’ll only ask for them for that product.</span></div>
-  </div>
-  <div id="needChipSource" hidden>
-    <div class="need-pill-grid mega-need-list" id="needChips">
-      <label><input type="checkbox" value="hooks" data-label="Hooks"><span>Hooks</span></label>
-      <label><input type="checkbox" value="image" data-label="Image / Words"><span>Image / Words</span></label>
-      <label><input type="checkbox" value="say" data-label="What to Say"><span>What to Say</span></label>
-      <label><input type="checkbox" value="video" data-label="Video / Reel"><span>Video / Reel</span></label>
-      <label><input type="checkbox" value="storyboard" data-label="Storyboard / Showcase"><span>Storyboard / Showcase</span></label>
-      <label><input type="checkbox" value="guide" data-label="Guide / Mini eBook"><span>Guide / Mini eBook</span></label>
-      <label><input type="checkbox" value="unboxing" data-label="Unboxing / Product Reveal"><span>Unboxing / Product Reveal</span></label>
-      <label><input type="checkbox" value="unsure" data-label="I’m not sure — show me a good starting point"><span>I’m not sure — show me a good starting point</span></label>
-    </div>
-  </div>
-
-  <div id="shopResults" hidden>
-    <div class="results-toolbar"><div><p class="eyebrow">CHOOSE YOUR CREATIVE</p><h3>Best matches for what you selected</h3><p>You can still browse all creative options below.</p></div><button type="button" class="reset-shop" id="resetShop">Start again</button></div>
-    <div class="smart-product-section" id="bestMatchSection" hidden><div class="smart-section-head"><span>BEST MATCH</span><p></p></div><div class="shop-list" id="bestMatchGrid"></div></div>
-    <div class="smart-product-section" id="recommendedSection" hidden><div class="smart-section-head"><span>RECOMMENDED WITH IT</span><p>Useful supporting options where they genuinely add value.</p></div><div class="shop-list" id="recommendedGrid"></div></div>
-    <div class="smart-product-section other-products" id="otherSection"><div class="smart-section-head"><span></span><p></p></div><div class="shop-list" id="dynamicShopGrid"></div></div>
-    <div class="review-order-block" id="reviewOrderBlock" hidden><div><p class="eyebrow">REVIEW</p><h3>Happy with your selections?</h3><p>Check quantity and niche assignment before checkout.</p></div><button class="btn primary" id="reviewOrderButton" type="button">Review order</button></div>
-    <p class="preview-note"></p>
-  </div>
-
-  <div class="creator-custom-link"><span>Need something outside the ready-to-order options?</span><a href="#brand-path" id="creatorCustomLink">Tell us about a larger project →</a></div>
 </section>
 
 <section class="how-minimal section" id="how">
@@ -815,7 +815,7 @@ function applyCreativeProductPage(){
   $('#creativeProductStart').addEventListener('submit',e=>{
     e.preventDefault();
     const chosenAudience=$('#creativeProductAudience').value,chosenNiche=niche.value==='__custom__'?custom.value.trim():niche.value;
-    if(!product.audiences.includes(chosenAudience)||!chosenNiche||chosenNiche.length>100||(niche.value!=='__custom__'&&!$$('#topNicheChips input').some(x=>x.value===chosenNiche)))return;
+    if(!product.audiences.includes(chosenAudience)||!chosenNiche||chosenNiche.length>80||(niche.value!=='__custom__'&&!$$('#topNicheChips input').some(x=>x.value===chosenNiche)))return;
     audience=chosenAudience;selectedNiches=[chosenNiche];setTopNicheChecks(selectedNiches);
     cart=[{id:'direct_'+Date.now(),key:product.key,name:product.name,price:product.price,audience,qty:1,unitNiches:[chosenNiche],brief:null,intentId:null}];
     renderCart();openSmartBrief();
