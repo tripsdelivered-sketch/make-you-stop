@@ -8,7 +8,7 @@ import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } f
 import { createUploadSession, uploadPage, uploadFile, orderAssets } from "./customer_uploads.js";
 import { createRenderAssetReference, serveRenderAsset } from "./render_assets.js";
 import { ensureAssetIntelligence, upsertAssetIntelligence, createVideoAnalysisSource, videoAnalysisStatus, cleanupVideoAnalysisSource } from "./asset_intelligence.js";
-import { createTrackedLink, followTrackedLink, recordDeliveryEvent, upsertCreatorBrandProfile, orderTrace, buildDeliveryEmail, packageDeliveryReadiness } from "./delivery_experience.js";
+import { createTrackedLink, followTrackedLink, recordDeliveryEvent, upsertCreatorBrandProfile, orderTrace, buildDeliveryEmail, packageDeliveryReadiness, buildPackageDeliveryEmail } from "./delivery_experience.js";
 import { buildHookPackPresentation, buildPresentation, presentationRegistry, presentationHandoff } from "./presentation_templates.js";
 
 const BUCKET_NAME = "make-you-stop-deliverables";
@@ -850,6 +850,10 @@ export default {
 
       if (request.method === "POST" && path === "/api/creator-brand-profile") {
         return upsertCreatorBrandProfile(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/package-delivery/preview") {
+        return buildPackageDeliveryEmail(request, env);
       }
 
       if (request.method === "POST" && path === "/api/package-delivery/readiness") {
