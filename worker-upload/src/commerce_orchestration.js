@@ -90,7 +90,32 @@ const SEEDED_STRIPE_MAPPINGS = [
   { mapping_key: "price:price_1UZ9CiBG3Bv4a9NroH0bknz8", product_key: "video_reel" },
   { mapping_key: "product:prod_VaJqVDVdi4316S", product_key: "video_reel" },
   { mapping_key: "price:price_1UZ3dfBG3Bv4a9NrJILRsKTP", product_key: "guide_ebook" },
-  { mapping_key: "product:prod_VaE5LXVqUxXRR1", product_key: "guide_ebook" }
+  { mapping_key: "product:prod_VaE5LXVqUxXRR1", product_key: "guide_ebook" },
+  // Dedicated Make You Stop Sandbox; retain historical mappings for existing orders.
+  { mapping_key: "price:price_1UjIcfAnwF3j2X3xyPsPLgVk", product_key: "hooks" },
+  { mapping_key: "product:mys_hooks_v1", product_key: "hooks" },
+  { mapping_key: "payment_link:plink_1UjIhRAnwF3j2X3xZVY1j0Du", product_key: "hooks" },
+  { mapping_key: "price:price_1UjIcqAnwF3j2X3xKuHiIPbf", product_key: "image_words" },
+  { mapping_key: "product:mys_image_words_v1", product_key: "image_words" },
+  { mapping_key: "payment_link:plink_1UjIhPAnwF3j2X3xUKmY4TYV", product_key: "image_words" },
+  { mapping_key: "price:price_1UjIctAnwF3j2X3xGI4kxuRS", product_key: "what_to_say_guide" },
+  { mapping_key: "product:mys_what_to_say_guide_v1", product_key: "what_to_say_guide" },
+  { mapping_key: "payment_link:plink_1UjIhMAnwF3j2X3xTCJKdxQa", product_key: "what_to_say_guide" },
+  { mapping_key: "price:price_1UjIcvAnwF3j2X3x1LCy1fgr", product_key: "storyboard" },
+  { mapping_key: "product:mys_storyboard_v1", product_key: "storyboard" },
+  { mapping_key: "payment_link:plink_1UjIhKAnwF3j2X3x8Zg7Ldhy", product_key: "storyboard" },
+  { mapping_key: "price:price_1UjIcwAnwF3j2X3xt7ee74VN", product_key: "storyboard_showcase" },
+  { mapping_key: "product:mys_storyboard_showcase_v1", product_key: "storyboard_showcase" },
+  { mapping_key: "payment_link:plink_1UjIhIAnwF3j2X3xeBOUQtIY", product_key: "storyboard_showcase" },
+  { mapping_key: "price:price_1UjIcyAnwF3j2X3xyHWIz3ii", product_key: "unboxing_product_reveal" },
+  { mapping_key: "product:mys_unboxing_product_reveal_v1", product_key: "unboxing_product_reveal" },
+  { mapping_key: "payment_link:plink_1UjIhFAnwF3j2X3xWf5Ygbtl", product_key: "unboxing_product_reveal" },
+  { mapping_key: "price:price_1UjId0AnwF3j2X3x54nAgJYI", product_key: "guide_ebook" },
+  { mapping_key: "product:mys_guide_ebook_v1", product_key: "guide_ebook" },
+  { mapping_key: "payment_link:plink_1UjIhDAnwF3j2X3xuo4AKnqY", product_key: "guide_ebook" },
+  { mapping_key: "price:price_1UjId3AnwF3j2X3xOtlDd1tj", product_key: "video_reel" },
+  { mapping_key: "product:mys_video_reel_v1", product_key: "video_reel" },
+  { mapping_key: "payment_link:plink_1UjIhBAnwF3j2X3x0OqjNKPd", product_key: "video_reel" }
 ];
 
 const CORE_MANIFESTS = [
