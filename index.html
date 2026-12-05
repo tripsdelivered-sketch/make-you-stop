@@ -319,21 +319,21 @@
 </select>
 </label>
 <label>Order reference
-      <input name="order_reference" placeholder="Your order number" type="text"/>
+      <input name="order_reference" placeholder="Use the secure link in your delivery email" type="text" readonly/>
 </label>
 <label>Tell us what needs reviewing
-      <textarea name="details" placeholder="A short explanation is enough" required="" rows="4"></textarea>
+      <textarea name="details" placeholder="A short explanation is enough" required="" maxlength="1000" rows="4"></textarea>
 </label>
 <div class="support-policy">
 <strong>If we missed the confirmed brief:</strong> we’ll review the delivery and correct our error where appropriate.<br/>
 <strong>If the original brief was met:</strong> extra rework, additional changes or a new creative direction may involve an additional cost.
     </div>
-<div aria-label="Anti-bot protection placeholder" class="turnstile-preview">
+<div aria-label="Anti-bot protection" class="turnstile-preview" id="reviewChallenge">
 <span>✓</span>
-<div><strong>Anti-bot protection</strong><small>Turnstile will be connected before launch.</small></div>
+<div><strong>Anti-bot protection</strong><small>Verification loads from your secure review link.</small></div>
 </div>
-<button class="btn primary support-submit" type="submit">Submit review request</button>
-<p class="form-note">Preview only — this form is not sending yet.</p>
+<button class="btn primary support-submit" type="submit" disabled>Submit review request</button>
+<p class="form-note">Open the secure review link in your delivery email to submit a request.</p>
 </form>
 </div>
 </details>
@@ -525,7 +525,57 @@ $('#creatorCustomLink')?.addEventListener('click',()=>{$('#brand-path').scrollIn
 $$('[data-brand-mega]').forEach(btn=>btn.addEventListener('click',()=>{const interest=btn.dataset.brandMega;$('#brandInterest').value=interest;$$('[data-brand-mega]').forEach(x=>x.classList.toggle('selected',x===btn));$$('[data-brand-interest]').forEach(x=>x.classList.toggle('selected',x.dataset.brandInterest===interest));$('#brandBrief').placeholder='You selected: '+interest+'. Tell us the product/campaign, what you want created and where it will be used.';}));
 $('#brandMegaContinue')?.addEventListener('click',()=>{closeNicheDropdown();$('#brand-path').scrollIntoView({behavior:'smooth',block:'start'})});
 
-const supportForm=$('#orderSupportForm');if(supportForm)supportForm.addEventListener('submit',e=>{e.preventDefault();const btn=supportForm.querySelector('.support-submit'),note=supportForm.querySelector('.form-note');btn.textContent='Review request ready ✓';note.textContent='Preview only — this will be connected before launch.'});
+const supportForm=$('#orderSupportForm');
+if(supportForm){
+  const endpoint='https://make-you-stop-upload.make-you-stop.workers.dev/api/reviews';
+  const fragment=new URLSearchParams(location.hash.slice(1));
+  const reviewToken=fragment.get('review');
+  const btn=supportForm.querySelector('.support-submit'),note=supportForm.querySelector('.form-note');
+  let challenge='',widget=null,busy=false,submitted=false;
+  const updateButton=()=>{btn.disabled=busy||submitted||!challenge};
+  const ready=typeof reviewToken==='string'&&/^[a-f0-9]{64}$/.test(reviewToken);
+  if(ready){
+    history.replaceState(null,'',location.pathname+location.search+'#order-support');
+    supportForm.elements.order_reference.value='Secure delivery link supplied';
+    const details=supportForm.closest('details');if(details)details.open=true;
+    const toggle=$('#toggleSupportForm');if(toggle){toggle.setAttribute('aria-expanded','true');toggle.textContent='Hide review form';}
+    supportForm.hidden=false;supportForm.setAttribute('aria-hidden','false');
+    requestAnimationFrame(()=>$('#order-support')?.scrollIntoView({block:'start'}));
+    (async()=>{
+      try{
+        const res=await fetch(endpoint+'/config',{cache:'no-store'});
+        const config=await res.json();
+        if(!res.ok||!config.enabled||!config.site_key)throw Error('disabled');
+        const script=document.createElement('script');
+        script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async=true;
+        script.onload=()=>{
+          try{
+            const container=$('#reviewChallenge');container.replaceChildren();
+            widget=window.turnstile.render(container,{sitekey:config.site_key,action:'delivery_review',callback:token=>{challenge=token;updateButton()},'expired-callback':()=>{challenge='';updateButton()},'error-callback':()=>{challenge='';updateButton();note.textContent='Verification unavailable. Please try again.'}});
+            note.textContent='Complete verification to submit your review.';
+          }catch{note.textContent='Verification is unavailable. Please try again later.';}
+        };
+        script.onerror=()=>{note.textContent='Verification is unavailable. Please try again later.'};
+        document.head.append(script);
+      }catch{note.textContent='Review submissions are currently unavailable. Please use the support contact in your delivery email.';}
+    })();
+  }
+  supportForm.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!ready||!challenge||busy||submitted)return;
+    busy=true;updateButton();
+    note.textContent='Submitting your review…';
+    try{
+      const category=supportForm.elements.request_type.value==='missed_brief'?'deliverable_correction':'customer_revision';
+      const res=await fetch(endpoint+'/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:reviewToken,category,reason:supportForm.elements.details.value.trim(),turnstile_token:challenge})});
+      const result=await res.json();
+      if(!res.ok||!result.success)throw Error('not accepted');
+      submitted=true;btn.textContent='Review request received ✓';note.textContent='Your review request has been received.';
+    }catch{note.textContent='Your request could not be confirmed. Please complete verification and try again.';}
+    finally{busy=false;challenge='';if(!submitted&&widget!==null)window.turnstile.reset(widget);updateButton();}
+  });
+}
 const supportToggle=$('#toggleSupportForm'),supportFormPanel=$('#orderSupportForm');if(supportToggle&&supportFormPanel)supportToggle.addEventListener('click',()=>{const isOpen=supportToggle.getAttribute('aria-expanded')==='true';supportToggle.setAttribute('aria-expanded',String(!isOpen));supportFormPanel.hidden=isOpen;supportFormPanel.setAttribute('aria-hidden',String(isOpen));supportToggle.textContent=isOpen?'Submit a review request':'Hide review form'});
 
 function applyReturnOrderContext(){
