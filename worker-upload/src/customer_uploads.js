@@ -58,6 +58,7 @@ async function ensure(env) {
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS upload_sessions (token_hash TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT NOT NULL, customer_id TEXT, brand_id TEXT, max_files INTEGER NOT NULL DEFAULT 10, uploaded_count INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_upload_sessions_order ON upload_sessions(order_id)"),
+    env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_upload_sessions_one_open_job ON upload_sessions(job_id) WHERE active IN (1,2)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS uploaded_assets (asset_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT NOT NULL, customer_id TEXT, brand_id TEXT, original_name TEXT, r2_key TEXT NOT NULL, mime_type TEXT NOT NULL, size_bytes INTEGER, reuse_permission TEXT NOT NULL DEFAULT 'current_order_only', source_type TEXT NOT NULL DEFAULT 'supplied', created_at TEXT NOT NULL DEFAULT (datetime('now')))"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_uploaded_assets_order ON uploaded_assets(order_id)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_uploaded_assets_brand ON uploaded_assets(brand_id)"),
@@ -97,8 +98,17 @@ export async function createUploadSession(request, env) {
   const tokenHash = await hash(token);
   const expiresAt = new Date(Date.now() + ttlHours * 3600000).toISOString();
 
-  await env.DB.prepare("INSERT INTO upload_sessions (token_hash,order_id,job_id,customer_id,brand_id,max_files,uploaded_count,active,created_at,expires_at) VALUES (?,?,?,?,?,?,0,1,datetime('now'),?)")
-    .bind(tokenHash,body.order_id,body.job_id,body.customer_id || null,body.brand_id || null,maxFiles,expiresAt).run();
+  // Expire only idle sessions. Never invalidate an in-flight upload or finish.
+  await env.DB.prepare("UPDATE upload_sessions SET active=0 WHERE job_id=? AND active=1 AND julianday(expires_at)<=julianday('now')").bind(body.job_id).run();
+  // A partial unique index makes concurrent requests fail closed. Count already
+  // stored files across all sessions so an expired link cannot reset the quota.
+  const inserted = await env.DB.prepare(`INSERT INTO upload_sessions (token_hash,order_id,job_id,customer_id,brand_id,max_files,uploaded_count,active,created_at,expires_at)
+    SELECT ?,?,?,?,?,?,(SELECT COUNT(*) FROM uploaded_assets WHERE job_id=?),1,datetime('now'),?
+    WHERE NOT EXISTS (SELECT 1 FROM upload_completions WHERE job_id=?)
+    AND EXISTS (SELECT 1 FROM orders o JOIN job_context j ON j.order_id=o.order_id WHERE o.order_id=? AND j.job_id=? AND j.job_role='primary' AND o.payment_status='paid' AND j.status='awaiting_intake' AND j.intake_status='pending')
+    ON CONFLICT DO NOTHING`)
+    .bind(tokenHash,body.order_id,body.job_id,body.customer_id || null,body.brand_id || null,maxFiles,body.job_id,expiresAt,body.job_id,body.order_id,body.job_id).run();
+  if(Number(inserted.meta?.changes||0)!==1)return j({success:false,error:"An upload session already exists or this order is no longer awaiting materials",production_released:false},409);
 
   return j({success:true,upload_url:BASE_URL + "/customer-upload/" + token,max_files:maxFiles,max_file_bytes:MAX_FILE_BYTES,expires_at:expiresAt});
 }
@@ -147,7 +157,7 @@ export async function uploadFile(request, env, token) {
   const assetId = "asset_" + randomToken(18);
   const key = "assets/" + s.order_id + "/" + s.job_id + "/" + assetId + "." + ext;
 
-  const lock = await env.DB.prepare("UPDATE upload_sessions SET active=2 WHERE token_hash=? AND active=1 AND uploaded_count<max_files AND NOT EXISTS (SELECT 1 FROM upload_completions WHERE job_id=?)").bind(s.token_hash,s.job_id).run();
+  const lock = await env.DB.prepare("UPDATE upload_sessions SET active=2 WHERE token_hash=? AND active=1 AND julianday(expires_at)>julianday('now') AND uploaded_count<max_files AND NOT EXISTS (SELECT 1 FROM upload_completions WHERE job_id=?) AND EXISTS (SELECT 1 FROM orders o JOIN job_context j ON j.order_id=o.order_id WHERE o.order_id=? AND j.job_id=? AND o.payment_status='paid' AND j.status='awaiting_intake' AND j.intake_status='pending')").bind(s.token_hash,s.job_id,s.order_id,s.job_id).run();
   if(Number(lock.meta?.changes||0)!==1)return j({success:false,error:"Upload session busy or closed"},409);
   try {
   // Check actual bytes, not just browser-provided size metadata.
@@ -185,7 +195,7 @@ export async function finishUpload(request,env,token){
   await ensure(env);
   const s=await session(env,token);
   if(!s)return j({success:false,error:"Upload link unavailable or expired"},404);
-  const lock=await env.DB.prepare("UPDATE upload_sessions SET active=2 WHERE token_hash=? AND active=1").bind(s.token_hash).run();
+  const lock=await env.DB.prepare("UPDATE upload_sessions SET active=2 WHERE token_hash=? AND active=1 AND julianday(expires_at)>julianday('now')").bind(s.token_hash).run();
   if(Number(lock.meta?.changes||0)!==1)return j({success:false,error:"Upload in progress"},409);
   try{
     const owner=await env.DB.prepare("SELECT o.payment_status,j.status,j.intake_status FROM orders o JOIN job_context j ON j.order_id=o.order_id WHERE o.order_id=? AND j.job_id=?").bind(s.order_id,s.job_id).first();
