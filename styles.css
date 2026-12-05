@@ -790,3 +790,41 @@ body{background:var(--paper)}
 .smart-brief-actions{position:sticky;bottom:-26px;background:#f8f5ef;border-top:1px solid var(--line);padding:18px 0 26px;display:grid;gap:9px}.smart-brief-actions .btn{justify-self:start}.smart-brief-actions span{font-size:12px;color:var(--muted)}
 .optional{font-weight:500;color:#777}.cart-summary #checkoutStatus{min-height:28px}
 @media(max-width:680px){.smart-brief-panel{width:100%;padding:20px}.smart-brief-head h2{font-size:28px}}
+
+/* Mobile-first storefront refinement; preserve desktop and all existing production forms. */
+#shop,#work,#brand-path,#creativeProductPage{scroll-margin-top:100px}
+.quick-entry,.quick-shop-tile a,.quick-paths a,.quick-help .btn{min-height:44px}
+.quick-entry:focus-visible,.quick-shop-tile a:focus-visible,.quick-help button:focus-visible{outline:3px solid #c73b29;outline-offset:3px}
+#creativeProductAudience[hidden],#creativeProductStart label[hidden],#creativeProductCustomNiche[hidden],#creativeProductPage[hidden]{display:none!important}
+@media(max-width:680px){
+ .nav{top:0;width:100%;margin:0;border-radius:0;padding:10px 14px;gap:10px;flex-wrap:nowrap}
+ .nav .logo{font-size:12px;letter-spacing:.045em;white-space:nowrap}
+ .nav .logo i{width:8px;height:8px;margin-right:5px}
+ .nav .links{gap:9px;flex-wrap:nowrap;font-size:13px}
+ .nav .top-audience-actions,.nav .nav-work{display:none!important}
+ .nav .nav-shop{display:inline-flex!important;min-height:44px;align-items:center}
+ .nav .cart{min-height:44px;padding:8px 12px;white-space:nowrap}
+ .hero{min-height:0!important;padding-top:26px;padding-bottom:22px;grid-template-columns:minmax(0,1fr);gap:18px}
+ .hero h1{font-size:clamp(32px,8.5vw,46px);line-height:1.04;margin:12px 0 14px}
+ .hero .lead{font-size:15px;line-height:1.48;margin:0}
+ .hero .actions{margin-top:16px;gap:8px;flex-wrap:wrap}
+ .hero .actions .btn{min-height:44px;padding:11px 15px;font-size:14px}
+ .hero-showcase{min-width:0;max-width:100%}
+ .hero-showcase img{display:block;max-width:100%;height:auto;object-fit:contain}
+ #shop{padding-top:28px;padding-bottom:34px}
+ #shop .shop-intro h2{font-size:clamp(27px,7vw,36px);line-height:1.1}
+ .quick-entry-grid{margin:14px 0}
+ .quick-entry{overflow-wrap:anywhere}
+ .quick-shop-tile{overflow-wrap:anywhere}
+ .mega-shop-panel{top:64px}
+ .mega-shop-inner{max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain}
+ .smart-brief-panel{height:100dvh;padding:16px;overscroll-behavior:contain}
+ .smart-brief-actions{bottom:-16px;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px))}
+ .smart-brief-actions .btn{width:100%;min-height:48px}
+ .smart-brief-panel input:not([type=checkbox]):not([type=radio]),.smart-brief-panel textarea,.smart-brief-panel select,#creativeProductStart input,#creativeProductStart select,.brand-enquiry-form input:not([type=checkbox]),.brand-enquiry-form textarea,.brand-enquiry-form select{font-size:16px}
+ #creativeProductPage .case-card{grid-template-columns:minmax(0,1fr);padding:18px;gap:18px}
+ #creativeProductPage .case-card>div{min-width:0}
+ #creativeProductStart .btn{width:100%;min-height:48px}
+ #shop,#work,#brand-path,#creativeProductPage{scroll-margin-top:76px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.marquee-track{animation:none!important}}
