@@ -1,3 +1,4 @@
+import { createReviewLink } from "./delivery_review.js";
 const SHOP_BASE = "https://makeyoustop.com";
 const BRAND = {
   cream:"#f4eee5",
@@ -409,6 +410,12 @@ export async function buildDeliveryEmail(request, env) {
     label:"Take this further", destination_url:returnUrl
   });
 
+  // Only expose review links after the storefront and submission service are enabled.
+  const reviewUrl = env.REVIEW_REQUESTS_ENABLED === "true" && env.REVIEW_STOREFRONT_READY === "true" && body.job_id
+    ? await createReviewLink(request, env, body.order_id, body.job_id)
+    : null;
+  const reviewHtml = reviewUrl ? `<p>Need us to review your delivery? <a style="color:#ff5944" href="${escapeHtml(reviewUrl)}">Request a delivery review</a>.</p>` : "";
+  const reviewText = reviewUrl ? "\n\nRequest a delivery review: " + reviewUrl : "";
   const terms = safeUrl(env.TERMS_URL) || `${SHOP_BASE}/#terms`;
   const refund = safeUrl(env.REFUND_POLICY_URL) || `${SHOP_BASE}/#refund-policy`;
   const privacy = safeUrl(env.PRIVACY_POLICY_URL) || `${SHOP_BASE}/#privacy`;
@@ -436,7 +443,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 </style></head><body><div class="wrap"><div class="card">
 <div class="head"><div class="brand">MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1>${escapeHtml(copy.heading)}</h1></div>
 <div class="body"><p>${escapeHtml(copy.intro)}</p><p>${escapeHtml(copy.detail)}</p>
-<a class="button" href="${escapeHtml(openUrl)}">${escapeHtml(primaryLabel)}</a>${finishedHtml}
+<a class="button" href="${escapeHtml(openUrl)}">${escapeHtml(primaryLabel)}</a>${finishedHtml}${reviewHtml}
 <div class="next"><h2>Want to take this further?</h2><p>Keep the momentum going without starting from scratch. Your creator/brand context can carry into the next job.</p>
 <div class="next-grid">${cardsHtml}</div></div>
 </div></div>
@@ -444,7 +451,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 <a href="${escapeHtml(terms)}">Terms &amp; Conditions</a> · <a href="${escapeHtml(refund)}">Refund Policy</a> · <a href="${escapeHtml(privacy)}">Privacy Policy</a></div>
 </div></body></html>`;
 
-  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}\n\nWant to take this further?\n${cards.map(([title, detail]) => `${title} ${detail}`).join("\n")}\nSee your next options: ${upgradeUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
+  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}${reviewText}\n\nWant to take this further?\n${cards.map(([title, detail]) => `${title} ${detail}`).join("\n")}\nSee your next options: ${upgradeUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
 
   await insertEvent(env, body.order_id, body.job_id || null, "delivery_email_built", { product_key:productKey });
 
@@ -454,7 +461,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
     subject:copy.subject,
     html,
     text,
-    links:{ delivery:openUrl, ...(finishedFiles.length ? { finished_files:finishedFiles } : {}), upgrade:upgradeUrl, terms, refund_policy:refund, privacy_policy:privacy, shop:`${SHOP_BASE}/#shop` },
+    links:{ delivery:openUrl, ...(finishedFiles.length ? { finished_files:finishedFiles } : {}), upgrade:upgradeUrl, ...(reviewUrl ? { review:reviewUrl } : {}), terms, refund_policy:refund, privacy_policy:privacy, shop:`${SHOP_BASE}/#shop` },
     presentation:{ brand:"make_you_stop", theme:"black_coral", mobile_first:true, desktop_friendly:true, max_email_width_px:620 },
     tracking:{ delivery_open:true, upgrade_click:true, trace_endpoint:`/api/orders/${body.order_id}/trace` },
     send_state:"not_sent"
