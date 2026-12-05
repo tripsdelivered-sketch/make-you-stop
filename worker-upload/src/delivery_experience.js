@@ -557,8 +557,8 @@ export async function buildDeliveryEmail(request, env) {
   const reviewUrl = env.REVIEW_REQUESTS_ENABLED === "true" && env.REVIEW_STOREFRONT_READY === "true" && body.job_id
     ? await createReviewLink(request, env, body.order_id, body.job_id)
     : null;
-  const reviewHtml = reviewUrl ? `<p>Need us to review your delivery? <a style="color:#ff5944" href="${escapeHtml(reviewUrl)}">Request a delivery review</a>.</p>` : "";
-  const reviewText = reviewUrl ? "\n\nRequest a delivery review: " + reviewUrl : "";
+  const reviewHtml = reviewUrl ? `<p><a style="color:#ff5944" href="${escapeHtml(reviewUrl)}">Need help with your order?</a></p>` : "";
+  const reviewText = reviewUrl ? "\n\nNeed help with your order? " + reviewUrl : "";
   const terms = safeUrl(env.TERMS_URL) || `${SHOP_BASE}/#terms`;
   const refund = safeUrl(env.REFUND_POLICY_URL) || `${SHOP_BASE}/#refund-policy`;
   const privacy = safeUrl(env.PRIVACY_POLICY_URL) || `${SHOP_BASE}/#privacy`;
