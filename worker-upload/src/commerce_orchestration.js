@@ -1004,11 +1004,28 @@ export async function expandOrder(request, env, orderId) {
   const body = await readJson(request);
   if (!body) return json({ success: false, error: "Invalid JSON" }, 400);
 
-  const order = await env.DB.prepare("SELECT order_id FROM orders WHERE order_id = ?").bind(orderId).first();
+  const order = await env.DB.prepare("SELECT order_id,customer_id,brand_id,product_key,payment_status,checkout_session_id,stripe_checkout_session_id FROM orders WHERE order_id = ?").bind(orderId).first();
   if (!order) return json({ success: false, error: "Order not found" }, 404);
+  // Canonical ownership comes from the persisted order, not caller-supplied metadata.
+  if (body.customer_id && body.customer_id !== order.customer_id)
+    return json({ success:false,error:"Order customer identity conflict" },409);
+  if (body.brand_id && body.brand_id !== order.brand_id)
+    return json({ success:false,error:"Order brand identity conflict" },409);
+  if (order.brand_id) {
+    const owned = await env.DB.prepare("SELECT brand_id FROM brands WHERE brand_id=? AND customer_id=?").bind(order.brand_id,order.customer_id).first();
+    if (!owned) return json({ success:false,error:"Brand ownership requires review" },409);
+  }
+  body.customer_id = order.customer_id || null;
+  body.brand_id = order.brand_id || null;
 
   const resolved = await resolveManifest(env, body);
   if (!resolved) return json({ success: false, error: "No active product manifest matches this purchase" }, 404);
+
+  if (order.product_key && order.product_key !== resolved.product_key)
+    return json({ success:false,error:"Order product identity conflict" },409);
+  const recordedSession = order.stripe_checkout_session_id || order.checkout_session_id;
+  if (recordedSession && body.checkout_session_id && recordedSession !== body.checkout_session_id)
+    return json({ success:false,error:"Order checkout identity conflict" },409);
 
   let shoppingIntent = null;
   try {
@@ -1119,6 +1136,8 @@ export async function expandOrder(request, env, orderId) {
   return json({
     success: true,
     order_id: orderId,
+    customer_id: order.customer_id || null,
+    brand_id: order.brand_id || null,
     product_key: resolved.product_key,
     display_name: resolved.display_name,
     manifest_version: resolved.manifest_version,
