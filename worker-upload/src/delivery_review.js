@@ -62,3 +62,43 @@ export async function submitDeliveryReview(request,env){
   if(saved.category!==b.category||saved.reason!==b.reason.trim())return json({success:false,error:"Review already submitted"},409);
   return json({success:true,message:"Your review request has been received."});
 }
+
+// Internal notification claim/acknowledge interface. No customer mail or payment actions.
+export async function reviewNotifications(request,env,operation){
+  if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,error:"Unauthorized"},401);
+  if(env.REVIEW_NOTIFICATIONS_ENABLED!=="true")return json({success:false,error:"Notifications disabled"},503);
+  let b;try{b=await request.json();}catch{return json({success:false,error:"Invalid JSON"},400);}
+  if(!b||typeof b!=="object")return json({success:false,error:"Invalid request"},400);
+  await schema(env);
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS review_notification_claims(
+    request_id TEXT PRIMARY KEY,claim_id TEXT NOT NULL,claimed_at TEXT NOT NULL DEFAULT(datetime('now')),
+    provider_message_id TEXT,sent_at TEXT
+  )`).run();
+  if(operation==="claim"){
+    if(!["urgent","digest"].includes(b.priority))return json({success:false,error:"Invalid priority"},400);
+    const claimId="claim_"+hex(crypto.getRandomValues(new Uint8Array(16)));
+    // Never automatically reclaim an ambiguous send. Operator reconciliation prevents duplicate mail.
+    await env.DB.prepare(`INSERT OR IGNORE INTO review_notification_claims(request_id,claim_id)
+      SELECT request_id,? FROM review_notification_queue q WHERE priority=? AND state='pending'
+      AND NOT EXISTS(SELECT 1 FROM review_notification_claims c WHERE c.request_id=q.request_id)
+      ORDER BY created_at,request_id LIMIT 25`).bind(claimId,b.priority).run();
+    const rows=await env.DB.prepare(`SELECT r.request_id,r.order_id,r.job_id,r.category,r.reason,r.created_at,q.priority
+      FROM review_notification_claims c JOIN delivery_review_requests r ON r.request_id=c.request_id
+      JOIN review_notification_queue q ON q.request_id=c.request_id
+      WHERE c.claim_id=? AND c.sent_at IS NULL ORDER BY r.created_at,r.request_id`).bind(claimId).all();
+    return json({success:true,claim_id:claimId,recipient:"hello@makeyoustop.com",priority:b.priority,notifications:rows.results||[]});
+  }
+  if(operation==="ack"){
+    if(!id(b.claim_id)||typeof b.provider_message_id!=="string"||! /^[A-Za-z0-9_.-]{1,250}$/.test(b.provider_message_id)||b.recipient!=="hello@makeyoustop.com")return json({success:false,error:"Invalid send confirmation"},400);
+    const claim=await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN sent_at IS NOT NULL AND provider_message_id<>? THEN 1 ELSE 0 END) AS conflicts FROM review_notification_claims WHERE claim_id=?").bind(b.provider_message_id,b.claim_id).first();
+    if(!Number(claim?.total))return json({success:false,error:"Unknown claim"},404);
+    if(Number(claim.conflicts))return json({success:false,error:"Conflicting send confirmation"},409);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE review_notification_claims SET provider_message_id=?,sent_at=datetime('now') WHERE claim_id=? AND sent_at IS NULL").bind(b.provider_message_id,b.claim_id),
+      env.DB.prepare("UPDATE review_notification_queue SET state='sent' WHERE request_id IN (SELECT request_id FROM review_notification_claims WHERE claim_id=? AND provider_message_id=? AND sent_at IS NOT NULL)").bind(b.claim_id,b.provider_message_id),
+      env.DB.prepare("UPDATE delivery_review_requests SET alert_status='sent' WHERE request_id IN (SELECT request_id FROM review_notification_claims WHERE claim_id=? AND provider_message_id=? AND sent_at IS NOT NULL)").bind(b.claim_id,b.provider_message_id)
+    ]);
+    return json({success:true,claim_id:b.claim_id,confirmed_count:Number(claim.total)});
+  }
+  return json({success:false,error:"Unknown operation"},404);
+}
