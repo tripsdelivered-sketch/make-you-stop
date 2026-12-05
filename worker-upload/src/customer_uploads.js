@@ -1,6 +1,6 @@
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const DEFAULT_MAX_FILES = 10;
-const BASE_URL = "https://make-you-stop-upload.tripsdelivered.workers.dev";
+const BASE_URL = "https://make-you-stop-upload.make-you-stop.workers.dev";
 
 const TYPES = {
   "image/png": "png",
