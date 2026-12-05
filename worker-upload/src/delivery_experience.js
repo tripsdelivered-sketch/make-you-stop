@@ -440,6 +440,61 @@ export async function buildPackageDeliveryEmail(request,env) {
   return json({success:true,ready:true,test_mode:true,recipient:"hello@makeyoustop.com",subject:"Your Make You Stop creative package is ready",html,text,creative_count:sections.length,file_count:seen.size,send_enabled:false,send_state:"preview_only"});
 }
 
+// At-most-one automatic send authorization per Sandbox order. No automatic lease expiry.
+async function ensurePackageClaims(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS package_delivery_claims (
+    order_id TEXT PRIMARY KEY, claim_id TEXT NOT NULL UNIQUE,
+    recipient TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('claimed','sent')),
+    provider_message_id TEXT, created_at TEXT NOT NULL DEFAULT(datetime('now')), sent_at TEXT
+  )`).run();
+}
+
+export async function claimPackageDelivery(request,env) {
+  const e=auth(request,env);if(e)return e;
+  if(env.PACKAGE_TEST_SEND_ENABLED!=="true"||env.PACKAGE_EMAIL_PREVIEW_ENABLED!=="true")return json({success:false,error:"Package test sending disabled"},503);
+  const body=await readJson(request);
+  if(!body||!safeId(body.order_id)||body.test_mode!==true)return json({success:false,error:"Sandbox package claim required"},400);
+  // Require persisted Sandbox payment, not just a caller's test-mode flag.
+  if(!await tableExists(env,"checkout_payment_records"))return json({success:false,error:"Sandbox payment not registered"},409);
+  const payment=await env.DB.prepare("SELECT order_id FROM checkout_payment_records WHERE order_id=? AND livemode=0 AND payment_status='paid'").bind(body.order_id).first();
+  if(!payment)return json({success:false,error:"Sandbox payment not registered"},409);
+  await ensurePackageClaims(env);
+  const existing=await env.DB.prepare("SELECT state FROM package_delivery_claims WHERE order_id=?").bind(body.order_id).first();
+  if(existing)return json({success:true,send_allowed:false,state:existing.state,reason:"already_claimed_or_sent"});
+  const ready=await inspectPackage(env,body.order_id);
+  if(!ready.ready)return json({success:true,send_allowed:false,reason:ready.reason});
+  const claimId="pkg_"+randomToken();
+  const inserted=await env.DB.prepare(`INSERT OR IGNORE INTO package_delivery_claims(order_id,claim_id,recipient,state)
+    VALUES (?,?,'hello@makeyoustop.com','claimed')`).bind(body.order_id,claimId).run();
+  if(Number(inserted.meta?.changes||0)!==1)return json({success:true,send_allowed:false,reason:"already_claimed_or_sent"});
+  // Build after taking the claim. Any exception or ambiguous outcome requires operator review.
+  const previewRequest=new Request(new URL("/api/package-delivery/preview",request.url),{
+    method:"POST",headers:{"Authorization":"Bearer "+env.UPLOAD_SECRET,"Content-Type":"application/json"},
+    body:JSON.stringify({order_id:body.order_id,test_mode:true})
+  });
+  const built=await buildPackageDeliveryEmail(previewRequest,env);
+  const payload=await built.json();
+  if(!built.ok||!payload.success)return json({success:false,send_allowed:false,state:"claimed",reason:"email_build_requires_review"},409);
+  return json({...payload,claim_id:claimId,send_allowed:true,send_enabled:true,send_state:"claimed",recipient:"hello@makeyoustop.com"});
+}
+
+export async function confirmPackageDelivery(request,env) {
+  const e=auth(request,env);if(e)return e;
+  const body=await readJson(request);
+  if(!body||!safeId(body.order_id)||!safeId(body.claim_id)||body.test_mode!==true||
+    body.recipient!=="hello@makeyoustop.com"||typeof body.provider_message_id!=="string"||
+    !/^[A-Za-z0-9_.-]{1,250}$/.test(body.provider_message_id))return json({success:false,error:"Invalid Sandbox package confirmation"},400);
+  await ensurePackageClaims(env);
+  const row=await env.DB.prepare("SELECT claim_id,state,provider_message_id FROM package_delivery_claims WHERE order_id=?").bind(body.order_id).first();
+  if(!row||row.claim_id!==body.claim_id)return json({success:false,error:"Package claim not found"},409);
+  if(row.state==="sent")return row.provider_message_id===body.provider_message_id?json({success:true,state:"sent",idempotent_replay:true,live_order_marked_sent:false}):json({success:false,error:"Provider confirmation conflict"},409);
+  await env.DB.prepare(`UPDATE package_delivery_claims SET state='sent',provider_message_id=?,sent_at=datetime('now')
+    WHERE order_id=? AND claim_id=? AND state='claimed'`).bind(body.provider_message_id,body.order_id,body.claim_id).run();
+  const saved=await env.DB.prepare("SELECT state,provider_message_id FROM package_delivery_claims WHERE order_id=? AND claim_id=?").bind(body.order_id,body.claim_id).first();
+  if(saved?.state!=="sent"||saved.provider_message_id!==body.provider_message_id)return json({success:false,error:"Provider confirmation conflict"},409);
+  return json({success:true,state:"sent",live_order_marked_sent:false});
+}
+
 export async function buildDeliveryEmail(request, env) {
   const e = auth(request, env); if (e) return e;
   await ensureTables(env);
