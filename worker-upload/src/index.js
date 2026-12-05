@@ -5,7 +5,7 @@ import { ensureCoreSchema } from "./core_schema.js";
 import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
-import { createUploadSession, uploadPage, uploadFile, orderAssets } from "./customer_uploads.js";
+import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload } from "./customer_uploads.js";
 import { createRenderAssetReference, serveRenderAsset } from "./render_assets.js";
 import { ensureAssetIntelligence, upsertAssetIntelligence, createVideoAnalysisSource, videoAnalysisStatus, cleanupVideoAnalysisSource } from "./asset_intelligence.js";
 import { createTrackedLink, followTrackedLink, recordDeliveryEvent, upsertCreatorBrandProfile, orderTrace, buildDeliveryEmail, packageDeliveryReadiness, buildPackageDeliveryEmail, claimPackageDelivery, confirmPackageDelivery } from "./delivery_experience.js";
@@ -1399,6 +1399,11 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
       const assetsMatch = path.match(/^\/api\/orders\/([A-Za-z0-9_-]+)\/assets$/);
       if (request.method === "GET" && assetsMatch) {
         return orderAssets(request, env, assetsMatch[1]);
+      }
+
+      const customerUploadFinishMatch = path.match(/^\/customer-upload\/([^/]+)\/finish$/);
+      if (request.method === "POST" && customerUploadFinishMatch) {
+        return finishUpload(request, env, customerUploadFinishMatch[1]);
       }
 
       const customerUploadFileMatch = path.match(/^\/customer-upload\/([^/]+)\/file$/);
