@@ -550,7 +550,7 @@ export async function buildDeliveryEmail(request, env) {
   });
   const upgradeUrl = await makeTrackedUrl(request, env, {
     order_id:body.order_id, job_id:body.job_id || null, link_type:"upgrade",
-    label:"Take this further", destination_url:returnUrl
+    label:"Create something new", destination_url:returnUrl
   });
 
   // Only expose review links after the storefront and submission service are enabled.
@@ -562,8 +562,8 @@ export async function buildDeliveryEmail(request, env) {
   const terms = safeUrl(env.TERMS_URL) || `${SHOP_BASE}/#terms`;
   const refund = safeUrl(env.REFUND_POLICY_URL) || `${SHOP_BASE}/#refund-policy`;
   const privacy = safeUrl(env.PRIVACY_POLICY_URL) || `${SHOP_BASE}/#privacy`;
-  const cards = nextStepCards(productKey);
-  const cardsHtml = cards.map(([title, detail]) => `<a class="next-card" href="${escapeHtml(upgradeUrl)}"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(detail)}</small></a>`).join("");
+  const cardsHtml = `<a class="next-card" href="${escapeHtml(upgradeUrl)}"><strong>Create something new →</strong><small>Choose a new creative, niche or campaign whenever you are ready.</small></a>`;
+  const brandUrl = `${SHOP_BASE}/#brand-path`;
 
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -587,14 +587,14 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 <div class="head"><div class="brand">MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1>${escapeHtml(copy.heading)}</h1></div>
 <div class="body"><p>${escapeHtml(copy.intro)}</p><p>${escapeHtml(copy.detail)}</p>
 <a class="button" href="${escapeHtml(openUrl)}">${escapeHtml(primaryLabel)}</a>${finishedHtml}${reviewHtml}
-<div class="next"><h2>Want to take this further?</h2><p>Keep the momentum going without starting from scratch. Your creator/brand context can carry into the next job.</p>
-<div class="next-grid">${cardsHtml}</div></div>
+<div class="next"><h2>What are you creating next?</h2><p>A new idea, a different niche or another creative for your brand? We’re ready when you are.</p>
+<div class="next-grid">${cardsHtml}</div><p style="margin-top:20px;font-size:14px">Working on a bigger project? <a style="color:#ff7965" href="${escapeHtml(brandUrl)}">Explore Brand / UGC →</a></p></div>
 </div></div>
 <div class="footer">Make You Stop · makeyoustop.com<br>
 <a href="${escapeHtml(terms)}">Terms &amp; Conditions</a> · <a href="${escapeHtml(refund)}">Refund Policy</a> · <a href="${escapeHtml(privacy)}">Privacy Policy</a></div>
 </div></body></html>`;
 
-  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}${reviewText}\n\nWant to take this further?\n${cards.map(([title, detail]) => `${title} ${detail}`).join("\n")}\nSee your next options: ${upgradeUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
+  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}${reviewText}\n\nWhat are you creating next?\nCreate something new: ${upgradeUrl}\nExplore Brand / UGC: ${brandUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
 
   await insertEvent(env, body.order_id, body.job_id || null, "delivery_email_built", { product_key:productKey });
 
