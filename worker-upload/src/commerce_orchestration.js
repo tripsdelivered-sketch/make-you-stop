@@ -162,7 +162,7 @@ const CORE_MANIFESTS = [
     manifest_version: 2,
     offer_contract: {
       currency: "USD",
-      price: 19,
+      price: 12,
       promise: "Turn one idea into two possible social story directions before you film.",
       customer_outcome: "See two clear ways to turn the idea into content before filming.",
       deliverables: [
@@ -188,7 +188,7 @@ const CORE_MANIFESTS = [
     required_components: ["storyboard", "showcase"],
     offer_contract: {
       currency: "USD",
-      price: 29,
+      price: 22,
       promise: "Plan the story and see the strongest beats visually before filming.",
       customer_outcome: "See how the selected story direction could actually be filmed.",
       deliverables: [
@@ -398,6 +398,19 @@ async function ensureTables(env) {
       manifest.manifest_version,
       JSON.stringify(manifest)
     ).run();
+    // Reconcile price-only metadata for existing v2 manifests without changing
+    // their versions (which participate in deterministic production job IDs).
+    if (["storyboard", "storyboard_showcase"].includes(manifest.product_key)) {
+      await env.DB.prepare(`
+        UPDATE product_manifests
+        SET manifest_json = json_set(manifest_json, '$.offer_contract.price', ?),
+            updated_at = datetime('now')
+        WHERE product_key = ? AND manifest_version = ?
+          AND json_extract(manifest_json, '$.offer_contract.currency') = 'USD'
+          AND json_extract(manifest_json, '$.offer_contract.price') = ?
+      `).bind(manifest.offer_contract.price, manifest.product_key, manifest.manifest_version,
+        manifest.product_key === "storyboard" ? 19 : 29).run();
+    }
   }
 }
 
