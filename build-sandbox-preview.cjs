@@ -37,6 +37,24 @@ for(const file of pages){
     const keys=['hooks','image_words','what_to_say_guide','storyboard','storyboard_showcase','unboxing_product_reveal','guide_ebook','video_reel'];
     if(Object.keys(links).length!==8 || !keys.every(k=>/^https:\/\/buy\.stripe\.com\/test_[A-Za-z0-9]+$/.test(links[k]||'')))throw Error('Expected eight Sandbox-only payment links');
     if(/https:\/\/buy\.stripe\.com\/(?!test_)/.test(html))throw Error('Unexpected non-Sandbox Stripe link');
+    // Only the generated Sandbox artifact may use the prefilled customer test.
+    const entry = "applyControlledTestContext();";
+    if(html.split(entry).length!==2)throw Error('Expected exactly one controlled-test entry');
+    html=html.replace(entry, `if(new URLSearchParams(location.search).get('controlled_test')==='hooks'){
+      applyControlledTestContext();
+      const put=(id,value)=>{const el=document.getElementById(id);if(!el)throw Error('Missing test field '+id);el.value=value;};
+      put('briefBrandName','Everyday Beauty — TEST');
+      put('briefPromotion','My beauty creator page and realistic, affordable beauty content.');
+      put('briefAudienceDetail','Women who enjoy makeup and skincare and want practical, believable routines and affordable product ideas.');
+      put('briefDestination','Link in bio');
+      put('briefUrl','');
+      put('briefAction','Follow my page for realistic beauty routines and simple makeup ideas.');
+      put('briefNotes','I want hooks to feel conversational and specific to real beauty frustrations or routines. Create curiosity without generic clickbait or exaggerated claims. Lead naturally into showing a routine, product, comparison or result.');
+      const reels=document.querySelector('input[name="briefPlatform"][value="Instagram / Reels"]');
+      if(reels)reels.checked=true;
+    }else{applyControlledTestContext();}`);
+    for(const script of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g))new Function(script[1]);
+
 
   }
   html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>');
