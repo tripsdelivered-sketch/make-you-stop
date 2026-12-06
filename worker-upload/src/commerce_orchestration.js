@@ -584,7 +584,7 @@ function firstListValue(value) {
   return Array.isArray(value) && value.length ? value[0] : null;
 }
 
-function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, intakePayload, assets }) {
+function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, intakePayload, assets, reviewedAssets = null }) {
   const brief = shoppingIntent?.brief && typeof shoppingIntent.brief === "object"
     ? shoppingIntent.brief
     : {};
@@ -646,7 +646,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
   const thingsToAvoid = payload.things_to_avoid || null;
   const productionObjective = firstText(payload.production_objective, desiredOutcome);
   const productionDirection = firstText(payload.production_direction, brief.key_message, payload.key_message);
-  const assetManifest = assets.map((asset) => ({
+  const assetManifest = reviewedAssets?.asset_manifest || assets.map((asset) => ({
     asset_id: asset.asset_id,
     order_id: asset.order_id,
     job_id: asset.job_id,
@@ -694,7 +694,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
     things_to_avoid: thingsToAvoid,
     additional_notes: additionalNotes,
     asset_manifest: assetManifest,
-    supplied_assets: assetManifest,
+    supplied_assets: reviewedAssets?.supplied_assets || assetManifest,
     asset_use_policy: assetUsePolicy,
 
     cta: {
@@ -707,7 +707,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
 
     assets: {
       manifest: assetManifest,
-      supplied_assets: assetManifest,
+      supplied_assets: reviewedAssets?.supplied_assets || assetManifest,
       asset_use_policy: assetUsePolicy
     },
 
@@ -1612,6 +1612,22 @@ export async function claimProductionJob(request, env, jobId) {
 
 
 export async function productionContext(request, env, jobId) {
+  return buildProductionContext(request, env, jobId, null);
+}
+
+// Inspection only: the caller supplies the authenticated reviewed-asset handler,
+// never a client-provided asset manifest. No claim, intake completion or dispatch.
+export async function previewReviewedProductionContext(request, env, reviewedAssetHandler) {
+  const authError = auth(request, env);
+  if (authError) return authError;
+  const response = await reviewedAssetHandler(request, env);
+  if (!response.ok) return response;
+  const reviewed = await response.json();
+  if (reviewed.success !== true || reviewed.test_mode !== true || reviewed.production_released !== false || !safeId(reviewed.job_id) || !safeId(reviewed.order_id)) return json({success:false,error:"Invalid reviewed asset inspection"},409);
+  return buildProductionContext(request, env, reviewed.job_id, reviewed);
+}
+
+async function buildProductionContext(request, env, jobId, reviewedAssets) {
   const authError = auth(request, env);
   if (authError) return authError;
   await ensureTables(env);
@@ -1675,7 +1691,13 @@ export async function productionContext(request, env, jobId) {
 
   // Material-dependent storefront jobs are held until the reviewed URL contract is proven.
   // Do not treat private R2 metadata as usable supplied assets.
-  if (shoppingIntent && briefRequiresMaterials(shoppingIntent.brief)) {
+  if (reviewedAssets) {
+    const supplied = reviewedAssets.supplied_assets;
+    const reviewedManifest = reviewedAssets.asset_manifest;
+    if (!shoppingIntent || !briefRequiresMaterials(shoppingIntent.brief) || reviewedAssets.order_id !== job.order_id || reviewedAssets.job_id !== job.job_id || job.status !== "awaiting_intake" || job.intake_status !== "pending" || reviewedAssets.customer_context?.customer_id !== order.customer_id || reviewedAssets.customer_context?.brand_id !== order.brand_id || !Array.isArray(supplied) || !Array.isArray(reviewedManifest) || !supplied.length || supplied.length !== reviewedManifest.length || supplied.some((a,i)=>a.id !== reviewedManifest[i].asset_id || a.verification_status !== "verified" || a.availability_status !== "available" || !Number.isFinite(Date.parse(a.expires_at)) || Date.parse(a.expires_at) <= Date.now() || typeof a.url !== "string" || !a.url.startsWith("https://"))) {
+      return json({success:false,error:"Reviewed asset inspection context conflict",production_released:false},409);
+    }
+  } else if (shoppingIntent && briefRequiresMaterials(shoppingIntent.brief)) {
     return json({success:false,error:"Customer materials require controlled review and release",production_released:false},409);
   }
   if (shoppingIntent) assets = [];
@@ -1690,12 +1712,14 @@ export async function productionContext(request, env, jobId) {
     shoppingIntent,
     intake,
     intakePayload,
-    assets
+    assets,
+    reviewedAssets
   });
 
   return json({
     success: true,
     contract: "production_context_v1",
+    ...(reviewedAssets ? { diagnostic_only:true, test_mode:true, production_released:false, dispatch_allowed:false } : {}),
     engine_contract: "make_execution_v1",
     execution_contract: executionContract,
     engine_context: executionContract,
@@ -1733,7 +1757,7 @@ export async function productionContext(request, env, jobId) {
       created_at: intake.created_at,
       payload: intakePayload
     } : null,
-    asset_manifest: assets.map((asset) => ({
+    asset_manifest: reviewedAssets?.asset_manifest || assets.map((asset) => ({
       asset_id: asset.asset_id,
       order_id: asset.order_id,
       job_id: asset.job_id,
