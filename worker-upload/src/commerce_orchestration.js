@@ -1784,6 +1784,7 @@ async function dispatchProductionJobToMake(env, jobId) {
     };
   }
 
+  let makeSubmissionAttempted = false;
   try {
     const contextRequest = new Request(`https://internal.invalid/api/jobs/${jobId}/production-context`, {
       method: "GET",
@@ -1802,6 +1803,9 @@ async function dispatchProductionJobToMake(env, jobId) {
       };
     }
 
+    // After attempting submission, a lost or unsuccessful response does not
+    // prove that Make failed to receive the job. Keep its claim for review.
+    makeSubmissionAttempted = true;
     const makeResponse = await fetch(env.MAKE_PRODUCTION_INGRESS_URL, {
       method: "POST",
       headers: {
@@ -1812,11 +1816,12 @@ async function dispatchProductionJobToMake(env, jobId) {
     });
 
     if (!makeResponse.ok) {
-      await rollbackProductionClaim(env, jobId, claimId);
       return {
         job_id: jobId,
         dispatched: false,
-        reason: "make_ingress_rejected",
+        reason: "make_ingress_outcome_uncertain",
+        review_required: true,
+        claim_id: claimId,
         make_status: makeResponse.status
       };
     }
@@ -1828,13 +1833,11 @@ async function dispatchProductionJobToMake(env, jobId) {
       make_status: makeResponse.status
     };
   } catch (error) {
+    if (makeSubmissionAttempted) {
+      return {job_id:jobId,dispatched:false,reason:"make_ingress_outcome_uncertain",review_required:true,claim_id:claimId};
+    }
     await rollbackProductionClaim(env, jobId, claimId);
-    return {
-      job_id: jobId,
-      dispatched: false,
-      reason: "make_ingress_error",
-      error: error?.message || "Unknown Make ingress error"
-    };
+    return {job_id:jobId,dispatched:false,reason:"production_context_error"};
   }
 }
 
