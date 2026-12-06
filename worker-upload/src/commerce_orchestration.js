@@ -876,13 +876,20 @@ async function attachShoppingIntent(env, body, orderId, resolved) {
     cleanText(session?.id, 200) ||
     null;
 
-  await env.DB.prepare(`
+  // Never transfer a consumed brief to a different checkout or order.
+  if (!checkoutSessionId) throw new Error("Checkout session required for storefront intent");
+  const attached = await env.DB.prepare(`
     UPDATE shopping_intents
     SET order_id = ?,
         checkout_session_id = ?,
         consumed_at = COALESCE(consumed_at, datetime('now'))
-    WHERE intent_id = ?
-  `).bind(orderId, checkoutSessionId, intentId).run();
+    WHERE intent_id = ? AND active = 1
+      AND (order_id IS NULL OR order_id = ?)
+      AND (checkout_session_id IS NULL OR checkout_session_id = ?)
+  `).bind(orderId, checkoutSessionId, intentId, orderId, checkoutSessionId).run();
+  if (Number(attached.meta?.changes || 0) !== 1) {
+    throw new Error("Shopping intent already attached to another checkout or order");
+  }
 
   return {
     intent_id: row.intent_id,
