@@ -53,7 +53,7 @@ for(const file of pages){
       const reels=document.querySelector('input[name="briefPlatform"][value="Instagram / Reels"]');
       if(reels)reels.checked=true;
     }else{applyControlledTestContext();}`);
-    for(const script of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g))new Function(script[1]);
+  for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script[1]);
 
 
   }
