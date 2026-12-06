@@ -583,6 +583,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
     firstListValue(payload.platforms),
     payload.platform
   );
+  const niche = firstText(firstListValue(shoppingIntent?.niches), firstListValue(payload.niches), payload.niche);
   const promotedSubject = firstText(
     brief.promotion_subject,
     payload.promoted_subject,
@@ -669,6 +670,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
     brand_name: brandName,
     product_selected: order?.product_selected || null,
     promoted_subject: promotedSubject,
+    niche,
     brief: briefText,
     platform,
     audience,
@@ -704,6 +706,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
       brand_name: brandName,
       product_selected: order?.product_selected || null,
       promoted_subject: promotedSubject,
+      niche,
       brief: briefText,
       brand_context: brandContext,
       platform,
