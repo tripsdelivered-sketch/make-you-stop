@@ -123,12 +123,12 @@ export async function uploadPage(env, token) {
     "<title>Upload files — Make You Stop</title><style>",
     "body{margin:0;background:#0b0b0d;color:#fff;font-family:Arial,sans-serif}main{max-width:720px;margin:auto;padding:42px 20px}small{letter-spacing:.14em;color:#9ca3af}h1{font-size:42px}p{color:#d1d5db;line-height:1.6}.panel{padding:20px;border:1px solid #29292f;border-radius:18px;background:#151519}input,select,button{font:inherit}input{display:block;margin:16px 0}select{width:100%;padding:12px;background:#0b0b0d;color:#fff}button{padding:14px 18px;font-weight:700}.ok{color:#a7f3d0}.err{color:#fca5a5}",
     "</style></head><body><main><small>MAKE YOU STOP</small><h1>Upload your creative files.</h1>",
-    "<p>Add the photos, video clips or PDFs you want us to use. Files go directly into private Make You Stop storage.</p><div class='panel'>",
+    "<p>Add the photos or video clips you want us to use. Files go directly into private Make You Stop storage.</p><div class='panel'>",
     "<p><strong>" + remaining + "</strong> upload slots remaining.</p>",
     "<label>Can these files be reused for future work for the same brand?</label><select id='reuse'><option value='current_order_only'>No — this order only</option><option value='same_brand_allowed'>Yes — same brand future work</option></select>",
-    "<input id='files' type='file' multiple accept='image/png,image/jpeg,image/webp,video/mp4,video/quicktime,application/pdf'>",
+    "<input id='files' type='file' multiple accept='image/png,image/jpeg,image/webp,video/mp4,video/quicktime'>",
     "<button id='go'" + (remaining < 1 ? " disabled" : "") + ">Upload files</button> <button id='finish' type='button'>Finish uploading</button><p id='status' role='status'></p>",
-    "<p>Maximum 50 MB per file. Accepted: PNG, JPG/JPEG, WEBP, MP4, MOV and PDF.</p></div></main>",
+    "<p>Maximum 50 MB per file. Accepted: PNG, JPG/JPEG, WEBP, MP4 and MOV.</p></div></main>",
     "<script>",
     "const token=" + JSON.stringify(token) + ",limit=" + remaining + ",max=" + MAX_FILE_BYTES + ";const f=document.getElementById('files'),b=document.getElementById('go'),s=document.getElementById('status');",
     "b&&b.addEventListener('click',async()=>{const files=[...f.files];if(!files.length){s.className='err';s.textContent='Choose at least one file.';return}if(files.length>limit){s.className='err';s.textContent='Choose no more than '+limit+' files.';return}for(const x of files){if(x.size>max){s.className='err';s.textContent=x.name+' is larger than 50 MB.';return}}b.disabled=true;document.getElementById('finish').disabled=true;let n=0;try{for(const x of files){s.className='';s.textContent='Uploading '+x.name+'…';const r=await fetch('/customer-upload/'+encodeURIComponent(token)+'/file',{method:'PUT',headers:{'Content-Type':x.type||'application/octet-stream','X-File-Name':encodeURIComponent(x.name),'X-File-Size':String(x.size),'X-Reuse-Permission':document.getElementById('reuse').value},body:x});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.error||'Upload failed.');n++}s.className='ok';s.textContent=n+' file'+(n===1?'':'s')+' uploaded securely.';f.value='';b.disabled=true;document.getElementById('finish').disabled=false;const again=document.createElement('button');again.type='button';again.textContent='Add more files';again.onclick=()=>location.reload();if(n<limit)s.after(again)}catch(err){s.className='err';s.textContent=(err.message||'Upload failed.')+' Reload before trying again to avoid duplicate files.';f.value='';document.getElementById('finish').disabled=false}});",
@@ -146,7 +146,7 @@ export async function uploadFile(request, env, token) {
 
   const mime = request.headers.get("Content-Type") || "";
   const ext = TYPES[mime];
-  if (!ext) return j({success:false,error:"Unsupported file type"},400);
+  if (!ext || mime === "application/pdf") return j({success:false,error:"Unsupported file type. Please supply an image or video."},400);
 
   const size = Number(request.headers.get("Content-Length") || request.headers.get("X-File-Size") || 0);
   if (!Number.isFinite(size) || size <= 0 || size > MAX_FILE_BYTES) return j({success:false,error:"Invalid or oversized file"},413);
@@ -232,8 +232,8 @@ async function ensureInvitationClaims(env) {
 function invitationCopy(url) {
   if (typeof url !== "string" || !/^https:\/\/make-you-stop-upload\.make-you-stop\.workers\.dev\/customer-upload\/[A-Za-z0-9_-]{43}$/.test(url)) throw new Error("Invalid upload URL");
   const subject = "Your Make You Stop order — send us your materials";
-  const text = "Thanks for your order!\n\nUpload the photos, video clips or PDFs you want us to review for your creative.\n\nUpload your materials: " + url + "\n\nThis private link is available for 48 hours. You can upload up to 10 files, each up to 50 MB. Select Finish uploading when you're done. We will verify your materials before production begins.\n\nNeed help? Contact hello@makeyoustop.com.\n\nMAKE YOU STOP";
-  const html = '<div style="background:#111111;color:#fff;font-family:Arial,sans-serif;padding:30px;max-width:600px;margin:auto;border-radius:12px"><p style="font-weight:bold;letter-spacing:2px"><span style="color:#FF5F4A">●</span> MAKE YOU STOP</p><h1 style="font-size:28px">Send us your materials.</h1><p>Thanks for your order! Upload the photos, video clips or PDFs you want us to review for your creative.</p><p style="margin:30px 0"><a style="background:#FF5F4A;color:#111111;font-weight:bold;padding:14px 20px;border-radius:6px;text-decoration:none" href="' + url + '">Upload your materials</a></p><p>Use this private link within 48 hours. Upload up to 10 files, each up to 50 MB. Select <strong>Finish uploading</strong> when you are done.</p><p>We will verify your materials before production begins.</p><p>Need help? <a style="color:#FF5F4A" href="mailto:hello@makeyoustop.com">Contact Make You Stop</a>.</p></div>';
+  const text = "Thanks for your order!\n\nUpload the photos or video clips you want us to review for your creative.\n\nUpload your materials: " + url + "\n\nThis private link is available for 48 hours. You can upload up to 10 files, each up to 50 MB. Select Finish uploading when you're done. We will verify your materials before production begins.\n\nNeed help? Contact hello@makeyoustop.com.\n\nMAKE YOU STOP";
+  const html = '<div style="background:#111111;color:#fff;font-family:Arial,sans-serif;padding:30px;max-width:600px;margin:auto;border-radius:12px"><p style="font-weight:bold;letter-spacing:2px"><span style="color:#FF5F4A">●</span> MAKE YOU STOP</p><h1 style="font-size:28px">Send us your materials.</h1><p>Thanks for your order! Upload the photos or video clips you want us to review for your creative.</p><p style="margin:30px 0"><a style="background:#FF5F4A;color:#111111;font-weight:bold;padding:14px 20px;border-radius:6px;text-decoration:none" href="' + url + '">Upload your materials</a></p><p>Use this private link within 48 hours. Upload up to 10 files, each up to 50 MB. Select <strong>Finish uploading</strong> when you are done.</p><p>We will verify your materials before production begins.</p><p>Need help? <a style="color:#FF5F4A" href="mailto:hello@makeyoustop.com">Contact Make You Stop</a>.</p></div>';
   return {subject,html,text};
 }
 
@@ -323,4 +323,68 @@ export async function approveUploadedMaterials(request,env) {
   const saved=await env.DB.prepare("SELECT order_id,asset_snapshot_json FROM upload_material_reviews WHERE job_id=?").bind(b.job_id).first();
   if(!saved||saved.order_id!==b.order_id||saved.asset_snapshot_json!==serialized)return j({success:false,error:"Review snapshot conflict"},409);
   return j({success:true,status:"review_recorded",idempotent_replay:Number(result.meta?.changes||0)===0,asset_count:assets.length,production_released:false,release_blocker:"engine_asset_contract_not_verified"});
+}
+
+ 
+// Controlled Sandbox inspection only. Never completes intake or dispatches production.
+export async function reviewedAssetContext(request,env) {
+  const e=auth(request,env);if(e)return e;
+  if(env.UPLOAD_INVITATION_TEST_ENABLED!=="true")return j({success:false,error:"Sandbox asset handoff disabled"},503);
+  let b;try{b=await request.json()}catch{return j({success:false,error:"Invalid JSON"},400)}
+  if(!b||b.test_mode!==true||!safeId(b.order_id)||!safeId(b.job_id))return j({success:false,error:"Explicit Sandbox order and job required"},400);
+  await ensure(env);
+  const owner=await env.DB.prepare(`SELECT o.customer_id,o.brand_id,j.product_key FROM orders o
+    JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id
+    JOIN job_context j ON j.order_id=o.order_id
+    WHERE o.order_id=? AND j.job_id=? AND j.job_role='primary'
+    AND j.status='awaiting_intake' AND j.intake_status='pending'
+    AND o.payment_status='paid' AND p.payment_status='paid' AND p.livemode=0`).bind(b.order_id,b.job_id).first();
+  if(!owner||!owner.customer_id||!owner.brand_id)return j({success:false,error:"Paid pending Sandbox job and customer/brand identity required"},409);
+  const brand=await env.DB.prepare("SELECT brand_id FROM brands WHERE brand_id=? AND customer_id=?").bind(owner.brand_id,owner.customer_id).first();
+  if(!brand)return j({success:false,error:"Brand ownership conflict"},409);
+  const reviewTable=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='upload_material_reviews'").first();
+  if(!reviewTable)return j({success:false,error:"Materials review required"},409);
+  const review=await env.DB.prepare("SELECT asset_snapshot_json FROM upload_material_reviews WHERE order_id=? AND job_id=?").bind(b.order_id,b.job_id).first();
+  const receipt=await env.DB.prepare("SELECT asset_count,status FROM upload_completions WHERE order_id=? AND job_id=?").bind(b.order_id,b.job_id).first();
+  const active=await env.DB.prepare("SELECT token_hash FROM upload_sessions WHERE job_id=? AND active IN (1,2) LIMIT 1").bind(b.job_id).first();
+  if(!review||!receipt||receipt.status!=="awaiting_verification"||active)return j({success:false,error:"Completed and reviewed materials required"},409);
+  const intents=await env.DB.prepare("SELECT brief_json,selected_product_key FROM shopping_intents WHERE order_id=?").bind(b.order_id).all();
+  if((intents.results||[]).length!==1||intents.results[0].selected_product_key!==owner.product_key)return j({success:false,error:"Unique matching storefront brief required"},409);
+  let brief,snapshot;
+  try{brief=JSON.parse(intents.results[0].brief_json);snapshot=JSON.parse(review.asset_snapshot_json)}catch{return j({success:false,error:"Invalid stored brief or review"},409)}
+  const policies={supplied_assets:"Use only my supplied assets",supporting_visuals:"Use my supplied assets and add supporting visuals where helpful",reference_only:"Use my uploads as reference/context only"};
+  const policy=brief&&Object.hasOwn(policies,brief.asset_status)?policies[brief.asset_status]:null;
+  if(!policy||brief.materials_link)return j({success:false,error:"Materials preference or external link requires separate review"},409);
+  const rows=await env.DB.prepare("SELECT asset_id,order_id,job_id,customer_id,brand_id,original_name,r2_key,mime_type,size_bytes,reuse_permission,source_type,created_at FROM uploaded_assets WHERE order_id=? AND job_id=? ORDER BY asset_id").bind(b.order_id,b.job_id).all();
+  const assets=rows.results||[];
+  if(!Array.isArray(snapshot)||!assets.length||assets.length>20||assets.length!==snapshot.length||assets.length!==Number(receipt.asset_count))return j({success:false,error:"Reviewed asset count conflict"},409);
+  // Check every file before issuing any capability URL.
+  for(let i=0;i<assets.length;i++){
+    const a=assets[i],v=snapshot[i];
+    if(!v||a.customer_id!==owner.customer_id||a.brand_id!==owner.brand_id||a.source_type!=="supplied"||
+      !["current_order_only","same_brand_allowed"].includes(a.reuse_permission)||
+      !safeId(a.asset_id)||typeof a.r2_key!=="string"||!a.r2_key.startsWith("assets/"+b.order_id+"/"+b.job_id+"/")||
+      !Object.hasOwn(TYPES,a.mime_type)||a.mime_type==="application/pdf"||
+      !Number.isSafeInteger(Number(a.size_bytes))||Number(a.size_bytes)<=0||Number(a.size_bytes)>MAX_FILE_BYTES||
+      v.asset_id!==a.asset_id||v.r2_key!==a.r2_key||v.mime_type!==a.mime_type||v.size_bytes!==Number(a.size_bytes)||!v.etag)
+      return j({success:false,error:"Unsupported or conflicting reviewed asset"},409);
+    const obj=await env.BUCKET.head(a.r2_key);
+    if(!obj||obj.size!==Number(a.size_bytes)||obj.httpMetadata?.contentType!==a.mime_type||obj.etag!==v.etag)return j({success:false,error:"Reviewed R2 object has changed"},409);
+  }
+  const tokenTable=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='render_asset_tokens'").first();
+  if(!tokenTable)return j({success:false,error:"Render-token migration required"},503);
+  const expiresAt=new Date(Date.now()+60*60*1000).toISOString();
+  const statements=[],supplied=[],manifest=[];
+  for(const a of assets){
+    const raw=randomToken(32),digest=await hash(raw);
+    const name=String(a.original_name||a.asset_id).replace(/["\\\r\n]/g,"").slice(0,300)||a.asset_id;
+    statements.push(env.DB.prepare(`INSERT INTO render_asset_tokens
+      (token_hash,asset_id,order_id,job_id,r2_key,mime_type,size_bytes,display_name,active,created_at,expires_at)
+      VALUES (?,?,?,?,?,?,?,?,1,datetime('now'),?)`).bind(digest,a.asset_id,b.order_id,b.job_id,a.r2_key,a.mime_type,Number(a.size_bytes),name,expiresAt));
+    const metadata={asset_id:a.asset_id,order_id:a.order_id,job_id:a.job_id,customer_id:a.customer_id,brand_id:a.brand_id,original_name:name,mime_type:a.mime_type,size_bytes:Number(a.size_bytes),reuse_permission:a.reuse_permission,source_type:a.source_type,created_at:a.created_at};
+    manifest.push(metadata);
+    supplied.push({...metadata,id:a.asset_id,name,url:BASE_URL+"/render-asset/"+raw,mimeType:a.mime_type,size:Number(a.size_bytes),expires_at:expiresAt});
+  }
+  await env.DB.batch(statements);
+  return j({success:true,test_mode:true,production_released:false,status:"reviewed_asset_context_only",order_id:b.order_id,job_id:b.job_id,asset_use_policy:policy,customer_context:{customer_id:owner.customer_id,brand_id:owner.brand_id,asset_use_policy:policy},asset_manifest:manifest,supplied_assets:supplied,expires_at:expiresAt});
 }
