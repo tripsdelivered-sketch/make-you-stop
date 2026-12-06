@@ -12,6 +12,15 @@ export async function registerPaidCheckout(request,env){
     !safeId(s.id) || !s.id.startsWith("cs_test_") || !safeId(b.product_key) ||
     !Number.isSafeInteger(s.amount_total) || s.amount_total<0 ||
     !/^[a-z]{3}$/.test(s.currency||"")) return json({success:false,error:"Verified paid Sandbox checkout required"},409);
+  // Stage A: only the eight approved one-unit USD storefront offers.
+  const LAYER_ONE_SANDBOX_AMOUNTS = Object.freeze({
+    hooks:1900, image_words:900, what_to_say_guide:900, storyboard:1200,
+    storyboard_showcase:2200, unboxing_product_reveal:1900, guide_ebook:2900, video_reel:3900
+  });
+  if (!Object.hasOwn(LAYER_ONE_SANDBOX_AMOUNTS,b.product_key) ||
+      s.currency !== "usd" || s.amount_total !== LAYER_ONE_SANDBOX_AMOUNTS[b.product_key]) {
+    return json({success:false,error:"Sandbox product or amount does not match approved Layer 1 offer"},409);
+  }
   const email=s.customer_details?.email;
   if(typeof email!=="string" || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({success:false,error:"Checkout email required"},400);
   const stripeCustomer=s.customer||null;
