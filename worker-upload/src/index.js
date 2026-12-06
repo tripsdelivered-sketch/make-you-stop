@@ -2,7 +2,7 @@ import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js"
 import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
 import { ensureCoreSchema } from "./core_schema.js";
-import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
+import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, previewReviewedProductionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
 import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload, claimUploadInvitation, confirmUploadInvitation, approveUploadedMaterials, reviewedAssetContext } from "./customer_uploads.js";
@@ -1327,6 +1327,10 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
 
       if (request.method === "POST" && path === "/api/upload-materials/test-context") {
         return reviewedAssetContext(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/upload-materials/test-production-context") {
+        return previewReviewedProductionContext(request, env, reviewedAssetContext);
       }
 
       if (request.method === "GET" && path === "/api/canva/status") {
