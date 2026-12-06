@@ -514,6 +514,7 @@ function cleanBrief(value) {
   const input = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const out = {};
   const textFields = [
+    "brand_name",
     "promotion_subject",
     "brand_summary",
     "key_message",
@@ -610,7 +611,7 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
     payload.additional_notes,
     payload.extra_notes
   );
-  const brandName = firstText(payload.brand_name, payload.name_or_brand_name);
+  const brandName = firstText(brief.brand_name, payload.brand_name, payload.name_or_brand_name);
   const brandContext = firstText(brief.brand_summary, payload.brand_summary, payload.brand_context);
   const customerName = firstText(payload.customer_name, payload.full_name);
   const storefrontPolicies = {
