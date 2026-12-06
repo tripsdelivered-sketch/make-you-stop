@@ -806,6 +806,15 @@ export async function createShoppingIntent(request, env) {
   const needs = cleanTextList(body.needs ?? (body.need ? [body.need] : []), 8, 120);
   const goal = cleanText(body.goal, 160);
   const brief = cleanBrief(body.brief);
+  // Stage A: do not sell an asset-dependent creative before its renderer is
+  // verified. Keep the existing upload infrastructure and pending-order holds.
+  if (briefRequiresMaterials(brief) || (body.brief && body.brief.asset_status && body.brief.asset_status !== "mys_decide")) {
+    return publicJson({success:false,error:"Customer material processing is not available in this checkout yet. Continue with a written brief or contact Brand Campaigns & UGC before paying."},409);
+  }
+  if (!audience || niches.length !== 1 ||
+      !landingBriefCanStartProduction(canonicalKey, brief, coreManifest.jobs.map(j=>({...j,job_role:j.role})))) {
+    return publicJson({success:false,error:"Please complete the creative brief and select one niche before checkout."},400);
+  }
   const source = cleanText(body.source, 80) || "website";
 
   const intentId = `intent_${token(18)}`;
