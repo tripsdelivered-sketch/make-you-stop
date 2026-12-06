@@ -1,18 +1,31 @@
 <!DOCTYPE html>
 
 <html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Make You Stop — Preview 47 — Intelligent Checkout</title><link href="styles.css" rel="stylesheet"/><style>.pending-media{display:grid;place-items:center;min-height:100px;aspect-ratio:16/9;background:#ece8e1;color:#625c56;border-radius:10px;text-align:center;padding:18px;font-size:13px;font-weight:650;box-sizing:border-box}.hero-showcase .pending-media{min-height:180px}.portfolio-card:has(.pending-media){display:none}#work:has(.portfolio-card:not(:has(.pending-media))){display:block}#work:not(:has(.portfolio-card:not(:has(.pending-media)))){display:none}#proof .pending-media{aspect-ratio:16/9;min-height:100px}.pending-media[hidden]{display:none!important}</style><style>.shop-list-row .qty-control,.shop-list-row .product-niche-assign,#creativeProductRelated,#recommendedSection{display:none!important}</style></head>
+<title>Make You Stop — Preview 47 — Intelligent Checkout</title><link href="styles.css" rel="stylesheet"/><style>.pending-media{display:grid;place-items:center;min-height:100px;aspect-ratio:16/9;background:#ece8e1;color:#625c56;border-radius:10px;text-align:center;padding:18px;font-size:13px;font-weight:650;box-sizing:border-box}.hero-showcase .pending-media{min-height:180px}.portfolio-card:has(.pending-media){display:none}#work:has(.portfolio-card:not(:has(.pending-media))){display:block}#work:not(:has(.portfolio-card:not(:has(.pending-media)))){display:none}#proof .pending-media{aspect-ratio:16/9;min-height:100px}.pending-media[hidden]{display:none!important}</style><style>.shop-list-row .qty-control,.shop-list-row .product-niche-assign,#creativeProductRelated,#recommendedSection{display:none!important}</style><style>
+/* Approved navigation-only update; retain the existing creative cards and forms. */
+.mys-path-nav{background:#f3efe4;border-color:#dedbd3;gap:12px}
+.mys-path-nav .logo{text-decoration:none;color:#171717;flex-shrink:0}
+.mys-path-nav .links{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px}
+.mys-path-nav .links>.path-nav,.mys-path-nav .links>.nav-work{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;background:#171717;color:#fff;border:1px solid #171717;border-radius:7px;box-shadow:none;text-decoration:none;line-height:1.2;font-size:12px;font-weight:750}
+.mys-path-nav .links>.path-nav[aria-current=page]{outline:2px solid #ff7965;outline-offset:2px}
+.mys-path-nav .links>.nav-work{background:transparent;color:#171717;border-color:transparent;text-decoration:underline}
+.mys-path-nav .links>.nav-link:focus-visible{outline:3px solid #ff7965;outline-offset:2px}
+.dedicated-shop-view main>section:not(#shop){display:none!important}
+.dedicated-shop-view #shop>.shop-intro,.dedicated-shop-view #shop>.quick-entry-grid,.dedicated-shop-view #shop>.quick-paths,.dedicated-shop-view #shop>.creator-custom-link{display:none!important}
+.dedicated-product-view main>section:not(#creativeProductPage){display:none!important}
+.dedicated-shop-view #shop{min-height:65vh;padding-top:32px}
+.quick-shop-heading h2{margin:0;font-size:clamp(28px,4vw,44px)}
+@media(max-width:900px){.mys-path-nav{display:flex;flex-wrap:wrap;position:relative;top:auto;border-radius:12px}.mys-path-nav .links{justify-content:flex-start;width:100%;gap:6px}.mys-path-nav .links>.path-nav,.mys-path-nav .links>.nav-work{min-height:44px;font-size:12px;padding:9px 10px}}
+</style></head>
 <body>
-<header class="nav">
-<div class="logo"><i></i>MAKE YOU STOP</div>
-<nav class="links">
-<a class="nav-link nav-work" href="#work">See the work</a>
-<a class="nav-link nav-shop" href="#shop">Shop</a>
-<div class="top-audience-actions" aria-label="Choose your shopping path">
-<button type="button" data-top-audience="creator">I’m a Creator</button>
-<button type="button" data-top-audience="small-business">I’m a Business</button>
-<button type="button" data-top-audience="brand">I’m a Brand</button>
-</div>
+<header class="nav mys-path-nav">
+<a class="logo" href="index.html" aria-label="Make You Stop home"><i></i>MAKE YOU STOP</a>
+<nav class="links" aria-label="Main navigation">
+<a class="nav-link path-nav" data-shop-link="small-business" href="index.html?shop=small-business">I'm a Business</a>
+<a class="nav-link path-nav" data-shop-link="creator" href="index.html?shop=creator">I'm a Creator</a>
+<a class="nav-link path-nav" href="index.html#brand-path">Brand Campaigns &amp; UGC</a>
+<a class="nav-link path-nav" href="tiktok-shop-ready.html">TikTok Shop Ready</a>
+<a class="nav-link nav-work" href="index.html#work">See our work</a>
 <button aria-controls="cartDrawer" aria-expanded="false" class="cart" id="cartButton" type="button">Cart <b id="cartCount">0</b></button>
 </nav>
 </header>
@@ -84,7 +97,7 @@
 
 <main>
 <section class="wrap section" id="creativeProductPage" hidden aria-labelledby="creativeProductTitle">
-  <a href="index.html#shop">← Back to Creative Shop</a>
+  <a id="creativeProductBack" href="index.html#shop">← Back to Creative Shop</a>
   <div class="case-card" style="margin-top:22px">
     <div><p class="eyebrow">MAKE YOU STOP · CREATIVE SHOP</p>
       <h2 id="creativeProductTitle" style="font-size:clamp(32px,5vw,52px);line-height:1.05;margin:12px 0"></h2>
@@ -118,7 +131,7 @@
 <p class="eyebrow">Creative built for the scroll.</p>
 <h1>In a world of endless scrolling, <span class="accent">we make your customers stop — and give them a reason to stay to the end.</span></h1>
 <p class="lead">From your idea to content people actually stop for.</p>
-<div class="actions"><a class="hero-work-link" href="#work">See our work →</a></div>
+
 </div>
 <div class="hero-showcase">
 <div class="pending-media" data-future-asset="assets/hero-premium-vs-corrected.jpg" role="img" aria-label="Creative example awaiting approval">Creative example coming soon</div>
@@ -138,11 +151,11 @@
 .hero-work-link{font-weight:750;text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}.quick-entry .entry-icon{width:28px;height:28px;color:#d94d38}.quick-entry.business .entry-icon{color:#ff7965}#shop .shop-intro{padding:0;background:transparent;color:#171717;box-shadow:none;border:0;border-radius:0;margin:0}#shop .shop-intro h2{margin:0;line-height:1.1;color:#171717}.quick-entry:not(.business){background:#171717;color:#fff;border-color:#171717}.quick-entry .entry-icon,.quick-entry.business .entry-icon{color:#ff7965}.quick-entry .entry-copy{color:#ddd}.quick-paths a{background:#171717;color:#fff;border-color:#171717}.quick-paths a>div{flex:1;min-width:0}.quick-paths a span{color:#ddd}.quick-paths a .path-icon{color:#ff7965;width:26px;height:26px;flex:0 0 26px;font-size:22px;line-height:26px}.quick-shop-tile{background:#171717;color:#fff;border-color:#333}.quick-shop-tile p,.quick-shop-tile .quick-pending{color:#ddd}.quick-shop-tile .quick-price{color:#ff7965}.quick-shop-tile a:not(.quick-example){background:#fff;color:#171717}.quick-shop-tile .quick-example{color:#fff!important}.quick-sample-dialog{background:#171717;color:#fff;border-color:#444}.quick-sample-dialog .sample-kind{color:#ddd}.quick-sample-dialog .sample-close{background:#fff;color:#171717}.quick-sample-dialog .btn{background:#fff;color:#171717}.quick-sample-dialog .sample-kind{color:#ddd}.quick-entry:focus-visible,.quick-paths a:focus-visible,.quick-shop-tile a:focus-visible,.quick-shop-tile button:focus-visible{outline:3px solid #ff7965;outline-offset:3px}.quick-paths{grid-template-columns:1fr}.quick-paths a{min-height:64px}.quick-shop-tile .quick-example{color:#171717;background:transparent;text-decoration:underline;text-underline-offset:4px;font-size:13px;padding:10px;min-height:44px}.quick-sample-dialog{width:min(560px,calc(100vw - 28px));max-height:88dvh;overflow:auto;border:1px solid #ddd;border-radius:16px;padding:20px;background:#fff;color:#171717}.quick-sample-dialog::backdrop{background:#0009}.quick-sample-dialog img,.quick-sample-dialog video{display:block;max-width:100%;max-height:54dvh;object-fit:contain;margin:12px auto}.quick-sample-dialog .sample-close{float:right;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#171717;color:white;font-size:22px;cursor:pointer}.quick-sample-dialog p{line-height:1.5}.quick-sample-dialog .btn{width:100%}.quick-sample-dialog h3{margin:0 48px 12px 0}.quick-sample-dialog .sample-kind{font-size:12px;font-weight:750;color:#666;text-transform:uppercase;letter-spacing:.08em}@media(max-width:680px){.hero{padding-bottom:12px!important}#shop{padding-top:16px!important}.hero .actions{margin-top:6px}.quick-entry-grid{margin-top:14px}}
 </style>
 <div class="quick-entry-grid" aria-label="Choose your shop">
- <button class="quick-entry business" type="button" data-quick-audience="small-business" aria-pressed="false" aria-controls="quickShopChoices"><svg class="entry-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18M10 13v2h4v-2"/></svg><strong>I'm a Business</strong><span class="entry-copy">Promote your products and services.</span><span class="entry-action">Explore creatives →</span></button>
- <button class="quick-entry" type="button" data-quick-audience="creator" aria-pressed="false" aria-controls="quickShopChoices"><svg class="entry-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="m3 9 18-5-1-3L2 6l1 3M8 5l3 3M15 3l3 3M10 13l5 3-5 3z"/></svg><strong>I'm a Creator</strong><span class="entry-copy">Better hooks and stronger content.</span><span class="entry-action">Explore creatives →</span></button>
+ <a class="quick-entry business" href="index.html?shop=small-business" style="text-decoration:none"><svg class="entry-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18M10 13v2h4v-2"/></svg><strong>I'm a Business</strong><span class="entry-copy">Promote your products and services.</span><span class="entry-action">Explore creatives →</span></a>
+ <a class="quick-entry" href="index.html?shop=creator" style="text-decoration:none"><svg class="entry-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="m3 9 18-5-1-3L2 6l1 3M8 5l3 3M15 3l3 3M10 13l5 3-5 3z"/></svg><strong>I'm a Creator</strong><span class="entry-copy">Better hooks and stronger content.</span><span class="entry-action">Explore creatives →</span></a>
 </div>
 <div id="quickShopChoices" hidden>
-<div class="quick-shop-heading"><h3 id="quickShopTitle">Choose your creative</h3><button type="button" class="reset-shop" id="quickShopBack">Change shop</button></div>
+<div class="quick-shop-heading"><h2 id="quickShopTitle">Choose your creative</h2><button type="button" class="reset-shop" id="quickShopBack">Change shop</button></div>
 <div class="quick-shop-grid" id="quickShopGrid" aria-label="Shop individual creatives"></div><dialog class="quick-sample-dialog" id="quickSampleDialog" aria-labelledby="quickSampleTitle"><button class="sample-close" type="button" aria-label="Close example">×</button><p class="sample-kind" id="quickSampleKind"></p><h3 id="quickSampleTitle"></h3><div id="quickSampleMedia"></div><p id="quickSampleText"></p><a class="btn primary" id="quickSampleChoose">Choose this creative →</a></dialog>
 <div class="quick-help"><div><strong>Not sure what you need?</strong><p>Find your best creative match.</p></div><button type="button" class="btn primary" id="quickHelp">Help me choose →</button></div>
 </div><div class="quick-paths"><a href="#brand-path"><svg class="path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 15l2 6h3l-2-5M21 8v8"/></svg><div><strong>Brand campaigns &amp; UGC</strong><span>Tailored creative for larger projects.</span></div><b aria-hidden="true">→</b></a><a href="tiktok-shop-ready.html"><svg class="path-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="10" width="22" height="20" rx="4" fill="currentColor"/><path d="M11 12V7a5 5 0 0 1 10 0v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M18 14l-6 8h5l-2 5 7-9h-5z" fill="#171717"/></svg><div><strong>TikTok Shop Ready</strong><span>Product content for social selling. Australia 2027 &amp; international brands.</span></div><b aria-hidden="true">→</b></a></div>
@@ -795,7 +808,7 @@ function applyCreativeProductPage(){
     const note=document.createElement('p');note.textContent='Creative test example — your deliverable is tailored to your own brief.';note.style.fontSize='13px';
     $('#creativeProductProof').append(img,note);
   }
-  const routeAudience=params.get('audience');if(product.audiences.includes(routeAudience)){const selector=$('#creativeProductAudience');selector.value=routeAudience;selector.closest('label').hidden=true;}
+  const routeAudience=params.get('audience');if(product.audiences.includes(routeAudience)){const selector=$('#creativeProductAudience');selector.value=routeAudience;selector.closest('label').hidden=true;$('#creativeProductBack').href='index.html?shop='+encodeURIComponent(routeAudience);$('[data-shop-link="'+routeAudience+'"]')?.setAttribute('aria-current','page');} document.body.classList.add('dedicated-product-view');
   const niche=$('#creativeProductNiche');
   for(const input of $$('#topNicheChips input')){const option=document.createElement('option');option.value=input.value;option.textContent=input.value;niche.appendChild(option);} const other=document.createElement('option');other.value='__custom__';other.textContent='Another niche';niche.appendChild(other);const custom=$('#creativeProductCustomNiche');niche.addEventListener('change',()=>{custom.hidden=niche.value!=='__custom__';custom.required=!custom.hidden;});
   $('#creativeProductStart').addEventListener('submit',e=>{
@@ -840,7 +853,7 @@ function renderQuickShop(){
  const h=document.createElement('h3');h.textContent=copy[key][0];
  const desc=document.createElement('p');desc.textContent=copy[key][1];
  const price=document.createElement('div');price.className='quick-price';price.textContent='US$'+p.price;
- const link=document.createElement('a');link.href='?creative='+encodeURIComponent(key)+'#creativeProductPage';link.textContent='Choose this →';
+ const link=document.createElement('a');link.href='index.html?creative='+encodeURIComponent(key)+'#creativeProductPage';link.textContent='Choose this →';
  if(key==='hooks'){tile.append(h,desc);const pack=document.createElement('p');pack.textContent='10 personalised hooks';tile.append(pack,price,link);link.textContent='Choose Hook Pack →';}
  else tile.append(h,desc,price,link);
  const example=document.createElement('button');example.type='button';example.className='quick-example';example.textContent='View example';example.addEventListener('click',()=>openQuickSample(p,link));tile.append(example);
@@ -853,13 +866,20 @@ function renderQuickShop(){
   audience=next;
   $('#quickShopTitle').textContent=next==='small-business'?'Business creatives':'Creator creatives';
   $$('[data-quick-audience]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.quickAudience===next)));
-  for(const link of grid.querySelectorAll('a')){const url=new URL(link.getAttribute('href'),window.location.href);url.searchParams.set('audience',next);link.href=url.pathname+url.search+url.hash;}
+  for(const link of grid.querySelectorAll('a')){const url=new URL(link.getAttribute('href'),window.location.href);url.searchParams.set('audience',next);link.href='index.html'+url.search+url.hash;}
   show($('#quickShopChoices'));
  };
  $$('[data-quick-audience]').forEach(btn=>btn.addEventListener('click',()=>chooseQuickAudience(btn.dataset.quickAudience)));
- $('#quickShopBack')?.addEventListener('click',()=>{hide($('#quickShopChoices'));$$('[data-quick-audience]').forEach(btn=>btn.setAttribute('aria-pressed','false'));});
+ $('#quickShopBack')?.addEventListener('click',()=>{window.location.href='index.html#shop';});
  $('#quickHelp')?.addEventListener('click',()=>openNicheDropdown(audience==='small-business'?'small-business':'creator'));
- const queryAudience=new URLSearchParams(window.location.search).get('audience');if(['creator','small-business'].includes(queryAudience))chooseQuickAudience(queryAudience);
+ const params=new URLSearchParams(window.location.search);
+ const shopAudience=params.get('shop');
+ if(['creator','small-business'].includes(shopAudience)&&!params.has('creative')&&!params.has('controlled_test')&&!params.has('return_token')){
+   document.body.classList.add('dedicated-shop-view');
+   chooseQuickAudience(shopAudience);
+   document.title=(shopAudience==='small-business'?'Business':'Creator')+' creatives — Make You Stop';
+   $('[data-shop-link="'+shopAudience+'"]')?.setAttribute('aria-current','page');
+ }
 }
 function applyPackageInterest(){
  const params=new URLSearchParams(window.location.search);const key=params.get('package_interest');
