@@ -382,8 +382,20 @@ export async function reviewedAssetContext(request,env) {
       (token_hash,asset_id,order_id,job_id,r2_key,mime_type,size_bytes,display_name,active,created_at,expires_at)
       VALUES (?,?,?,?,?,?,?,?,1,datetime('now'),?)`).bind(digest,a.asset_id,b.order_id,b.job_id,a.r2_key,a.mime_type,Number(a.size_bytes),name,expiresAt));
     const metadata={asset_id:a.asset_id,order_id:a.order_id,job_id:a.job_id,customer_id:a.customer_id,brand_id:a.brand_id,original_name:name,mime_type:a.mime_type,size_bytes:Number(a.size_bytes),reuse_permission:a.reuse_permission,source_type:a.source_type,created_at:a.created_at};
-    manifest.push(metadata);
-    supplied.push({...metadata,id:a.asset_id,name,url:BASE_URL+"/render-asset/"+raw,mimeType:a.mime_type,size:Number(a.size_bytes),expires_at:expiresAt});
+    const referenceOnly=brief.asset_status==="reference_only";
+    const isImage=a.mime_type.startsWith("image/");
+    const verified={
+      ...metadata,
+      verification_status:"verified",
+      availability_status:"available",
+      expires_at:expiresAt,
+      asset_role:referenceOnly?"reference_only":"customer_supplied",
+      permitted_use:referenceOnly?["reference_context"]:isImage?["reference_context","supplied_asset","supplied_reframe"]:["reference_context","supplied_video"],
+      reframe_instruction:!referenceOnly&&isImage?{fit:"contain",position:"center",crop_allowed:false,generated_pixels_allowed:false}:null
+    };
+    // URL is supplied only through the authenticated, expiring handoff.
+    manifest.push(verified);
+    supplied.push({...verified,id:a.asset_id,name,url:BASE_URL+"/render-asset/"+raw,mimeType:a.mime_type,size:Number(a.size_bytes)});
   }
   await env.DB.batch(statements);
   return j({success:true,test_mode:true,production_released:false,status:"reviewed_asset_context_only",order_id:b.order_id,job_id:b.job_id,asset_use_policy:policy,customer_context:{customer_id:owner.customer_id,brand_id:owner.brand_id,asset_use_policy:policy},asset_manifest:manifest,supplied_assets:supplied,expires_at:expiresAt});
