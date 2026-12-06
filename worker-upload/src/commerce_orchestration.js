@@ -1745,6 +1745,21 @@ async function dispatchProductionJobToMake(env, jobId) {
     return { job_id: jobId, dispatched: false, skipped: true, reason: "make_ingress_not_configured" };
   }
 
+  // Automatic dispatch is limited to registered paid Sandbox orders. Legacy
+  // jobs without a matching payment record require separate controlled review.
+  const paymentTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='checkout_payment_records'").first();
+  const paidSandbox = paymentTable && await env.DB.prepare(`
+    SELECT p.checkout_session_id FROM checkout_payment_records p
+    JOIN orders o ON o.order_id=p.order_id AND o.customer_id=p.customer_id
+    JOIN job_context j ON j.order_id=o.order_id
+    WHERE j.job_id=? AND o.payment_status='paid' AND p.payment_status='paid'
+      AND p.livemode=0 AND p.checkout_session_id=o.checkout_session_id
+      AND p.checkout_session_id=o.stripe_checkout_session_id
+      AND o.product_key=j.product_key
+  `).bind(jobId).first();
+  if (!paidSandbox || !safeId(paidSandbox.checkout_session_id) || !paidSandbox.checkout_session_id.startsWith("cs_test_")) {
+    return {job_id:jobId,dispatched:false,skipped:true,reason:"registered_paid_sandbox_required"};
+  }
   const claimId = `production_${jobId}`;
   const internalHeaders = {
     "Authorization": `Bearer ${env.UPLOAD_SECRET}`,
@@ -1793,7 +1808,7 @@ async function dispatchProductionJobToMake(env, jobId) {
         "Content-Type": "application/json",
         "x-make-apikey": env.MAKE_PRODUCTION_INGRESS_API_KEY
       },
-      body: JSON.stringify(productionPayload)
+      body: JSON.stringify({ ...productionPayload, test_mode: true, test_email: "hello@makeyoustop.com", real_customer_delivery: false, use_shared_safe_v2: true })
     });
 
     if (!makeResponse.ok) {
