@@ -1240,8 +1240,8 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
 <meta http-equiv="refresh" content="2">
 <title>Preparing your creative brief</title></head>
 <body style="font-family:Arial,sans-serif;max-width:620px;margin:80px auto;padding:0 20px">
-<h1>Payment received.</h1>
-<p>We’re preparing your creative brief now. This page will continue automatically.</p>
+<h1>We're confirming your payment.</h1>
+<p>This page will refresh while we receive your order confirmation. If it does not update, contact hello@makeyoustop.com before making another payment.</p>
 </body></html>`, {
       status: 202,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
@@ -1269,13 +1269,13 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
     });
   }
 
-  if (job.status === "production_ready" && job.intake_status === "complete") {
+  if (job.intake_status === "complete") {
     return new Response(`<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Your creative is underway</title></head>
 <body style="font-family:Arial,sans-serif;max-width:620px;margin:80px auto;padding:0 20px">
 <h1>You’re all set.</h1>
-<p>We have your payment and the brief needed to create your order. Make You Stop can now move it into production.</p>
+<p>We have your creative brief. We will email you when your creative is ready, or contact you if anything needs clarification.</p>
 <p>You do not need to complete another form.</p>
 </body></html>`, {
       status: 200,
