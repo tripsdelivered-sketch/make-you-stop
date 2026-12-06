@@ -594,8 +594,8 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
     brief.brand_summary
   );
   const audience = firstText(
-    shoppingIntent?.audience,
     brief.audience_detail,
+    shoppingIntent?.audience,
     payload.audience
   );
   const desiredOutcome = firstText(
@@ -613,7 +613,15 @@ function makeExecutionContract({ job, order, manifest, shoppingIntent, intake, i
   const brandName = firstText(payload.brand_name, payload.name_or_brand_name);
   const brandContext = firstText(brief.brand_summary, payload.brand_summary, payload.brand_context);
   const customerName = firstText(payload.customer_name, payload.full_name);
-  const assetUsePolicy = firstText(payload.asset_use_policy, payload.asset_policy);
+  const storefrontPolicies = {
+    mys_decide: "You decide what works best",
+    supplied_assets: "Use only my supplied assets",
+    supporting_visuals: "Use my supplied assets and add supporting visuals where helpful",
+    reference_only: "Use my uploads as reference/context only"
+  };
+  const assetUsePolicy = shoppingIntent && Object.hasOwn(storefrontPolicies, brief.asset_status)
+    ? storefrontPolicies[brief.asset_status]
+    : firstText(payload.asset_use_policy, payload.asset_policy);
   const approvedClaims = payload.approved_claims || null;
   const ctaAction = firstText(brief.cta, payload.cta);
   const ctaDestinationType = firstText(brief.destination_type, payload.destination_type);
@@ -1594,6 +1602,8 @@ export async function productionContext(request, env, jobId) {
     FROM orders WHERE order_id = ?
   `).bind(job.order_id).first();
 
+  if (!order) return json({success:false,error:"Order context not found"},404);
+
   const intake = await env.DB.prepare(`
     SELECT submission_id, payload_json, created_at
     FROM intake_submissions
@@ -1611,9 +1621,9 @@ export async function productionContext(request, env, jobId) {
       SELECT asset_id, order_id, job_id, customer_id, brand_id, original_name,
              mime_type, size_bytes, reuse_permission, source_type, created_at
       FROM uploaded_assets
-      WHERE order_id = ?
+      WHERE order_id = ? AND job_id = ? AND customer_id IS ? AND brand_id IS ?
       ORDER BY created_at ASC
-    `).bind(job.order_id).all();
+    `).bind(job.order_id,job.job_id,order.customer_id || null,order.brand_id || null).all();
     assets = result.results || [];
   }
 
@@ -1638,6 +1648,13 @@ export async function productionContext(request, env, jobId) {
     source: intent.source || null,
     created_at: intent.created_at
   } : null;
+
+  // Material-dependent storefront jobs are held until the reviewed URL contract is proven.
+  // Do not treat private R2 metadata as usable supplied assets.
+  if (shoppingIntent && briefRequiresMaterials(shoppingIntent.brief)) {
+    return json({success:false,error:"Customer materials require controlled review and release",production_released:false},409);
+  }
+  if (shoppingIntent) assets = [];
 
   let manifest = null;
   try { manifest = order?.expected_manifest_json ? JSON.parse(order.expected_manifest_json) : null; } catch {}
@@ -1683,12 +1700,9 @@ export async function productionContext(request, env, jobId) {
       intake_status: job.intake_status
     },
     manifest,
-    customer_context: {
-      customer_id: order?.customer_id || null,
-      brand_id: order?.brand_id || null,
-      customer_email: order?.customer_email || null,
-      product_selected: order?.product_selected || null
-    },
+    customer_context: executionContract.customer_context,
+    asset_use_policy: executionContract.asset_use_policy,
+    supplied_assets: executionContract.supplied_assets,
     shopping_intent: shoppingIntent,
     intake: intake ? {
       submission_id: intake.submission_id,
