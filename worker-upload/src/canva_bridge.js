@@ -411,7 +411,7 @@ export async function canvaAutofill(request, env) {
           status:autofillStatus,
           statuses,
           canva_error:finalResult?.job?.error || null
-        },200);
+        },isPreview ? 200 : (autofillStatus === "in_progress" ? 504 : 502));
       }
     }
 
