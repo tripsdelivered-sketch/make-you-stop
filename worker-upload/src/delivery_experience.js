@@ -434,7 +434,7 @@ export async function buildPackageDeliveryEmail(request,env) {
     }
     sections.push({title,links});
   }
-  const html='<!doctype html><html><body style="margin:0;background:#111;color:#fff;font-family:Arial,sans-serif"><div style="max-width:620px;margin:auto;padding:24px"><p style="color:#ff5f4a;font-weight:bold;letter-spacing:2px">MAKE YOU STOP</p><h1>Your creative package is ready.</h1><p>Your complete collection is here. Open each presentation and download the finished files below.</p>'+sections.map(section=>'<div style="padding:20px;margin:16px 0;border:1px solid #444;border-radius:16px"><h2 style="font-size:20px">'+escapeHtml(section.title)+'</h2>'+section.links.map(link=>'<a style="display:block;background:#ff5f4a;color:#111;padding:14px;margin:10px 0;border-radius:8px;font-weight:bold;text-decoration:none" href="'+escapeHtml(link.url)+'">'+escapeHtml(link.label)+'</a>').join("")+'</div>').join("")+'<p>Questions about your creative? Reply to this email.</p><p>Make You Stop · makeyoustop.com</p></div></body></html>';
+  const html='<!doctype html><html><body style="margin:0;background:#111;color:#fff;font-family:Arial,sans-serif"><div style="max-width:620px;margin:auto;padding:24px"><p style="color:#fff;font-weight:bold;letter-spacing:2px"><span aria-hidden="true" style="color:#ff5f4a">&#9679;</span>&nbsp;MAKE YOU STOP</p><h1>Your creative package is ready.</h1><p>Your complete collection is here. Open each presentation and download the finished files below.</p>'+sections.map(section=>'<div style="padding:20px;margin:16px 0;border:1px solid #444;border-radius:16px"><h2 style="font-size:20px">'+escapeHtml(section.title)+'</h2>'+section.links.map(link=>'<a style="display:block;background:#ff5f4a;color:#111;padding:14px;margin:10px 0;border-radius:8px;font-weight:bold;text-decoration:none" href="'+escapeHtml(link.url)+'">'+escapeHtml(link.label)+'</a>').join("")+'</div>').join("")+'<p>Questions about your creative? Reply to this email.</p><p>Make You Stop · makeyoustop.com</p></div></body></html>';
   const text="Your creative package is ready.\n\n"+sections.map(section=>section.title+"\n"+section.links.map(link=>link.label+": "+link.url).join("\n")).join("\n\n")+"\n\nQuestions? Reply to this email.\nMake You Stop · makeyoustop.com";
   await env.DB.batch(statements);
   return json({success:true,ready:true,test_mode:true,recipient:"hello@makeyoustop.com",subject:"Your Make You Stop creative package is ready",html,text,creative_count:sections.length,file_count:seen.size,send_enabled:false,send_state:"preview_only"});
@@ -571,7 +571,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:24px 14px}.card{background:#111;border:1px solid #2b2b2b;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.28)}
 .head{background:#111;color:#fff;padding:40px 28px 32px;text-align:center;border-bottom:1px solid #2b2b2b}
 .brand{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;font-weight:800}
-.brand:before{content:"";width:9px;height:9px;border-radius:50%;background:${BRAND.coral}}
+
 .head h1{font-size:32px;line-height:1.2;margin:20px auto 0;max-width:500px;word-break:normal;overflow-wrap:normal;hyphens:none}.head h1 span{color:${BRAND.coral}}
 .body{padding:30px 28px}.body p{font-size:17px;line-height:1.6;margin:0 0 18px;color:#f2ece7}
 .kicker{font-size:12px;letter-spacing:.14em;font-weight:800;color:${BRAND.coral};text-transform:uppercase;text-align:center;margin-bottom:10px}
@@ -584,7 +584,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .footer{text-align:center;color:#756c64;font-size:12px;line-height:1.8;padding:22px 12px}.footer a{color:#756c64}
 @media(max-width:480px){.wrap{padding:0}.card{border-radius:0;border-left:0;border-right:0}.head{padding:32px 22px 26px}.head h1{font-size:26px;line-height:1.2}.body{padding:26px 18px}.body p{font-size:16px}}
 </style></head><body><div class="wrap"><div class="card">
-<div class="head"><div class="brand">MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1 style="word-break:normal;overflow-wrap:normal;hyphens:none;-webkit-hyphens:none;">${escapeHtml(copy.heading)}</h1></div>
+<div class="head"><div class="brand" style="display:block;text-align:center;"><span aria-hidden="true" style="color:${BRAND.coral};font-size:14px;line-height:1;vertical-align:middle;">&#9679;</span>&nbsp;MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1 style="word-break:normal;overflow-wrap:normal;hyphens:none;-webkit-hyphens:none;">${escapeHtml(copy.heading)}</h1></div>
 <div class="body"><p>${escapeHtml(copy.intro)}</p><p>${escapeHtml(copy.detail)}</p>
 <a class="button" href="${escapeHtml(openUrl)}">${escapeHtml(primaryLabel)}</a>${finishedHtml}${reviewHtml}
 <div class="next"><h2>What are you creating next?</h2><p>A new idea, a different niche or another creative for your brand? We’re ready when you are.</p>
