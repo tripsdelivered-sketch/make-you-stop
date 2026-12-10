@@ -1,6 +1,7 @@
 // Isolated Sandbox-only native presentation storage and token access.
 // No email send, job dispatch, payment, or changes to existing PDF downloads.
 import { buildHookPackPresentation } from "./presentation_templates.js";
+import { productionContext } from "./commerce_orchestration.js";
 import { renderApprovedPresentation } from "./presentation_native.js";
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const id=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
@@ -19,27 +20,40 @@ const paid=async(env,o,j,d)=>env.DB.prepare(`SELECT v.content_json FROM delivera
  AND o.product_key='hooks' AND o.expected_deliverables=1 AND p.livemode=0 AND p.payment_status='paid'
  AND p.currency='usd' AND p.amount_total=1900 AND p.checkout_session_id LIKE 'cs_test_%'`).bind(o,j,d).first();
 export async function createNativeHookAccess(request,env){
- if(!enabled(env))return json({success:false,error:"Native Sandbox access disabled"},503);
- // Temporary diagnostic: only this exact preview hostname, no credential values or hashes.
- const authorization=request.headers.get("Authorization");
- if(!env.UPLOAD_SECRET||authorization!=="Bearer "+env.UPLOAD_SECRET){
-  const previewDiagnostic=new URL(request.url).hostname==="layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
-  if(previewDiagnostic)return json({success:false,error:"Unauthorized",diagnostic:!env.UPLOAD_SECRET?"runtime_secret_missing":!authorization?"authorization_header_missing":!authorization.startsWith("Bearer ")?"authorization_scheme_invalid":"credential_mismatch"},401);
-  return json({success:false,error:"Unauthorized"},401);
- }
+ if(!enabled(env)||new URL(request.url).hostname!=="layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev")return json({success:false,error:"Native Sandbox access disabled"},503);
+ if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,error:"Unauthorized"},401);
  let b;try{b=await request.json()}catch{return json({success:false,error:"Invalid JSON"},400)}
  if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(id))return json({success:false,error:"Invalid Sandbox request"},400);
  const stored=await paid(env,b.order_id,b.job_id,b.deliverable_id);
  if(!stored)return json({success:false,error:"Completed paid Sandbox Hook Pack required"},409);
  let approved;try{approved=JSON.parse(stored.content_json)}catch{return json({success:false,error:"Approved content unavailable"},409)}
- if(!approved||!Array.isArray(approved.hooks)||!Array.isArray(approved.top_3_ranks)||!Array.isArray(approved.cta_starters)||!Array.isArray(approved.usage_notes))return json({success:false,error:"Stored approved output needs schema review"},422);
- // Only persisted creative fields; never accept caller-supplied replacement hooks.
- const built=await buildHookPackPresentation(new Request(new URL("/api/presentations/hooks/build",request.url),{method:"POST",headers:{"Authorization":"Bearer "+env.UPLOAD_SECRET,"Content-Type":"application/json"},body:JSON.stringify({...approved,order_id:b.order_id,job_id:b.job_id,product_key:"hooks"})}),env);
+ if(!approved||!Array.isArray(approved.hooks)||approved.hooks.length!==10)return json({success:false,error:"Stored approved output needs schema review"},422);
+ const headers={"Authorization":"Bearer "+env.UPLOAD_SECRET,"Content-Type":"application/json"};
+ const ctxResponse=await productionContext(new Request(new URL("/api/jobs/"+b.job_id+"/production-context",request.url),{headers}),env,b.job_id);
+ if(!ctxResponse.ok)return json({success:false,error:"Stored brief unavailable"},422);
+ const ctx=(await ctxResponse.json()).execution_contract;
+ if(!ctx||ctx.job_id!==b.job_id||ctx.order_id!==b.order_id||ctx.deliverable_id!==b.deliverable_id||ctx.product_key!=="hooks")return json({success:false,error:"Stored brief identity mismatch"},409);
+ const clean=v=>typeof v==="string"?v.trim():"";
+ const hasItems=(v,n)=>Array.isArray(v)&&v.length>=n&&v.every(x=>clean(x));
+ const originalTop=Array.isArray(approved.top_3_ranks)&&approved.top_3_ranks.length===3&&new Set(approved.top_3_ranks.map(Number)).size===3&&approved.top_3_ranks.every(x=>approved.hooks.some(h=>Number(h.rank)===Number(x)));
+ const originalCtas=hasItems(approved.cta_starters,3),originalUsage=hasItems(approved.usage_notes,1);
+ const goal=clean(ctx.desired_outcome);
+ const ctas=originalCtas?approved.cta_starters:["Save this for the next time you need it.","Which part feels most familiar to you? Tell me below.","Follow along for more on this topic."];
+ const usage=originalUsage?approved.usage_notes:["Choose a hook that fits your actual story and audience. Use its opening visual and platform guidance.","Reveal the answer promised by the hook; use only claims you can support.","Test the ranked openings with a similar message and compare the response.",...(goal?["Use a closing action that fits your stated goal: "+goal.slice(0,300)]:[])];
+ const body={...approved,order_id:b.order_id,job_id:b.job_id,product_key:"hooks",niche:clean(ctx.niche),audience:clean(ctx.audience),platforms:clean(ctx.platform)?[clean(ctx.platform)]:[],promoted_subject:clean(ctx.promoted_subject),key_message:clean(ctx.brief),brand_summary:clean(ctx.customer_context?.brand_context),creative_direction:clean(ctx.production_direction),top_3_ranks:originalTop?approved.top_3_ranks:[],cta_starters:ctas,usage_notes:usage};
+ const built=await buildHookPackPresentation(new Request(new URL("/api/presentations/hooks/build",request.url),{method:"POST",headers,body:JSON.stringify(body)}),env);
  if(!built.ok)return json({success:false,error:"Stored presentation contract rejected"},422);
- let html;try{html=renderApprovedPresentation(await built.json())}catch{return json({success:false,error:"Approved content cannot be rendered without review"},422)}
+ const contract=await built.json();
+ contract.presentation.guidance_provenance={top_3:originalTop?"stored":"ranked_fallback",cta:originalCtas?"stored":"suggested_fallback",usage:originalUsage?"stored":"suggested_fallback"};
+ const briefPage=contract.presentation.pages.find(p=>p.page_key==="your_brief");
+ if(briefPage)briefPage.desired_outcome=goal;
+ let html;try{html=renderApprovedPresentation(contract)}catch{return json({success:false,error:"Approved content cannot be rendered without review"},422)}
  if(html.length>500000)return json({success:false,error:"Presentation exceeds preview limit"},422);
  const digest=await hash(html);
  const key="native-hooks/"+b.order_id+"/"+b.job_id+"/"+digest+".html";
+ const snapshot=JSON.stringify(contract);
+ if(snapshot.length>500000)return json({success:false,error:"Presentation contract exceeds preview limit"},422);
+ await env.BUCKET.put(key.replace(/\.html$/,".json"),snapshot,{httpMetadata:{contentType:"application/json"}});
  await env.BUCKET.put(key,html,{httpMetadata:{contentType:"text/html; charset=utf-8"}});
  await schema(env);
  const raw=crypto.getRandomValues(new Uint8Array(32));

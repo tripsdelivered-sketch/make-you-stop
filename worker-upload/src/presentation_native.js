@@ -40,11 +40,12 @@ export function renderApprovedPresentation(contract) {
   const ctas=list(pages.find(x=>x.page_key==="cta_starters")?.items).filter(text);
   const usage=list(pages.find(x=>x.page_key==="usage_direction")?.items).filter(text);
   if(ctas.length<3 || !usage.length) throw new Error("Approved CTA and usage guidance required");
+  const provenance=p.guidance_provenance||{};
   const brief=pages.find(x=>x.page_key==="your_brief")||{};
   const contextLine=[text(brief.niche),list(brief.platforms).filter(text).join(" · ")].filter(Boolean).map(v=>'<p class="context-line">'+esc(v)+'</p>').join("");
   const rows=hooks.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span class="arrow" aria-hidden="true">›</span></a>').join("");
   let out=page("contents",'<p class="eyebrow">Your Hook Pack</p><h1>Your 10 Hooks</h1>'+contextLine+'<p>Tap any Hook to preview it on screen, copy the wording and explore its creative direction.</p><nav class="nav contents-nav">'+link("brief","Your brief")+link("top-three","Top 3")+link("guidance","Testing & usage")+link("ctas","CTA starters")+'</nav><div class="rows">'+rows+'</div>');
-  out+=page("top-three",'<p class="eyebrow">Recommended openings</p><h2>Top 3 to test first</h2>'+top.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span aria-hidden="true">›</span></a>').join("")+back());
+  out+=page("top-three",'<p class="eyebrow">Recommended openings</p><h2>Top 3 to test first</h2>'+(provenance.top_3==="ranked_fallback"?'<p class="note">Selected from the original hook ranking.</p>':"")+top.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span aria-hidden="true">›</span></a>').join("")+back());
   for(const h of hooks){
     const id="hook-"+n2(h.rank), copyId="copy-"+n2(h.rank);
     const pager='<nav class="nav pager">'+(h.rank>1?link("hook-"+n2(h.rank-1),"← Previous"):"")+(h.rank<10?link("hook-"+n2(h.rank+1),"Next →"):"")+'</nav>';
@@ -53,10 +54,10 @@ export function renderApprovedPresentation(contract) {
     out+=page(id,'<p class="eyebrow">Hook '+n2(h.rank)+' / 10</p>'+back()+preview+copy+pager+'<h2>Creative direction</h2>'+card("Why it may work",h.why_it_may_work)+card("Open like this",h.opening_visual_suggestion)+card("Platform guidance",h.platform_note)+back());
   }
   // Deliberately use a neutral brand treatment until an approved, resolved visual is available.
-  const details=[["Niche",brief.niche],["Audience",brief.audience],["Platforms",list(brief.platforms).join(" + ")],["Creative direction",brief.creative_direction],["Brand summary",brief.brand_summary]].filter(x=>text(x[1]));
+  const details=[["Niche",brief.niche],["Audience",brief.audience],["Platforms",list(brief.platforms).join(" + ")],["Your goal",brief.desired_outcome],["Your message",brief.key_message],["Promoted subject",brief.promoted_subject],["Creative direction",brief.creative_direction],["Brand summary",brief.brand_summary]].filter(x=>text(x[1]));
   out+=page("brief",'<h2>Built for your content</h2>'+details.map(([k,v])=>card(k,v)).join("")+back());
   const education=pages.filter(x=>["why_hooks_work","first_seconds","creative_angles","quick_test_plan"].includes(x.page_key));
-  out+=page("guidance",'<h2>Testing & usage</h2>'+education.map(x=>card(x.title,list(x.body).filter(text).join("\n\n"))).join("")+card("How to use your pack",usage.join("\n\n"))+back());
-  out+=page("ctas",'<h2>CTA starters</h2>'+ctas.map((v,i)=>card("CTA "+n2(i+1),v)).join("")+back());
+  out+=page("guidance",'<h2>Testing & usage</h2>'+(provenance.usage==="suggested_fallback"?'<p class="note">Suggested testing guidance for this pack.</p>':"")+education.map(x=>card(x.title,list(x.body).filter(text).join("\n\n"))).join("")+card("How to use your pack",usage.join("\n\n"))+back());
+  out+=page("ctas",'<h2>CTA starters</h2>'+(provenance.cta==="suggested_fallback"?'<p class="note">Suggested starters: choose or adapt one to your actual message and goal.</p>':"")+ctas.map((v,i)=>card("CTA "+n2(i+1),v)).join("")+back());
   return shell("Make You Stop — Hook Pack",out);
 }
