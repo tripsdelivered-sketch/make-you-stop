@@ -1,3 +1,4 @@
+import { createNativeHookAccess, serveNativeHook } from "./native_hook_access.js";
 import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js";
 import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
@@ -869,6 +870,14 @@ export default {
 
       if (request.method === "POST" && path === "/api/delivery-email/build") {
         return buildDeliveryEmail(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/presentations/hooks/native-access") {
+        return createNativeHookAccess(request, env);
+      }
+      const nativeHookMatch = path.match(/^\/native-hook\/([a-f0-9]{64})$/);
+      if (request.method === "GET" && nativeHookMatch) {
+        return serveNativeHook(env, nativeHookMatch[1]);
       }
 
       if (request.method === "POST" && path === "/api/presentations/hooks/build") {
