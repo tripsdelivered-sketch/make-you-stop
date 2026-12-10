@@ -1,3 +1,4 @@
+import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery } from "./native_sandbox_delivery.js";
 import { createNativeHookAccess, serveNativeHook } from "./native_hook_access.js";
 import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js";
 import { recordRework } from "./rework_tracking.js";
@@ -871,6 +872,10 @@ export default {
       if (request.method === "POST" && path === "/api/delivery-email/build") {
         return buildDeliveryEmail(request, env);
       }
+
+      if (request.method === "POST" && path === "/api/native-delivery/inspect") return inspectNativeLane(request, env);
+      if (request.method === "POST" && path === "/api/native-delivery/prepare") return prepareNativeSandboxDelivery(request, env);
+      if (request.method === "POST" && path === "/api/native-delivery/confirm") return confirmNativeSandboxDelivery(request, env);
 
       if (request.method === "POST" && path === "/api/presentations/hooks/native-access") {
         return createNativeHookAccess(request, env);

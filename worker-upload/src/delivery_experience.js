@@ -291,7 +291,7 @@ function nextStepCards(productKey) {
 
 // Resolve actual finished files for lanes with a separate binary output.
 // The existing presentation button and Hooks behavior remain unchanged.
-async function inspectFinishedFiles(env, body, productKey) {
+export async function inspectFinishedFiles(env, body, productKey) {
   const types = {
     video_reel: { kind:"videos", mime:"video/mp4", ext:".mp4", label:"Download finished video (MP4)" },
     image_words: { kind:"images", mime:"image/png", ext:".png", label:"Download finished image" },
