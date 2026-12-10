@@ -1,6 +1,10 @@
 // Shared paid-Sandbox delivery gate. No live payment or email sender is enabled.
 import { inspectFinishedFiles, buildDeliveryEmail, recordDeliveryEvent } from "./delivery_experience.js";
 import { createNativeHookAccess } from "./native_hook_access.js";
+import { productionContext } from "./commerce_orchestration.js";
+import { storeNativeLane } from "./native_lane_access.js";
+import { createNativeMedia } from "./native_media_access.js";
+import { NATIVE_OUTPUT_ADAPTERS } from "./native_output_adapters.js";
 const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
@@ -40,19 +44,39 @@ export async function inspectNativeLane(request,env){
  return json({success:true,product_key:b.product_key,job_status:row.job_status,content_shape:shape(content),content_text_present:!!row.content_text,finished_files:fileCheck,send_allowed:false});
 }
 // Existing native Hooks implementation is reused, with an atomic send reservation.
-// Other adapters deliberately block until canonical shapes and media access are verified.
+// Other lanes use only canonical persisted approved output; no raw caller content or media URLs.
 export async function prepareNativeSandboxDelivery(request,env){
  const {b,row,error}=await input(request,env);if(error)return error;
- if(b.product_key!=="hooks")return json({success:false,error:"Lane adapter not verified",send_allowed:false},409);
+
  if(row.job_status!=="complete")return json({success:false,error:"Job not complete"},409);
  await schema(env);
  const prior=await env.DB.prepare("SELECT event_id FROM delivery_events WHERE order_id=? AND job_id=? AND event_type='test_email_sent' LIMIT 1").bind(b.order_id,b.job_id).first();
  if(prior)return json({success:false,error:"Previously sent; do not resend"},409);
  const existing=await env.DB.prepare("SELECT state FROM native_sandbox_send_reservations WHERE job_id=?").bind(b.job_id).first();
  if(existing)return json({success:false,error:"Existing reservation; reconcile before retry",state:existing.state},409);
- const access=await createNativeHookAccess(subrequest(request,env,"/api/presentations/hooks/native-access",b),env);
- if(!access.ok)return json({success:false,error:"Native presentation not ready"},422);
- const link=await access.json();
+ let link;
+ if(b.product_key==="hooks"){
+  const access=await createNativeHookAccess(subrequest(request,env,"/api/presentations/hooks/native-access",b),env);
+  if(!access.ok)return json({success:false,error:"Native presentation not ready"},422);
+  link=await access.json();
+ }else{
+  // Keep manifest and approved creative separate. Never accept arbitrary caller output.
+  // These persisted contracts must be populated by the existing authenticated production handoff.
+  let stored;
+  try{stored=JSON.parse(row.content_json||"null")}catch{return json({success:false,error:"Stored approved output invalid"},422)}
+  const approved=stored?.approved_output;
+  if(!approved||typeof approved!=="object"||Array.isArray(approved))return json({success:false,error:"Canonical approved_output not persisted",send_allowed:false},409);
+  const ctxResponse=await productionContext(new Request(new URL("/api/jobs/"+b.job_id+"/production-context",request.url),{headers:{"Authorization":"Bearer "+env.UPLOAD_SECRET}}),env,b.job_id);
+  if(!ctxResponse.ok)return json({success:false,error:"Stored brief unavailable"},422);
+  const ctx=(await ctxResponse.json()).execution_contract;
+  if(!ctx||ctx.job_id!==b.job_id||ctx.order_id!==b.order_id||ctx.deliverable_id!==b.deliverable_id||ctx.product_key!==b.product_key)return json({success:false,error:"Stored brief identity mismatch"},409);
+  if(b.product_key==="storyboard_showcase")return json({success:false,error:"Verified showcase frame storage not connected",send_allowed:false},409);
+  try{
+   const media=["image_words","video_reel","guide_ebook"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
+   const view=NATIVE_OUTPUT_ADAPTERS[b.product_key](approved,ctx,media);
+   link=await storeNativeLane(request,env,b,view);
+  }catch{return json({success:false,error:"Approved output or verified purchased media not ready",send_allowed:false},422)}
+ }
  const email=await buildDeliveryEmail(subrequest(request,env,"/api/delivery-email/build",{order_id:b.order_id,job_id:b.job_id,product_key:b.product_key,delivery_url:link.open_url,return_url:"https://makeyoustop.com/#shop"}),env);
  if(!email.ok)return json({success:false,error:"Delivery email not ready"},422);
  const message=await email.json();
