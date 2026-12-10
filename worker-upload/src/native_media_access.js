@@ -11,13 +11,30 @@ const table=env=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_media_access 
  token_hash TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT NOT NULL, deliverable_id TEXT NOT NULL,
  product_key TEXT NOT NULL, files_json TEXT NOT NULL, expires_at TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
 )`).run();
-const kinds={image_words:"image",video_reel:"video",guide_ebook:"document"};
+const kinds={image_words:"image",video_reel:"video",guide_ebook:"document",storyboard_showcase:"image"};
+// Showcase uses completed, numbered PNG components in the existing R2 showcase namespace.
+// Do not interpret text frame descriptions or presentation PDFs as visual assets.
+async function verifiedFiles(env,b){
+ if(b.product_key!=="storyboard_showcase")return inspectFinishedFiles(env,b,b.product_key);
+ const {results}=await env.DB.prepare("SELECT component_id,r2_key,mime_type,content_json FROM deliverable_components WHERE order_id=? AND job_id=? AND deliverable_id=? AND component_type='showcase_frame' AND status='completed'").bind(b.order_id,b.job_id,b.deliverable_id).all();
+ if(!Array.isArray(results)||results.length<3||results.length>5)throw Error("Expected 3–5 completed showcase frames");
+ const files=results.map(r=>({...r,frame_number:JSON.parse(r.content_json||"{}").frame_number})).sort((a,b)=>a.frame_number-b.frame_number);
+ const prefix="showcases/"+b.order_id+"/"+b.job_id+"/";
+ const seen=new Set();
+ for(const [i,f] of files.entries()){
+  if(f.frame_number!==i+1||f.mime_type!=="image/png"||typeof f.r2_key!=="string"||!f.r2_key.startsWith(prefix)||!/^[A-Za-z0-9_-]+\\.png$/.test(f.r2_key.slice(prefix.length))||seen.has(f.r2_key))throw Error("Invalid showcase frame reference");
+  seen.add(f.r2_key);
+  const o=await env.BUCKET.head(f.r2_key);
+  if(!o||o.size<=0||o.httpMetadata?.contentType!=="image/png")throw Error("Showcase frame missing");
+ }
+ return {files,type:{mime:"image/png",ext:".png"}};
+}
 // Internal function only; authenticated delivery adapter must call this.
 export async function createNativeMedia(request,env,b){
  if(!enabled(request,env)||!Object.hasOwn(kinds,b?.product_key))throw Error("Native media lane not enabled");
  const row=await canonicalPaidRow(env,b);if(!row||row.job_status!=="complete")throw Error("Canonical completed paid Sandbox job required");
- const {files,type}=await inspectFinishedFiles(env,b,b.product_key);
- if(!type||(b.product_key==="image_words"?![2,3].includes(files.length):files.length!==1))throw Error("Unexpected finished purchased file count");
+ const {files,type}=await verifiedFiles(env,b);
+ if(!type||(b.product_key==="image_words"?![2,3].includes(files.length):b.product_key==="storyboard_showcase"?![3,4,5].includes(files.length):files.length!==1))throw Error("Unexpected finished purchased file count");
  const snapshot=[];
  for(const file of files){
   const object=await env.BUCKET.head(file.r2_key);
@@ -29,7 +46,7 @@ export async function createNativeMedia(request,env,b){
  await env.DB.prepare("INSERT INTO native_media_access(token_hash,order_id,job_id,deliverable_id,product_key,files_json,expires_at) VALUES(?,?,?,?,?,?,?)").bind(await digest(token),b.order_id,b.job_id,b.deliverable_id,b.product_key,JSON.stringify(snapshot),expires).run();
  return snapshot.map((_,i)=>{
   const path="/native-media/"+token+"/"+i+"/";
-  return {kind:kinds[b.product_key],label:b.product_key==="image_words"?"finished image "+(i+1):b.product_key==="video_reel"?"finished video":"finished guide",view_path:path+"view",download_path:path+"download"};
+  return {kind:kinds[b.product_key],label:b.product_key==="storyboard_showcase"?"showcase frame "+(i+1):b.product_key==="image_words"?"finished image "+(i+1):b.product_key==="video_reel"?"finished video":"finished guide",view_path:path+"view",download_path:path+"download"};
  });
 }
 export function parseSingleRange(value,size){
@@ -43,20 +60,20 @@ export function parseSingleRange(value,size){
  return {offset:start,length:end-start+1,end};
 }
 export async function serveNativeMedia(request,env,token,index,mode){
- if(!enabled(request,env)||!/^[a-f0-9]{64}$/.test(token)||!/^[0-2]$/.test(index)||!["view","download"].includes(mode))return missing();
+ if(!enabled(request,env)||!/^[a-f0-9]{64}$/.test(token)||!/^[0-4]$/.test(index)||!["view","download"].includes(mode))return missing();
  await table(env);
  const row=await env.DB.prepare("SELECT * FROM native_media_access WHERE token_hash=? AND active=1").bind(await digest(token)).first();
  if(!row||!Number.isFinite(Date.parse(row.expires_at))||Date.parse(row.expires_at)<=Date.now())return missing();
  if(!Object.hasOwn(kinds,row.product_key))return missing();
  const paid=await canonicalPaidRow(env,row);if(!paid||paid.job_status!=="complete")return missing();
  let entry,verified,snapshot;
- try{snapshot=JSON.parse(row.files_json);entry=snapshot[Number(index)];verified=await inspectFinishedFiles(env,row,row.product_key)}catch{return missing()}
+ try{snapshot=JSON.parse(row.files_json);entry=snapshot[Number(index)];verified=await verifiedFiles(env,row)}catch{return missing()}
  if(!entry||verified.files.length!==snapshot.length||verified.files[Number(index)]?.r2_key!==entry.key||verified.type?.mime!==entry.mime||verified.type?.ext!==entry.extension)return missing();
  const meta=await env.BUCKET.head(entry.key);
  if(!meta||meta.etag!==entry.etag||meta.size!==entry.size||meta.httpMetadata?.contentType!==entry.mime)return missing();
  const range=parseSingleRange(request.headers.get("Range"),entry.size);
  if(range===false)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+entry.size,"Cache-Control":"no-store"}});
- const headers=new Headers({"Content-Type":entry.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive","Accept-Ranges":"bytes","Content-Length":String(range?range.length:entry.size),"Content-Disposition":(mode==="download"||entry.mime==="application/pdf"?"attachment":"inline")+'; filename="make-you-stop-'+row.product_key+(row.product_key==="image_words"?"-"+(Number(index)+1):"")+entry.extension+'"',"Content-Security-Policy":"default-src 'none'; sandbox"});
+ const headers=new Headers({"Content-Type":entry.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive","Accept-Ranges":"bytes","Content-Length":String(range?range.length:entry.size),"Content-Disposition":(mode==="download"||entry.mime==="application/pdf"?"attachment":"inline")+'; filename="make-you-stop-'+row.product_key+(["image_words","storyboard_showcase"].includes(row.product_key)?"-"+(Number(index)+1):"")+entry.extension+'"',"Content-Security-Policy":"default-src 'none'; sandbox"});
  if(range)headers.set("Content-Range","bytes "+range.offset+"-"+range.end+"/"+entry.size);
  if(request.method==="HEAD")return new Response(null,{status:range?206:200,headers});
  const object=await env.BUCKET.get(entry.key,{onlyIf:{etagMatches:entry.etag},...(range?{range:{offset:range.offset,length:range.length}}:{})});
