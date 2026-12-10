@@ -20,7 +20,13 @@ const paid=async(env,o,j,d)=>env.DB.prepare(`SELECT v.content_json FROM delivera
  AND p.currency='usd' AND p.amount_total=1900 AND p.checkout_session_id LIKE 'cs_test_%'`).bind(o,j,d).first();
 export async function createNativeHookAccess(request,env){
  if(!enabled(env))return json({success:false,error:"Native Sandbox access disabled"},503);
- if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,error:"Unauthorized"},401);
+ // Temporary diagnostic: only this exact preview hostname, no credential values or hashes.
+ const authorization=request.headers.get("Authorization");
+ if(!env.UPLOAD_SECRET||authorization!=="Bearer "+env.UPLOAD_SECRET){
+  const previewDiagnostic=new URL(request.url).hostname==="layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
+  if(previewDiagnostic)return json({success:false,error:"Unauthorized",diagnostic:!env.UPLOAD_SECRET?"runtime_secret_missing":!authorization?"authorization_header_missing":!authorization.startsWith("Bearer ")?"authorization_scheme_invalid":"credential_mismatch"},401);
+  return json({success:false,error:"Unauthorized"},401);
+ }
  let b;try{b=await request.json()}catch{return json({success:false,error:"Invalid JSON"},400)}
  if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(id))return json({success:false,error:"Invalid Sandbox request"},400);
  const stored=await paid(env,b.order_id,b.job_id,b.deliverable_id);
