@@ -17,15 +17,20 @@ export async function createNativeMedia(request,env,b){
  if(!enabled(request,env)||!Object.hasOwn(kinds,b?.product_key))throw Error("Native media lane not enabled");
  const row=await canonicalPaidRow(env,b);if(!row||row.job_status!=="complete")throw Error("Canonical completed paid Sandbox job required");
  const {files,type}=await inspectFinishedFiles(env,b,b.product_key);
- if(!type||!files.length||files.length!==1)throw Error("Expected one finished purchased file");
- const object=await env.BUCKET.head(files[0].r2_key);
- if(!object||!object.etag||!Number.isSafeInteger(object.size)||object.size<=0)throw Error("File identity unavailable");
- const snapshot=[{key:files[0].r2_key,mime:type.mime,etag:object.etag,size:object.size,extension:type.ext}];
+ if(!type||(b.product_key==="image_words"?![2,3].includes(files.length):files.length!==1))throw Error("Unexpected finished purchased file count");
+ const snapshot=[];
+ for(const file of files){
+  const object=await env.BUCKET.head(file.r2_key);
+  if(!object||!object.etag||!Number.isSafeInteger(object.size)||object.size<=0||object.httpMetadata?.contentType!==type.mime)throw Error("File identity unavailable");
+  snapshot.push({key:file.r2_key,mime:type.mime,etag:object.etag,size:object.size,extension:type.ext});
+ }
  await table(env);
  const token=random(),expires=new Date(Date.now()+7*86400000).toISOString();
  await env.DB.prepare("INSERT INTO native_media_access(token_hash,order_id,job_id,deliverable_id,product_key,files_json,expires_at) VALUES(?,?,?,?,?,?,?)").bind(await digest(token),b.order_id,b.job_id,b.deliverable_id,b.product_key,JSON.stringify(snapshot),expires).run();
- const path="/native-media/"+token+"/0/";
- return [{kind:kinds[b.product_key],label:b.product_key==="image_words"?"finished image":b.product_key==="video_reel"?"finished video":"finished guide",view_path:path+"view",download_path:path+"download"}];
+ return snapshot.map((_,i)=>{
+  const path="/native-media/"+token+"/"+i+"/";
+  return {kind:kinds[b.product_key],label:b.product_key==="image_words"?"finished image "+(i+1):b.product_key==="video_reel"?"finished video":"finished guide",view_path:path+"view",download_path:path+"download"};
+ });
 }
 export function parseSingleRange(value,size){
  if(!value)return null;
@@ -38,20 +43,20 @@ export function parseSingleRange(value,size){
  return {offset:start,length:end-start+1,end};
 }
 export async function serveNativeMedia(request,env,token,index,mode){
- if(!enabled(request,env)||!/^[a-f0-9]{64}$/.test(token)||index!=="0"||!["view","download"].includes(mode))return missing();
+ if(!enabled(request,env)||!/^[a-f0-9]{64}$/.test(token)||!/^[0-2]$/.test(index)||!["view","download"].includes(mode))return missing();
  await table(env);
  const row=await env.DB.prepare("SELECT * FROM native_media_access WHERE token_hash=? AND active=1").bind(await digest(token)).first();
  if(!row||!Number.isFinite(Date.parse(row.expires_at))||Date.parse(row.expires_at)<=Date.now())return missing();
  if(!Object.hasOwn(kinds,row.product_key))return missing();
  const paid=await canonicalPaidRow(env,row);if(!paid||paid.job_status!=="complete")return missing();
- let entry,verified;
- try{entry=JSON.parse(row.files_json)[0];verified=await inspectFinishedFiles(env,row,row.product_key)}catch{return missing()}
- if(!entry||verified.files.length!==1||verified.files[0].r2_key!==entry.key||verified.type?.mime!==entry.mime||verified.type?.ext!==entry.extension)return missing();
+ let entry,verified,snapshot;
+ try{snapshot=JSON.parse(row.files_json);entry=snapshot[Number(index)];verified=await inspectFinishedFiles(env,row,row.product_key)}catch{return missing()}
+ if(!entry||verified.files.length!==snapshot.length||verified.files[Number(index)]?.r2_key!==entry.key||verified.type?.mime!==entry.mime||verified.type?.ext!==entry.extension)return missing();
  const meta=await env.BUCKET.head(entry.key);
  if(!meta||meta.etag!==entry.etag||meta.size!==entry.size||meta.httpMetadata?.contentType!==entry.mime)return missing();
  const range=parseSingleRange(request.headers.get("Range"),entry.size);
  if(range===false)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+entry.size,"Cache-Control":"no-store"}});
- const headers=new Headers({"Content-Type":entry.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive","Accept-Ranges":"bytes","Content-Length":String(range?range.length:entry.size),"Content-Disposition":(mode==="download"||entry.mime==="application/pdf"?"attachment":"inline")+'; filename="make-you-stop-'+row.product_key+entry.extension+'"',"Content-Security-Policy":"default-src 'none'; sandbox"});
+ const headers=new Headers({"Content-Type":entry.mime,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow, noarchive","Accept-Ranges":"bytes","Content-Length":String(range?range.length:entry.size),"Content-Disposition":(mode==="download"||entry.mime==="application/pdf"?"attachment":"inline")+'; filename="make-you-stop-'+row.product_key+(row.product_key==="image_words"?"-"+(Number(index)+1):"")+entry.extension+'"',"Content-Security-Policy":"default-src 'none'; sandbox"});
  if(range)headers.set("Content-Range","bytes "+range.offset+"-"+range.end+"/"+entry.size);
  if(request.method==="HEAD")return new Response(null,{status:range?206:200,headers});
  const object=await env.BUCKET.get(entry.key,{onlyIf:{etagMatches:entry.etag},...(range?{range:{offset:range.offset,length:range.length}}:{})});
