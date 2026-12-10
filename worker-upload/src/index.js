@@ -1,5 +1,6 @@
 import { serveNativeMedia } from "./native_media_access.js";
 import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery } from "./native_sandbox_delivery.js";
+import { serveNativeLane } from "./native_lane_access.js";
 import { createNativeHookAccess, serveNativeHook } from "./native_hook_access.js";
 import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js";
 import { recordRework } from "./rework_tracking.js";
@@ -884,6 +885,8 @@ export default {
       if (request.method === "POST" && path === "/api/presentations/hooks/native-access") {
         return createNativeHookAccess(request, env);
       }
+      const nativePresentationMatch = path.match(/^\/native-presentation\/([a-f0-9]{64})$/);
+      if (request.method === "GET" && nativePresentationMatch) return serveNativeLane(request, env, nativePresentationMatch[1]);
       const nativeHookMatch = path.match(/^\/native-hook\/([a-f0-9]{64})$/);
       if (request.method === "GET" && nativeHookMatch) {
         return serveNativeHook(env, nativeHookMatch[1]);
