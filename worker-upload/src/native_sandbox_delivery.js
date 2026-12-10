@@ -30,6 +30,37 @@ export async function canonicalPaidRow(env,b){
  AND (SELECT COUNT(*) FROM job_context x WHERE x.order_id=o.order_id AND x.job_role='primary' AND x.counts_toward_expected=1)=1`).bind(b.order_id,b.job_id,b.deliverable_id,b.product_key,b.product_key,b.product_key,b.product_key,prices[b.product_key]).first();
  return row;
 }
+
+// Read-only routing authority. A consumed storefront intent plus server-created
+// storefront intake is required; incoming preference is deliberately ignored.
+// Unclassified or legacy orders are held, not automatically authorised for Canva.
+export async function verifiedWebsiteOrigin(env,b){
+ const record=await env.DB.prepare(`SELECT 1 AS verified FROM orders o
+ JOIN shopping_intents i ON i.order_id=o.order_id AND i.checkout_session_id=o.checkout_session_id AND i.selected_product_key=o.product_key
+ JOIN intake_submissions t ON t.order_id=o.order_id AND t.job_id=?
+ JOIN job_context j ON j.order_id=o.order_id AND j.job_id=t.job_id
+ WHERE o.order_id=? AND o.product_key=? AND o.payment_status='paid'
+ AND o.stripe_checkout_session_id=o.checkout_session_id
+ AND i.consumed_at IS NOT NULL AND t.token_hash='storefront'
+ AND j.deliverable_id=? AND j.intake_status='complete'
+ LIMIT 1`).bind(b.job_id,b.order_id,b.product_key,b.deliverable_id).first();
+ return record?.verified===1;
+}
+export async function classifyNativeDelivery(request,env){
+ const {b,row,error}=await input(request,env);if(error)return error;
+ const base={success:true,order_id:b.order_id,job_id:b.job_id,deliverable_id:b.deliverable_id,product_key:b.product_key,payment_verified:true,send_allowed:false,canva_fallback_allowed:false};
+ const hold=reason=>json({...base,routing_decision:"blocked",native_delivery_allowed:false,eligibility_verified:false,reason});
+ if(row.job_status!=="complete")return hold("job_not_complete");
+ try{
+  if(!await verifiedWebsiteOrigin(env,b))return hold("website_origin_unverified");
+  const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('delivery_events','native_sandbox_send_reservations')").all();
+  const names=new Set(tables.results.map(x=>x.name));
+  if(names.has("delivery_events")&&await env.DB.prepare("SELECT 1 FROM delivery_events WHERE order_id=? AND job_id=? AND event_type='test_email_sent' LIMIT 1").bind(b.order_id,b.job_id).first())return hold("previously_sent");
+  if(names.has("native_sandbox_send_reservations")&&await env.DB.prepare("SELECT 1 FROM native_sandbox_send_reservations WHERE job_id=?").bind(b.job_id).first())return hold("existing_reservation");
+  return json({...base,routing_decision:"native",native_delivery_allowed:true,eligibility_verified:true});
+ }catch{return hold("eligibility_lookup_failed")}
+}
+
 const schema=env=>env.DB.batch([env.DB.prepare(`CREATE TABLE IF NOT EXISTS delivery_events (event_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT, event_type TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL DEFAULT (datetime('now'))) `),env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_sandbox_send_reservations (
  job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, deliverable_id TEXT NOT NULL, product_key TEXT NOT NULL,
  state TEXT NOT NULL CHECK(state IN ('reserved','sent')), provider_message_id TEXT, created_at TEXT NOT NULL DEFAULT(datetime('now'))
@@ -49,6 +80,7 @@ export async function prepareNativeSandboxDelivery(request,env){
  const {b,row,error}=await input(request,env);if(error)return error;
 
  if(row.job_status!=="complete")return json({success:false,error:"Job not complete"},409);
+ try{if(!await verifiedWebsiteOrigin(env,b))return json({success:false,error:"Verified website origin required",send_allowed:false},409)}catch{return json({success:false,error:"Website eligibility lookup failed",send_allowed:false},409)}
  await schema(env);
  const prior=await env.DB.prepare("SELECT event_id FROM delivery_events WHERE order_id=? AND job_id=? AND event_type='test_email_sent' LIMIT 1").bind(b.order_id,b.job_id).first();
  if(prior)return json({success:false,error:"Previously sent; do not resend"},409);
