@@ -1,3 +1,4 @@
+import { serveNativeMedia } from "./native_media_access.js";
 import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery } from "./native_sandbox_delivery.js";
 import { createNativeHookAccess, serveNativeHook } from "./native_hook_access.js";
 import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js";
@@ -872,6 +873,9 @@ export default {
       if (request.method === "POST" && path === "/api/delivery-email/build") {
         return buildDeliveryEmail(request, env);
       }
+
+      const nativeMediaMatch = path.match(/^\/native-media\/([a-f0-9]{64})\/(\d{1,3})\/(view|download)$/);
+      if ((request.method === "GET" || request.method === "HEAD") && nativeMediaMatch) return serveNativeMedia(request, env, nativeMediaMatch[1], nativeMediaMatch[2], nativeMediaMatch[3]);
 
       if (request.method === "POST" && path === "/api/native-delivery/inspect") return inspectNativeLane(request, env);
       if (request.method === "POST" && path === "/api/native-delivery/prepare") return prepareNativeSandboxDelivery(request, env);

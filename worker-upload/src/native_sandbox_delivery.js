@@ -11,6 +11,12 @@ async function input(request,env){
  if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return {error:json({success:false,error:"Unauthorized"},401)};
  let b;try{b=await request.json()}catch{return {error:json({success:false,error:"Invalid JSON"},400)}}
  if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(safe)||!Object.hasOwn(prices,b.product_key))return {error:json({success:false,error:"Invalid canonical Sandbox request"},400)};
+ const row=await canonicalPaidRow(env,b);
+ if(!row)return {error:json({success:false,error:"Canonical completed paid Sandbox deliverable required"},409)};
+ return {b,row};
+}
+export async function canonicalPaidRow(env,b){
+ if(!b||![b.order_id,b.job_id,b.deliverable_id].every(safe)||!Object.hasOwn(prices,b.product_key))return null;
  const row=await env.DB.prepare(`SELECT v.content_json,v.content_text,v.r2_key,v.mime_type,j.status AS job_status
  FROM deliverables v JOIN job_context j ON j.order_id=v.order_id AND j.job_id=v.job_id AND j.deliverable_id=v.deliverable_id
  JOIN orders o ON o.order_id=v.order_id JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.checkout_session_id=o.checkout_session_id AND p.customer_id=o.customer_id
@@ -18,8 +24,7 @@ async function input(request,env){
  AND j.product_key=? AND j.deliverable_type=? AND j.job_role='primary' AND j.counts_toward_expected=1
  AND o.product_key=? AND o.expected_deliverables=1 AND p.livemode=0 AND p.payment_status='paid' AND p.currency='usd' AND p.amount_total=? AND substr(p.checkout_session_id,1,8)='cs_test_'
  AND (SELECT COUNT(*) FROM job_context x WHERE x.order_id=o.order_id AND x.job_role='primary' AND x.counts_toward_expected=1)=1`).bind(b.order_id,b.job_id,b.deliverable_id,b.product_key,b.product_key,b.product_key,b.product_key,prices[b.product_key]).first();
- if(!row)return {error:json({success:false,error:"Canonical completed paid Sandbox deliverable required"},409)};
- return {b,row};
+ return row;
 }
 const schema=env=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_sandbox_send_reservations (
  job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, deliverable_id TEXT NOT NULL, product_key TEXT NOT NULL,
