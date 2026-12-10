@@ -43,7 +43,7 @@ export function renderApprovedPresentation(contract) {
   const brief=pages.find(x=>x.page_key==="your_brief")||{};
   const contextLine=[text(brief.niche),list(brief.platforms).filter(text).join(" · ")].filter(Boolean).map(v=>'<p class="context-line">'+esc(v)+'</p>').join("");
   const rows=hooks.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span class="arrow" aria-hidden="true">›</span></a>').join("");
-  let out=page("contents",'<p class="eyebrow">Your Hook Pack</p><h1>Your 10 Hooks</h1>'+contextLine+'<p>Tap any Hook to preview it on screen, copy the wording and explore its creative direction.</p><div class="rows">'+rows+'</div><nav class="nav">'+link("top-three","Top 3")+link("brief","Your brief")+link("guidance","Testing & usage")+link("ctas","CTA starters")+'</nav>');
+  let out=page("contents",'<p class="eyebrow">Your Hook Pack</p><h1>Your 10 Hooks</h1>'+contextLine+'<p>Tap any Hook to preview it on screen, copy the wording and explore its creative direction.</p><div class="rows">'+rows+'</div><nav class="nav">'+link("brief","Your brief")+link("top-three","Top 3")+link("guidance","Testing & usage")+link("ctas","CTA starters")+'</nav>');
   out+=page("top-three",'<p class="eyebrow">Recommended openings</p><h2>Top 3 to test first</h2>'+top.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span aria-hidden="true">›</span></a>').join("")+back());
   for(const h of hooks){
     const id="hook-"+n2(h.rank), copyId="copy-"+n2(h.rank);
