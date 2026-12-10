@@ -14,7 +14,7 @@ main{max-width:660px;margin:auto}.page{background:var(--cream);padding:32px 26px
 h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(32px,7vw,46px);line-height:1.12}h2{font-size:30px;line-height:1.2}h3{font-size:19px;line-height:1.3}.eyebrow{font-size:13px;font-weight:800;letter-spacing:.12em;color:#a72d20;text-transform:uppercase}
 .rows{display:grid;gap:10px}.row{display:grid;grid-template-columns:2.3em 1fr 1em;gap:8px;align-items:start;background:var(--soft);border:1px solid #d5c8ba;border-radius:12px;padding:14px;color:var(--ink);text-decoration:none;min-height:48px}.num{font-weight:800;color:#a72d20}.arrow{font-weight:700}
 .card{background:var(--ink);color:#fff;border-radius:16px;padding:21px;margin:16px 0;break-inside:avoid}.card h3{color:var(--coral)}.card p:last-child{margin:0;white-space:pre-wrap}.lead{font-size:24px;font-weight:750;line-height:1.3}
-.nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.nav a{display:inline-block;padding:10px 14px;border:1px solid #a72d20;border-radius:8px;color:#a72d20;text-decoration:none;font-weight:700;min-height:44px}a:focus-visible{outline:3px solid #a72d20;outline-offset:3px}
+.contents-nav{margin-bottom:20px}.nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.nav a{display:inline-block;padding:10px 14px;border:1px solid #a72d20;border-radius:8px;color:#a72d20;text-decoration:none;font-weight:700;min-height:44px}a:focus-visible{outline:3px solid #a72d20;outline-offset:3px}
 .note{font-size:15px;color:#4a4540}.footer{margin-top:32px;font-size:12px;color:#4a4540}.hero{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;border-radius:12px;margin:18px 0}
 @media(max-width:380px){.page{padding:24px 16px}.row{padding:12px;gap:6px}.lead{font-size:22px}}
 @page{size:108mm 192mm;margin:0}
@@ -43,7 +43,7 @@ export function renderApprovedPresentation(contract) {
   const brief=pages.find(x=>x.page_key==="your_brief")||{};
   const contextLine=[text(brief.niche),list(brief.platforms).filter(text).join(" · ")].filter(Boolean).map(v=>'<p class="context-line">'+esc(v)+'</p>').join("");
   const rows=hooks.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span class="arrow" aria-hidden="true">›</span></a>').join("");
-  let out=page("contents",'<p class="eyebrow">Your Hook Pack</p><h1>Your 10 Hooks</h1>'+contextLine+'<p>Tap any Hook to preview it on screen, copy the wording and explore its creative direction.</p><div class="rows">'+rows+'</div><nav class="nav">'+link("brief","Your brief")+link("top-three","Top 3")+link("guidance","Testing & usage")+link("ctas","CTA starters")+'</nav>');
+  let out=page("contents",'<p class="eyebrow">Your Hook Pack</p><h1>Your 10 Hooks</h1>'+contextLine+'<p>Tap any Hook to preview it on screen, copy the wording and explore its creative direction.</p><nav class="nav contents-nav">'+link("brief","Your brief")+link("top-three","Top 3")+link("guidance","Testing & usage")+link("ctas","CTA starters")+'</nav><div class="rows">'+rows+'</div>');
   out+=page("top-three",'<p class="eyebrow">Recommended openings</p><h2>Top 3 to test first</h2>'+top.map(h=>'<a class="row" href="#hook-'+n2(h.rank)+'"><span class="num">'+n2(h.rank)+'</span><span>'+esc(h.hook_text)+'</span><span aria-hidden="true">›</span></a>').join("")+back());
   for(const h of hooks){
     const id="hook-"+n2(h.rank), copyId="copy-"+n2(h.rank);
