@@ -85,9 +85,8 @@ export async function prepareNativeSandboxDelivery(request,env){
   if(!ctxResponse.ok)return json({success:false,error:"Stored brief unavailable"},422);
   const ctx=(await ctxResponse.json()).execution_contract;
   if(!ctx||ctx.job_id!==b.job_id||ctx.order_id!==b.order_id||ctx.deliverable_id!==b.deliverable_id||ctx.product_key!==b.product_key)return json({success:false,error:"Stored brief identity mismatch"},409);
-  if(b.product_key==="storyboard_showcase")return json({success:false,error:"Verified showcase frame storage not connected",send_allowed:false},409);
   try{
-   const media=["image_words","video_reel","guide_ebook"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
+   const media=["image_words","video_reel","guide_ebook","storyboard_showcase"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
    const view=NATIVE_OUTPUT_ADAPTERS[b.product_key](approved,ctx,media);
    // Validate and render before freezing the approved snapshot.
    link=await storeNativeLane(request,env,b,view);
