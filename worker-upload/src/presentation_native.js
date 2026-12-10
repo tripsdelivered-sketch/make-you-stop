@@ -70,7 +70,7 @@ export function renderApprovedPresentation(contract) {
 // Shared native view contract. A trusted server-side adapter must supply verified
 // media paths and exact approved text; never render raw engine JSON or caller URLs.
 const laneViews = {
- image_words:{nav:[["thinking","Creative thinking"],["usage","How to use"],["platform","Platform tips"]],media:"image",required:["Caption direction","CTA direction","Topic suggestions"]},
+ image_words:{nav:[["thinking","Creative thinking"],["usage","How to use"],["platform","Platform tips"]],media:"image",required:[]},
  video_reel:{nav:[["thinking","Creative thinking"],["story","Story flow"],["usage","How to use"]],media:"video",required:[]},
  storyboard:{nav:[["directions","Creative directions"],["story","Story flow"],["filming","Filming tips"]],required:[]},
  storyboard_showcase:{nav:[["directions","Creative directions"],["showcase","Showcase"],["filming","Filming tips"]],media:"image",required:[]},
@@ -99,7 +99,8 @@ function renderLanePresentation(p){
  if(key==="guide_ebook"&&!v.primary.length)throw Error("Guide contents required");
  let n=0;
  const draw=b=>{const cid="copy-lane-"+(++n);return '<div class="card"><h3>'+esc(b.title)+'</h3><p>'+esc(b.body)+'</p>'+(b.copyable?'<div class="copy-tools"><label for="'+cid+'">Copy-ready wording</label><textarea readonly id="'+cid+'">'+esc(b.body)+'</textarea><button type="button" data-copy="'+cid+'">Copy wording</button><span class="copy-status" role="status" aria-live="polite"></span></div>':'')+'</div>'};
- const drawMedia=m=>'<div class="card"><h3>'+esc(m.label)+'</h3>'+(m.kind==="image"?'<img class="hero" alt="'+esc(m.label)+'" src="'+esc(m.view_path)+'">':m.kind==="video"?'<video class="hero" controls playsinline preload="metadata" src="'+esc(m.view_path)+'"></video>':'')+'<a class="media-download" href="'+esc(m.download_path)+'" target="_blank" rel="noopener noreferrer">Download '+esc(m.label)+' ↓</a></div>';
+ const mediaOrigin="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
+ const drawMedia=m=>'<div class="card"><h3>'+esc(m.label)+'</h3>'+(m.kind==="image"?'<img class="hero" alt="'+esc(m.label)+'" src="'+esc(mediaOrigin+m.view_path)+'">':m.kind==="video"?'<video class="hero" controls playsinline preload="metadata" src="'+esc(mediaOrigin+m.view_path)+'"></video>':'')+'<a class="media-download" href="'+esc(mediaOrigin+m.download_path)+'" target="_blank" rel="noopener noreferrer">Download '+esc(m.label)+' ↓</a></div>';
  const home=()=>'<nav class="nav">'+link("contents","← Your creative")+'</nav>';
  let out=page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+media.map(drawMedia).join("")+v.primary.map(draw).join(""));
  out+=page("brief",'<h2>Built for your content</h2>'+v.brief.map(draw).join("")+home());
