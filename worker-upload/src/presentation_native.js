@@ -92,7 +92,7 @@ function renderLanePresentation(p){
  const media=v.media;
  if(!Array.isArray(media)||media.length>20||media.some(m=>!m||!exact(m.label)||!verifiedPath(m.download_path)||!["image","video","document"].includes(m.kind)||!verifiedPath(m.view_path)||m.view_path!==m.download_path.replace(/download$/,"view")))throw Error("Verified media references required");
  if(spec.media&&!media.some(m=>m.kind===spec.media))throw Error("Purchased file missing");
- if(key==="image_words"&&(media.length!==1||media[0].kind!=="image"||spec.required.some(title=>![...v.primary,...v.sections.flatMap(s=>s.blocks)].some(b=>b.title===title))))throw Error("Image / Words deliverable incomplete");
+ if(key==="image_words"&&(![2,3].includes(media.length)||media.some(m=>m.kind!=="image")||spec.required.some(title=>![...v.primary,...v.sections.flatMap(s=>s.blocks)].some(b=>b.title===title))))throw Error("Image / Words deliverable incomplete");
  if(key==="video_reel"&&(media.length!==1||media[0].kind!=="video"))throw Error("Expected one video");
  if(key==="storyboard_showcase"&&(media.filter(m=>m.kind==="image").length<3||media.filter(m=>m.kind==="image").length>5))throw Error("Expected 3–5 showcase frames");
  if(!spec.media&&!v.primary.length)throw Error("Purchased content missing");
