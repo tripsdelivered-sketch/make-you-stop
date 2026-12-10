@@ -44,7 +44,7 @@ export async function inspectNativeLane(request,env){
  return json({success:true,product_key:b.product_key,job_status:row.job_status,content_shape:shape(content),content_text_present:!!row.content_text,finished_files:fileCheck,send_allowed:false});
 }
 // Existing native Hooks implementation is reused, with an atomic send reservation.
-// Other lanes use only canonical persisted approved output; no raw caller content or media URLs.
+// Other lanes accept approved content from the authenticated production handoff; no caller media URLs.
 export async function prepareNativeSandboxDelivery(request,env){
  const {b,row,error}=await input(request,env);if(error)return error;
 
@@ -60,12 +60,27 @@ export async function prepareNativeSandboxDelivery(request,env){
   if(!access.ok)return json({success:false,error:"Native presentation not ready"},422);
   link=await access.json();
  }else{
-  // Keep manifest and approved creative separate. Never accept arbitrary caller output.
+  // Keep manifest and approved creative separate. Only the authenticated production handoff may supply content.
   // These persisted contracts must be populated by the existing authenticated production handoff.
   let stored;
   try{stored=JSON.parse(row.content_json||"null")}catch{return json({success:false,error:"Stored approved output invalid"},422)}
-  const approved=stored?.approved_output;
-  if(!approved||typeof approved!=="object"||Array.isArray(approved))return json({success:false,error:"Canonical approved_output not persisted",send_allowed:false},409);
+  // The authenticated existing Make production handoff may provide structured_content.
+  // Store it separately from the completed file manifest; immutable per canonical job.
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_approved_outputs (
+   job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, deliverable_id TEXT NOT NULL,
+   product_key TEXT NOT NULL, content_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT(datetime('now'))
+  )`).run();
+  const previous=await env.DB.prepare("SELECT * FROM native_approved_outputs WHERE job_id=?").bind(b.job_id).first();
+  if(previous&&(previous.order_id!==b.order_id||previous.deliverable_id!==b.deliverable_id||previous.product_key!==b.product_key))return json({success:false,error:"Approved output identity conflict"},409);
+  const canonicalize=v=>Array.isArray(v)?v.map(canonicalize):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonicalize(v[k])])):v;
+  let approved;
+  try{
+   const persisted=previous?JSON.parse(previous.content_json):stored?.approved_output;
+   const incoming=typeof b.structured_content==="string"?JSON.parse(b.structured_content):b.structured_content;
+   if(persisted&&incoming&&JSON.stringify(canonicalize(persisted))!==JSON.stringify(canonicalize(incoming)))return json({success:false,error:"Approved output conflict"},409);
+   approved=persisted??incoming;
+   if(!approved||typeof approved!=="object"||Array.isArray(approved)||JSON.stringify(approved).length>300000)return json({success:false,error:"Canonical approved output missing or oversized"},422);
+  }catch{return json({success:false,error:"Invalid approved output"},422)}
   const ctxResponse=await productionContext(new Request(new URL("/api/jobs/"+b.job_id+"/production-context",request.url),{headers:{"Authorization":"Bearer "+env.UPLOAD_SECRET}}),env,b.job_id);
   if(!ctxResponse.ok)return json({success:false,error:"Stored brief unavailable"},422);
   const ctx=(await ctxResponse.json()).execution_contract;
@@ -74,7 +89,12 @@ export async function prepareNativeSandboxDelivery(request,env){
   try{
    const media=["image_words","video_reel","guide_ebook"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
    const view=NATIVE_OUTPUT_ADAPTERS[b.product_key](approved,ctx,media);
+   // Validate and render before freezing the approved snapshot.
    link=await storeNativeLane(request,env,b,view);
+   const snapshot=JSON.stringify(canonicalize(approved));
+   await env.DB.prepare("INSERT OR IGNORE INTO native_approved_outputs(job_id,order_id,deliverable_id,product_key,content_json) VALUES(?,?,?,?,?)").bind(b.job_id,b.order_id,b.deliverable_id,b.product_key,snapshot).run();
+   const saved=await env.DB.prepare("SELECT * FROM native_approved_outputs WHERE job_id=?").bind(b.job_id).first();
+   if(!saved||saved.order_id!==b.order_id||saved.deliverable_id!==b.deliverable_id||saved.product_key!==b.product_key||JSON.stringify(canonicalize(JSON.parse(saved.content_json)))!==snapshot)return json({success:false,error:"Approved output persistence conflict"},409);
   }catch{return json({success:false,error:"Approved output or verified purchased media not ready",send_allowed:false},422)}
  }
  const email=await buildDeliveryEmail(subrequest(request,env,"/api/delivery-email/build",{order_id:b.order_id,job_id:b.job_id,product_key:b.product_key,delivery_url:link.open_url,return_url:"https://makeyoustop.com/#shop"}),env);
