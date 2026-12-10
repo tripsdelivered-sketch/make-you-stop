@@ -26,10 +26,10 @@ export async function canonicalPaidRow(env,b){
  AND (SELECT COUNT(*) FROM job_context x WHERE x.order_id=o.order_id AND x.job_role='primary' AND x.counts_toward_expected=1)=1`).bind(b.order_id,b.job_id,b.deliverable_id,b.product_key,b.product_key,b.product_key,b.product_key,prices[b.product_key]).first();
  return row;
 }
-const schema=env=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_sandbox_send_reservations (
+const schema=env=>env.DB.batch([env.DB.prepare(`CREATE TABLE IF NOT EXISTS delivery_events (event_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT, event_type TEXT NOT NULL, metadata_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL DEFAULT (datetime('now'))) `),env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_sandbox_send_reservations (
  job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, deliverable_id TEXT NOT NULL, product_key TEXT NOT NULL,
  state TEXT NOT NULL CHECK(state IN ('reserved','sent')), provider_message_id TEXT, created_at TEXT NOT NULL DEFAULT(datetime('now'))
- )`).run();
+ )`)]);
 const subrequest=(request,env,path,body)=>new Request(new URL(path,request.url),{method:"POST",headers:{"Authorization":"Bearer "+env.UPLOAD_SECRET,"Content-Type":"application/json"},body:JSON.stringify(body)});
 // Reports shapes only, never private content, asset keys or customer email.
 export async function inspectNativeLane(request,env){
