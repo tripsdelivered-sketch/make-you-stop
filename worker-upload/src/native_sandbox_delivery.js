@@ -21,7 +21,7 @@ async function input(request,env){
 }
 export async function canonicalPaidRow(env,b){
  if(!b||![b.order_id,b.job_id,b.deliverable_id].every(safe)||!Object.hasOwn(prices,b.product_key))return null;
- const row=await env.DB.prepare(`SELECT v.content_json,v.content_text,v.r2_key,v.mime_type,j.status AS job_status
+ const row=await env.DB.prepare(`SELECT v.content_json,v.content_text,v.r2_key,v.mime_type,j.status AS job_status,o.delivery_email_sent_at
  FROM deliverables v JOIN job_context j ON j.order_id=v.order_id AND j.job_id=v.job_id AND j.deliverable_id=v.deliverable_id
  JOIN orders o ON o.order_id=v.order_id JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.checkout_session_id=o.checkout_session_id AND p.customer_id=o.customer_id
  WHERE v.order_id=? AND v.job_id=? AND v.deliverable_id=? AND v.deliverable_type=? AND v.status='completed'
@@ -51,6 +51,7 @@ export async function classifyNativeDelivery(request,env){
  const base={success:true,order_id:b.order_id,job_id:b.job_id,deliverable_id:b.deliverable_id,product_key:b.product_key,payment_verified:true,send_allowed:false,canva_fallback_allowed:false};
  const hold=reason=>json({...base,routing_decision:"blocked",native_delivery_allowed:false,eligibility_verified:false,reason});
  if(row.job_status!=="complete")return hold("job_not_complete");
+ if(row.delivery_email_sent_at)return hold("order_already_delivered");
  try{
   if(!await verifiedWebsiteOrigin(env,b))return hold("website_origin_unverified");
   const tables=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('delivery_events','native_sandbox_send_reservations')").all();
@@ -80,6 +81,7 @@ export async function prepareNativeSandboxDelivery(request,env){
  const {b,row,error}=await input(request,env);if(error)return error;
 
  if(row.job_status!=="complete")return json({success:false,error:"Job not complete"},409);
+ if(row.delivery_email_sent_at)return json({success:false,error:"Order already delivered",send_allowed:false},409);
  try{if(!await verifiedWebsiteOrigin(env,b))return json({success:false,error:"Verified website origin required",send_allowed:false},409)}catch{return json({success:false,error:"Website eligibility lookup failed",send_allowed:false},409)}
  await schema(env);
  const prior=await env.DB.prepare("SELECT event_id FROM delivery_events WHERE order_id=? AND job_id=? AND event_type='test_email_sent' LIMIT 1").bind(b.order_id,b.job_id).first();
