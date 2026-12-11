@@ -1241,6 +1241,10 @@ export async function expandOrder(request, env, orderId, executionContext = null
     productionDispatch = await dispatchReadyJobsToMake(env, orderId);
   }
 
+  const currentJobs = await env.DB.prepare("SELECT job_id,status,intake_status FROM job_context WHERE order_id=?").bind(orderId).all();
+  const currentById = new Map((currentJobs.results || []).map(job=>[job.job_id,job]));
+  const responseJobs = created.map(job=>({...job,...(currentById.get(job.job_id)||{})}));
+
   return json({
     success: true,
     order_id: orderId,
@@ -1255,7 +1259,7 @@ export async function expandOrder(request, env, orderId, executionContext = null
     ...(uploadHandoff ? { upload_handoff: uploadHandoff } : {}),
     production_dispatch: productionDispatch,
     production_dispatch_state: deferDispatch ? "scheduled_not_confirmed" : "attempted",
-    jobs: created
+    jobs: responseJobs
   });
 }
 
@@ -1273,7 +1277,7 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
   }
 
   const intent = await env.DB.prepare(`
-    SELECT intent_id, order_id, selected_product_key
+    SELECT intent_id, order_id, selected_product_key, source
     FROM shopping_intents
     WHERE checkout_session_id = ? AND order_id IS NOT NULL
     ORDER BY consumed_at DESC
@@ -1302,6 +1306,10 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
     LIMIT 1
   `).bind(intent.order_id).first();
 
+  if (!job?.job_id && intent.source === "website") {
+    return new Response("<h1>We are preparing your creative order.</h1><p>Your order has been received. Please contact hello@makeyoustop.com if you need assistance. Do not make another payment.</p>", {status:202,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
+  }
+
   if (!job?.job_id) {
     return new Response("<h1>Your order exists, but the creative job is not ready yet.</h1>", {
       status: 409,
@@ -1327,6 +1335,11 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
       status: 200,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
     });
+  }
+
+  // Website briefs are collected before checkout. Never send these customers to a second form merely because ingress is still applying the brief.
+  if (intent.source === "website") {
+    return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your creative order — Make You Stop</title></head><body style="font-family:Arial,sans-serif;max-width:620px;margin:80px auto;padding:0 20px"><h1>We have received your order.</h1><p>We are preparing or reviewing your creative brief. We will email you when your creative is ready, or contact you if we need clarification.</p><p>You do not need to complete another form or make another payment.</p></body></html>`, {status:202,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
   }
 
   await env.DB.prepare(`
