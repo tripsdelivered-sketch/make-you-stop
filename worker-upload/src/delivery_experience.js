@@ -543,10 +543,10 @@ export async function buildDeliveryEmail(request, env) {
   const finishedHtml = finishedFiles.map(file => `<a class="button" href="${escapeHtml(file.url)}">${escapeHtml(file.label)}</a>`).join("");
   const finishedText = finishedFiles.map(file => `${file.label}: ${file.url}`).join("\n");
   // Label the existing isolated native presentation accurately without altering legacy PDF delivery.
-  const nativePreviewOrigin = "https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
+  const nativeOrigins = new Set(["https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","https://make-you-stop-upload.make-you-stop.workers.dev"]);
   const nativePresentation = env.NATIVE_HOOK_SANDBOX_ENABLED === "true" &&
-    new URL(request.url).origin === nativePreviewOrigin &&
-    new URL(deliveryUrl).origin === nativePreviewOrigin &&
+    nativeOrigins.has(new URL(request.url).origin) &&
+    new URL(deliveryUrl).origin === new URL(request.url).origin &&
     /^\/native-(hook|presentation)\/[a-f0-9]{64}$/.test(new URL(deliveryUrl).pathname);
   const primaryLabel = finishedFiles.length && !nativePresentation ? "Open supporting presentation (PDF)" : `Open your ${copy.name}`;
 
