@@ -239,16 +239,22 @@ export async function paidOrderOverview(request, env) {
     tables[name]=await tableExists(env,name);
   }
   const results=[];
+  if(!page.length)return json({success:true,orders:[],next_cursor:null,tracking_tables:tables,scope:"paid_orders"});
+  // One query per evidence table, not one per order. Bounded page and bound parameters.
+  const ids=page.map(o=>o.order_id);
+  const placeholders=ids.map(()=>"?").join(",");
+  const readPage=async(table,columns,orderBy="")=>tables[table]?
+    (await env.DB.prepare(`SELECT ${columns} FROM ${table} WHERE order_id IN (${placeholders}) ${orderBy}`).bind(...ids).all()).results || []:[];
+  const allEvidence=await Promise.all([
+    readPage("job_context","order_id,job_id,product_key,job_role,status,intake_status,production_claim_id,production_claimed_at,created_at,updated_at","ORDER BY sequence_index"),
+    readPage("checkout_payment_records","order_id,checkout_session_id,payment_status,livemode,currency,amount_total"),
+    readPage("production_dispatch_attempts","order_id,attempt_id,job_id,stage,reason,http_status,created_at,updated_at,submitted_at,acknowledged_at","ORDER BY created_at,attempt_id"),
+    readPage("native_sandbox_send_reservations","order_id,job_id,state,provider_message_id,created_at"),
+    readPage("delivery_events","order_id,job_id,event_type,created_at","ORDER BY created_at"),
+    readPage("tracked_links","order_id,link_type,click_count,last_clicked_at")
+  ]);
   for(const order of page){
-    const read=async(table,sql)=>tables[table]?(await env.DB.prepare(sql).bind(order.order_id).all()).results || []:[];
-    const [jobs,payments,attempts,reservations,events,links]=await Promise.all([
-      read("job_context","SELECT job_id,product_key,job_role,status,intake_status,production_claim_id,production_claimed_at,created_at,updated_at FROM job_context WHERE order_id=? ORDER BY sequence_index"),
-      read("checkout_payment_records","SELECT checkout_session_id,payment_status,livemode,currency,amount_total FROM checkout_payment_records WHERE order_id=?"),
-      read("production_dispatch_attempts","SELECT attempt_id,job_id,stage,reason,http_status,created_at,updated_at,submitted_at,acknowledged_at FROM production_dispatch_attempts WHERE order_id=? ORDER BY created_at,attempt_id"),
-      read("native_sandbox_send_reservations","SELECT job_id,state,provider_message_id,created_at FROM native_sandbox_send_reservations WHERE order_id=?"),
-      read("delivery_events","SELECT job_id,event_type,created_at FROM delivery_events WHERE order_id=? ORDER BY created_at"),
-      read("tracked_links","SELECT link_type,click_count,last_clicked_at FROM tracked_links WHERE order_id=?")
-    ]);
+    const [jobs,payments,attempts,reservations,events,links]=allEvidence.map(rows=>rows.filter(row=>row.order_id===order.order_id));
     const exceptions=[];
     if(!payments.some(p=>p.payment_status==="paid"))exceptions.push("payment_record_missing");
     if(!jobs.length)exceptions.push("no_jobs");
@@ -261,6 +267,8 @@ export async function paidOrderOverview(request, env) {
       const reasons=[];
       if(j.status==="production_claimed" && (!Number.isFinite(age)||age>=300))reasons.push(acknowledged?"acknowledged_production_overdue":"claim_receipt_unconfirmed");
       if(j.status==="production_ready" && a.some(x=>x.submitted_at))reasons.push("ready_with_previous_submission");
+      if(j.status==="production_ready" && a.some(x=>["pending","claimed"].includes(x.stage)))reasons.push("ready_with_interrupted_attempt");
+      if(j.status==="production_ready" && !a.length && Date.now()-Date.parse(j.updated_at.replace(" ","T")+(j.updated_at.endsWith("Z")?"":"Z"))>=300000)reasons.push("ready_dispatch_not_recorded");
       if(reservation && !confirmed)reasons.push("email_reservation_unconfirmed");
       if(j.status==="complete" && j.job_role==="primary" && !confirmed)reasons.push("delivery_confirmation_not_recorded");
       for(const reason of reasons)exceptions.push(j.job_id+":"+reason);
