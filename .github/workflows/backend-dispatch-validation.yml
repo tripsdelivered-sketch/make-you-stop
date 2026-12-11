@@ -1,0 +1,35 @@
+name: Backend dispatch validation
+on:
+  push:
+    branches: [layer1-native-presentation-preview-20261210]
+  pull_request:
+    paths: ['worker-upload/**']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parse Worker modules
+        run: |
+          for f in worker-upload/src/*.js; do
+            node --input-type=module --check < "$f" || exit 1
+          done
+      - name: Test disabled dispatch and authenticated overview
+        run: |
+          node --experimental-default-type=module --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { sweepReadyProductionJobs } from './worker-upload/src/commerce_orchestration.js';
+          import { paidOrderOverview } from './worker-upload/src/delivery_experience.js';
+          const disabled = await sweepReadyProductionJobs({});
+          assert.deepEqual(disabled, {enabled:false,results:[]});
+          const denied = await paidOrderOverview(new Request('https://test.invalid/api/orders/paid-overview'), {UPLOAD_SECRET:'fixture'});
+          assert.equal(denied.status,401);
+          const missing = await paidOrderOverview(new Request('https://test.invalid/api/orders/paid-overview'), {});
+          assert.equal(missing.status,500);
+          console.log('Disabled sweep and authentication checks passed');
+          JS
