@@ -1080,7 +1080,7 @@ async function applyLandingBriefAsIntake(env, orderId, jobs, shoppingIntent) {
   return {applied:applied.length>0,submission_id:applied[0]?.submission_id||null,job_id:applied[0]?.job_id||null,jobs:applied};
 }
 
-export async function expandOrder(request, env, orderId) {
+export async function expandOrder(request, env, orderId, executionContext = null) {
   const authError = auth(request, env);
   if (authError) return authError;
   await ensureTables(env);
@@ -1208,7 +1208,10 @@ export async function expandOrder(request, env, orderId) {
   const uploadHandoff = (pendingPrimary.results || []).length === 1
     ? {required:true, status:"awaiting_materials", order_id:orderId, job_id:pendingPrimary.results[0].job_id, asset_status:assetBrief.asset_status || "reference_only", session_endpoint:"/api/upload-sessions", production_released:false}
     : null;
-  const productionDispatch = await dispatchReadyJobsToMake(env, orderId);
+  // Persist ingress receipt before starting the separate production dispatch.
+  // Only the explicitly enabled preview uses deferred dispatch; existing callers retain their contract.
+  const deferDispatch = env.NATIVE_HOOK_SANDBOX_ENABLED === "true" && new URL(request.url).hostname === "layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev" && typeof executionContext?.waitUntil === "function";
+  let productionDispatch = [];
 
   if (safeId(body.stripe_event_id)) {
     await env.DB.prepare(`
@@ -1228,6 +1231,16 @@ export async function expandOrder(request, env, orderId) {
     ).run();
   }
 
+  if (deferDispatch) {
+    // A dispatch claim is still acquired atomically by the existing dispatcher.
+    // A lost webhook response remains an uncertain outcome, not permission to replay.
+    executionContext.waitUntil(dispatchReadyJobsToMake(env, orderId).then(results => {
+      console.log("sandbox_deferred_dispatch", JSON.stringify({order_id:orderId,results}));
+    }).catch(() => { console.error("sandbox_deferred_dispatch_failed", orderId); }));
+  } else {
+    productionDispatch = await dispatchReadyJobsToMake(env, orderId);
+  }
+
   return json({
     success: true,
     order_id: orderId,
@@ -1241,6 +1254,7 @@ export async function expandOrder(request, env, orderId) {
     storefront_intake: storefrontIntake,
     ...(uploadHandoff ? { upload_handoff: uploadHandoff } : {}),
     production_dispatch: productionDispatch,
+    production_dispatch_state: deferDispatch ? "scheduled_not_confirmed" : "attempted",
     jobs: created
   });
 }
