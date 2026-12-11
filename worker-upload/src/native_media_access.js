@@ -22,7 +22,7 @@ export async function verifiedFiles(env,b){
  const prefix="showcases/"+b.order_id+"/"+b.job_id+"/";
  const seen=new Set();
  for(const [i,f] of files.entries()){
-  if(f.frame_number!==i+1||f.mime_type!=="image/png"||typeof f.r2_key!=="string"||!f.r2_key.startsWith(prefix)||!/^[A-Za-z0-9_-]+\\.png$/.test(f.r2_key.slice(prefix.length))||seen.has(f.r2_key))throw Error("Invalid showcase frame reference");
+  if(f.frame_number!==i+1||f.mime_type!=="image/png"||typeof f.r2_key!=="string"||!f.r2_key.startsWith(prefix)||!/^[A-Za-z0-9_-]+\.png$/.test(f.r2_key.slice(prefix.length))||seen.has(f.r2_key))throw Error("Invalid showcase frame reference");
   seen.add(f.r2_key);
   const o=await env.BUCKET.head(f.r2_key);
   if(!o||o.size<=0||o.httpMetadata?.contentType!=="image/png")throw Error("Showcase frame missing");
