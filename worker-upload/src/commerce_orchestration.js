@@ -1,3 +1,4 @@
+import { buildCreativePolicyContext } from "./creative_policy.js";
 const DEFAULT_TOKEN_TTL_HOURS = 72;
 
 function json(data, status = 200) {
@@ -1764,6 +1765,13 @@ async function buildProductionContext(request, env, jobId, reviewedAssets, table
     assets,
     reviewedAssets
   });
+
+  // Opt-in Sandbox policy transport only. Never change customer notes or claims.
+  if (env.CREATIVE_POLICY_SANDBOX_ENABLED === "true" &&
+      env.NATIVE_HOOK_SANDBOX_ENABLED === "true" &&
+      !reviewedAssets && job.status === "production_claimed" && shoppingIntent) {
+    executionContract.creative_policy = buildCreativePolicyContext();
+  }
 
   return json({
     success: true,
