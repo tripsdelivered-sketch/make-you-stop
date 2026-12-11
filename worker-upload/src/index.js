@@ -12,7 +12,7 @@ import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } f
 import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload, claimUploadInvitation, confirmUploadInvitation, approveUploadedMaterials, reviewedAssetContext } from "./customer_uploads.js";
 import { createRenderAssetReference, serveRenderAsset } from "./render_assets.js";
 import { ensureAssetIntelligence, upsertAssetIntelligence, createVideoAnalysisSource, videoAnalysisStatus, cleanupVideoAnalysisSource } from "./asset_intelligence.js";
-import { createTrackedLink, followTrackedLink, recordDeliveryEvent, upsertCreatorBrandProfile, orderTrace, buildDeliveryEmail, packageDeliveryReadiness, buildPackageDeliveryEmail, claimPackageDelivery, confirmPackageDelivery } from "./delivery_experience.js";
+import { createTrackedLink, followTrackedLink, recordDeliveryEvent, upsertCreatorBrandProfile, orderTrace, paidOrderOverview, buildDeliveryEmail, packageDeliveryReadiness, buildPackageDeliveryEmail, claimPackageDelivery, confirmPackageDelivery } from "./delivery_experience.js";
 import { buildHookPackPresentation, buildPresentation, presentationRegistry, presentationHandoff } from "./presentation_templates.js";
 
 const BUCKET_NAME = "make-you-stop-deliverables";
@@ -913,6 +913,10 @@ export default {
 
       if (request.method === "POST" && path === "/api/presentations/handoff") {
         return presentationHandoff(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/orders/paid-overview") {
+        return paidOrderOverview(request, env);
       }
 
       const traceMatch = path.match(/^\/api\/orders\/([A-Za-z0-9_-]+)\/trace$/);
