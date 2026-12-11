@@ -1,3 +1,4 @@
+import { registerPresentationCompletion } from "./presentation_completion.js";
 import { authorizeProductionExecution } from "./production_execution_gate.js";
 import { verifiedImageManifest } from "./image_manifest.js";
 import { serveNativeMedia } from "./native_media_access.js";
@@ -903,6 +904,7 @@ export default {
       const nativeMediaMatch = path.match(/^\/native-media\/([a-f0-9]{64})\/(\d{1,3})\/(view|download)$/);
       if ((request.method === "GET" || request.method === "HEAD") && nativeMediaMatch) return serveNativeMedia(request, env, nativeMediaMatch[1], nativeMediaMatch[2], nativeMediaMatch[3]);
 
+      if (request.method === "POST" && path === "/api/native-delivery/register-completion") return registerPresentationCompletion(request, env);
       if (request.method === "POST" && path === "/api/native-delivery/classify") return classifyNativeDelivery(request, env);
       if (request.method === "POST" && path === "/api/native-delivery/inspect") return inspectNativeLane(request, env);
       if (request.method === "POST" && path === "/api/native-delivery/prepare") return prepareNativeSandboxDelivery(request, env);
