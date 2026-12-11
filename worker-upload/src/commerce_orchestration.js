@@ -1232,6 +1232,11 @@ export async function expandOrder(request, env, orderId, executionContext = null
   }
 
   if (deferDispatch) {
+    // Register durable work before returning. Existing historical jobs are not bulk-enrolled.
+    await ensureDispatchTracking(env);
+    await env.DB.prepare(`INSERT OR IGNORE INTO production_dispatch_work(job_id,order_id)
+      SELECT job_id,order_id FROM job_context WHERE order_id=? AND status='production_ready'
+      AND (production_claim_id IS NULL OR production_claim_id='')`).bind(orderId).run();
     // A dispatch claim is still acquired atomically by the existing dispatcher.
     // A lost webhook response remains an uncertain outcome, not permission to replay.
     executionContext.waitUntil(dispatchReadyJobsToMake(env, orderId).then(results => {
@@ -1832,6 +1837,10 @@ export async function ensureDispatchTracking(env) {
       created_at TEXT NOT NULL DEFAULT(datetime('now')), updated_at TEXT NOT NULL DEFAULT(datetime('now')),
       submitted_at TEXT, acknowledged_at TEXT
     )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS production_dispatch_work (
+      job_id TEXT PRIMARY KEY, order_id TEXT NOT NULL,
+      registered_at TEXT NOT NULL DEFAULT(datetime('now'))
+    )`),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dispatch_attempt_order ON production_dispatch_attempts(order_id,created_at)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dispatch_attempt_job ON production_dispatch_attempts(job_id,created_at)")
   ]);
@@ -1844,7 +1853,7 @@ async function dispatchStage(env,attemptId,stage,reason=null,httpStatus=null) {
     WHERE attempt_id=?`).bind(stage,reason,httpStatus,stage,stage,attemptId).run();
 }
 
-async function dispatchProductionJobToMake(env, jobId) {
+async function dispatchProductionJobToMake(env, jobId, reconciledRecovery = false) {
   if (!env.MAKE_PRODUCTION_INGRESS_URL || !env.MAKE_PRODUCTION_INGRESS_API_KEY) {
     return { job_id: jobId, dispatched: false, skipped: true, reason: "make_ingress_not_configured" };
   }
@@ -1866,6 +1875,11 @@ async function dispatchProductionJobToMake(env, jobId) {
   }
   const claimId = `production_${jobId}`;
   await ensureDispatchTracking(env);
+  if (!reconciledRecovery) {
+    const prior = await env.DB.prepare(`SELECT 1 FROM production_dispatch_attempts
+      WHERE job_id=? AND (submitted_at IS NOT NULL OR stage IN ('submitting','uncertain','acknowledged')) LIMIT 1`).bind(jobId).first();
+    if (prior) return {job_id:jobId,dispatched:false,skipped:true,reason:"prior_submission_requires_reconciliation",review_required:true};
+  }
   const attemptId = crypto.randomUUID();
   await env.DB.prepare("INSERT INTO production_dispatch_attempts(attempt_id,order_id,job_id,claim_id,stage) SELECT ?,order_id,job_id,?,'pending' FROM job_context WHERE job_id=?").bind(attemptId,claimId,jobId).run();
   const internalHeaders = {
@@ -1919,6 +1933,7 @@ async function dispatchProductionJobToMake(env, jobId) {
     makeSubmissionAttempted = true;
     const makeResponse = await fetch(env.MAKE_PRODUCTION_INGRESS_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(25000),
       headers: {
         "Content-Type": "application/json",
         "x-make-apikey": env.MAKE_PRODUCTION_INGRESS_API_KEY
@@ -2006,7 +2021,7 @@ export async function redispatchProductionJob(request, env, jobId) {
   `).bind(jobId, expectedClaimId).run();
   if (Number(reset.meta?.changes || 0)!==1) return json({success:false,error:"Recovery claim changed"},409);
 
-  const result = await dispatchProductionJobToMake(env, jobId);
+  const result = await dispatchProductionJobToMake(env, jobId, true);
   return json({
     success: Boolean(result?.dispatched),
     redispatch: true,
@@ -2036,7 +2051,8 @@ async function dispatchReadyJobsToMake(env, orderId) {
 
 // D1 production_ready is the durable work list. Never reset a claimed job in this sweep.
 export async function sweepReadyProductionJobs(env) {
-  if (env.NATIVE_HOOK_SANDBOX_ENABLED !== "true" ||
+  if (env.SANDBOX_DISPATCH_SWEEP_ENABLED !== "true" ||
+      env.NATIVE_HOOK_SANDBOX_ENABLED !== "true" ||
       !env.MAKE_PRODUCTION_INGRESS_URL || !env.MAKE_PRODUCTION_INGRESS_API_KEY ||
       !env.UPLOAD_SECRET) return { enabled:false, results:[] };
   await ensureTables(env);
@@ -2046,6 +2062,7 @@ export async function sweepReadyProductionJobs(env) {
   const ready = await env.DB.prepare(`
     SELECT DISTINCT j.job_id
     FROM job_context j
+    JOIN production_dispatch_work w ON w.job_id=j.job_id AND w.order_id=j.order_id
     JOIN orders o ON o.order_id=j.order_id
     JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id
     WHERE j.status='production_ready'
