@@ -242,6 +242,20 @@ export async function orderTrace(request, env, orderId) {
   const events = await rows("delivery_events", "SELECT * FROM delivery_events WHERE order_id=? ORDER BY created_at", [orderId]);
   const links = await rows("tracked_links", "SELECT link_type,label,click_count,created_at,last_clicked_at,active FROM tracked_links WHERE order_id=? ORDER BY created_at", [orderId]);
 
+  const dispatchAttempts = await rows("production_dispatch_attempts", "SELECT * FROM production_dispatch_attempts WHERE order_id=? ORDER BY created_at, attempt_id", [orderId]);
+  const sendReservations = await rows("native_sandbox_send_reservations", "SELECT job_id,order_id,deliverable_id,product_key,state,provider_message_id,created_at FROM native_sandbox_send_reservations WHERE order_id=?", [orderId]);
+  const paymentRecords = await rows("checkout_payment_records", "SELECT checkout_session_id,order_id,payment_status,livemode,currency,amount_total FROM checkout_payment_records WHERE order_id=?", [orderId]);
+  const productionTracking = jobs.map(job=>{
+    const attempts=dispatchAttempts.filter(a=>a.job_id===job.job_id);
+    const submitted=attempts.some(a=>a.submitted_at);
+    const acknowledged=attempts.some(a=>a.acknowledged_at);
+    const reservation=sendReservations.find(r=>r.job_id===job.job_id);
+    const completed=job.status==="complete";
+    const confirmed=reservation?.state==="sent" || events.some(e=>e.job_id===job.job_id && e.event_type==="test_email_sent");
+    const claimAge=job.production_claimed_at ? Math.max(0,Math.floor((Date.now()-Date.parse(job.production_claimed_at.replace(" ","T")+"Z"))/1000)):null;
+    return {job_id:job.job_id,status:job.status,intake_status:job.intake_status,claim_age_seconds:claimAge,submission_recorded:submitted,make_http_acknowledged:acknowledged,production_completed:completed,email_reserved:!!reservation,email_confirmed:confirmed,attention_required:(job.status==="production_claimed" && (claimAge===null || claimAge>=300)) || (!!reservation && !confirmed),attempt_count:attempts.length};
+  });
+
   let profiles = [];
   if (order) {
     const customerId = order.customer_id || null;
@@ -254,7 +268,7 @@ export async function orderTrace(request, env, orderId) {
     }
   }
 
-  return json({ success:true, order, jobs, deliverables, components, intake_submissions:intake, shopping_intents:shopping, delivery_events:events, tracked_links:links, creator_brand_profiles:profiles });
+  return json({ success:true, order, jobs, deliverables, components, intake_submissions:intake, shopping_intents:shopping, delivery_events:events, tracked_links:links, creator_brand_profiles:profiles, payment_records:paymentRecords, dispatch_attempts:dispatchAttempts, send_reservations:sendReservations, production_tracking:productionTracking });
 }
 
 
