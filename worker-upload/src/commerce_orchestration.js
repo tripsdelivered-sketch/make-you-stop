@@ -2034,6 +2034,45 @@ async function dispatchReadyJobsToMake(env, orderId) {
   return dispatches;
 }
 
+// D1 production_ready is the durable work list. Never reset a claimed job in this sweep.
+export async function sweepReadyProductionJobs(env) {
+  if (env.NATIVE_HOOK_SANDBOX_ENABLED !== "true" ||
+      !env.MAKE_PRODUCTION_INGRESS_URL || !env.MAKE_PRODUCTION_INGRESS_API_KEY ||
+      !env.UPLOAD_SECRET) return { enabled:false, results:[] };
+  await ensureTables(env);
+  await ensureDispatchTracking(env);
+  const paymentTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='checkout_payment_records'").first();
+  if (!paymentTable) return {enabled:true,results:[]};
+  const ready = await env.DB.prepare(`
+    SELECT DISTINCT j.job_id
+    FROM job_context j
+    JOIN orders o ON o.order_id=j.order_id
+    JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id
+    WHERE j.status='production_ready'
+      AND (j.production_claim_id IS NULL OR j.production_claim_id='')
+      AND o.payment_status='paid' AND p.payment_status='paid' AND p.livemode=0
+      AND p.checkout_session_id=o.checkout_session_id
+      AND p.checkout_session_id=o.stripe_checkout_session_id
+      AND substr(p.checkout_session_id,1,8)='cs_test_'
+      AND o.product_key=j.product_key
+      AND NOT EXISTS (
+        SELECT 1 FROM production_dispatch_attempts a
+        WHERE a.job_id=j.job_id AND (a.submitted_at IS NOT NULL OR a.stage IN ('pending','claimed','submitting','uncertain','acknowledged'))
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM production_dispatch_attempts a
+        WHERE a.job_id=j.job_id AND a.created_at>datetime('now','-5 minutes')
+      )
+    ORDER BY j.updated_at, j.job_id LIMIT 5
+  `).all();
+  const results=[];
+  for (const row of ready.results || []) {
+    try { results.push(await dispatchProductionJobToMake(env,row.job_id)); }
+    catch { results.push({job_id:row.job_id,dispatched:false,reason:"sweep_dispatch_exception",review_required:true}); }
+  }
+  return {enabled:true,results};
+}
+
 export async function readyJobs(request, env) {
   const authError = auth(request, env);
   if (authError) return authError;
