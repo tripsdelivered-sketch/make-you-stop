@@ -260,13 +260,13 @@ export async function orderTrace(request, env, orderId) {
 
 function productCopy(productKey) {
   const copy = {
-    hooks: { name:"Hook Pack", subject:"Your personalised Hook Pack is ready", heading:"Your personalised Hook Pack is ready", intro:"Your personalised Make You Stop Hook Pack is ready.", detail:"Inside are your 10 personalised hooks, Top 3 to test first, creative angles, opening direction, CTA starters and usage guidance." },
+    hooks: { name:"Hook Pack", subject:"Your personalised Hook Pack is ready", heading:"Your Hook Pack is ready", intro:"Your personalised Make You Stop Hook Pack is ready.", detail:"Inside are your 10 personalised hooks, Top 3 to test first, creative angles, opening direction, CTA starters and usage guidance." },
     image_words: { name:"Image / Words creative", subject:"Your finished Image / Words creative is ready", heading:"Your finished Image / Words creative is ready", intro:"Your personalised Make You Stop Image / Words creative is ready.", detail:"Open your finished creative and the supporting direction built around your brief and platform." },
     video_reel: { name:"Video / Reel", subject:"Your finished Video / Reel is ready", heading:"Your finished Video / Reel is ready", intro:"Your personalised Make You Stop Video / Reel is ready.", detail:"Open your finished vertical creative and the supporting guidance for the hook, story progression, on-screen text and platform use." },
-    what_to_say_guide: { name:"What to Say Guide", subject:"Your personalised What to Say Guide is ready", heading:"Your personalised What to Say Guide is ready", intro:"Your personalised Make You Stop What to Say Guide is ready.", detail:"Open your guide for the message structure, opening direction and practical delivery guidance built around your brief." },
-    storyboard: { name:"Storyboard Pack", subject:"Your personalised Storyboard Pack is ready", heading:"Your personalised Storyboard Pack is ready", intro:"Your personalised Make You Stop Storyboard Pack is ready.", detail:"Open your storyboard to see the creative directions, hook, story flow, shot direction, payoff and filming notes." },
+    what_to_say_guide: { name:"What to Say Guide", subject:"Your personalised What to Say Guide is ready", heading:"Your What to Say Guide is ready", intro:"Your personalised Make You Stop What to Say Guide is ready.", detail:"Open your guide for the message structure, opening direction and practical delivery guidance built around your brief." },
+    storyboard: { name:"Storyboard Pack", subject:"Your personalised Storyboard Pack is ready", heading:"Your Storyboard Pack is ready", intro:"Your personalised Make You Stop Storyboard Pack is ready.", detail:"Open your storyboard to see the creative directions, hook, story flow, shot direction, payoff and filming notes." },
     storyboard_showcase: { name:"Storyboard + Showcase", subject:"Your Storyboard + Showcase is ready", heading:"Your Storyboard + Showcase is ready", intro:"Your personalised Make You Stop Storyboard + Showcase is ready.", detail:"Open your finished presentation to see the story directions, selected direction, showcase frames and filming guidance." },
-    guide_ebook: { name:"Guide / eBook", subject:"Your personalised Guide / eBook is ready", heading:"Your personalised Guide / eBook is ready", intro:"Your personalised Make You Stop Guide / eBook is ready.", detail:"Open your finished guide below." },
+    guide_ebook: { name:"Guide / eBook", subject:"Your personalised Guide / eBook is ready", heading:"Your Guide / eBook is ready", intro:"Your personalised Make You Stop Guide / eBook is ready.", detail:"Open your finished guide below." },
     unboxing_product_reveal: { name:"Unboxing / Product Reveal", subject:"Your Unboxing / Product Reveal creative is ready", heading:"Your Unboxing / Product Reveal creative is ready", intro:"Your personalised Make You Stop Unboxing / Product Reveal creative is ready.", detail:"Open your finished creative direction for the reveal, story beats, shot direction and payoff." }
   };
   return copy[productKey] || { name:"creative", subject:"Your Make You Stop creative is ready", heading:"Your Make You Stop creative is ready", intro:"Your Make You Stop creative is ready.", detail:"Open your finished creative below." };
@@ -291,7 +291,7 @@ function nextStepCards(productKey) {
 
 // Resolve actual finished files for lanes with a separate binary output.
 // The existing presentation button and Hooks behavior remain unchanged.
-async function inspectFinishedFiles(env, body, productKey) {
+export async function inspectFinishedFiles(env, body, productKey) {
   const types = {
     video_reel: { kind:"videos", mime:"video/mp4", ext:".mp4", label:"Download finished video (MP4)" },
     image_words: { kind:"images", mime:"image/png", ext:".png", label:"Download finished image" },
@@ -434,7 +434,7 @@ export async function buildPackageDeliveryEmail(request,env) {
     }
     sections.push({title,links});
   }
-  const html='<!doctype html><html><body style="margin:0;background:#111;color:#fff;font-family:Arial,sans-serif"><div style="max-width:620px;margin:auto;padding:24px"><p style="color:#ff5f4a;font-weight:bold;letter-spacing:2px">MAKE YOU STOP</p><h1>Your creative package is ready.</h1><p>Your complete collection is here. Open each presentation and download the finished files below.</p>'+sections.map(section=>'<div style="padding:20px;margin:16px 0;border:1px solid #444;border-radius:16px"><h2 style="font-size:20px">'+escapeHtml(section.title)+'</h2>'+section.links.map(link=>'<a style="display:block;background:#ff5f4a;color:#111;padding:14px;margin:10px 0;border-radius:8px;font-weight:bold;text-decoration:none" href="'+escapeHtml(link.url)+'">'+escapeHtml(link.label)+'</a>').join("")+'</div>').join("")+'<p>Questions about your creative? Reply to this email.</p><p>Make You Stop · makeyoustop.com</p></div></body></html>';
+  const html='<!doctype html><html><body style="margin:0;background:#111;color:#fff;font-family:Arial,sans-serif"><div style="max-width:620px;margin:auto;padding:24px"><p style="color:#fff;font-weight:bold;letter-spacing:2px"><span aria-hidden="true" style="color:#ff5f4a">&#9679;</span>&nbsp;MAKE YOU STOP</p><h1>Your creative package is ready.</h1><p>Your complete collection is here. Open each presentation and download the finished files below.</p>'+sections.map(section=>'<div style="padding:20px;margin:16px 0;border:1px solid #444;border-radius:16px"><h2 style="font-size:20px">'+escapeHtml(section.title)+'</h2>'+section.links.map(link=>'<a style="display:block;background:#ff5f4a;color:#111;padding:14px;margin:10px 0;border-radius:8px;font-weight:bold;text-decoration:none" href="'+escapeHtml(link.url)+'">'+escapeHtml(link.label)+'</a>').join("")+'</div>').join("")+'<p>Questions about your creative? Reply to this email.</p><p>Make You Stop · makeyoustop.com</p></div></body></html>';
   const text="Your creative package is ready.\n\n"+sections.map(section=>section.title+"\n"+section.links.map(link=>link.label+": "+link.url).join("\n")).join("\n\n")+"\n\nQuestions? Reply to this email.\nMake You Stop · makeyoustop.com";
   await env.DB.batch(statements);
   return json({success:true,ready:true,test_mode:true,recipient:"hello@makeyoustop.com",subject:"Your Make You Stop creative package is ready",html,text,creative_count:sections.length,file_count:seen.size,send_enabled:false,send_state:"preview_only"});
@@ -542,7 +542,13 @@ export async function buildDeliveryEmail(request, env) {
   }
   const finishedHtml = finishedFiles.map(file => `<a class="button" href="${escapeHtml(file.url)}">${escapeHtml(file.label)}</a>`).join("");
   const finishedText = finishedFiles.map(file => `${file.label}: ${file.url}`).join("\n");
-  const primaryLabel = finishedFiles.length ? "Open supporting presentation (PDF)" : `Open your ${copy.name}`;
+  // Label the existing isolated native presentation accurately without altering legacy PDF delivery.
+  const nativeOrigins = new Set(["https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","https://make-you-stop-upload.make-you-stop.workers.dev"]);
+  const nativePresentation = env.NATIVE_HOOK_SANDBOX_ENABLED === "true" &&
+    nativeOrigins.has(new URL(request.url).origin) &&
+    new URL(deliveryUrl).origin === new URL(request.url).origin &&
+    /^\/native-(hook|presentation)\/[a-f0-9]{64}$/.test(new URL(deliveryUrl).pathname);
+  const primaryLabel = finishedFiles.length && !nativePresentation ? "Open supporting presentation (PDF)" : `Open your ${copy.name}`;
 
   const openUrl = await makeTrackedUrl(request, env, {
     order_id:body.order_id, job_id:body.job_id || null, link_type:"delivery_open",
@@ -571,8 +577,8 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:24px 14px}.card{background:#111;border:1px solid #2b2b2b;border-radius:24px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.28)}
 .head{background:#111;color:#fff;padding:40px 28px 32px;text-align:center;border-bottom:1px solid #2b2b2b}
 .brand{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;font-weight:800}
-.brand:before{content:"";width:9px;height:9px;border-radius:50%;background:${BRAND.coral}}
-.head h1{font-size:36px;line-height:1.03;margin:20px auto 0;max-width:500px}.head h1 span{color:${BRAND.coral}}
+
+.head h1{font-size:32px;line-height:1.2;margin:20px auto 0;max-width:500px;word-break:normal;overflow-wrap:normal;hyphens:none}.head h1 span{color:${BRAND.coral}}
 .body{padding:30px 28px}.body p{font-size:17px;line-height:1.6;margin:0 0 18px;color:#f2ece7}
 .kicker{font-size:12px;letter-spacing:.14em;font-weight:800;color:${BRAND.coral};text-transform:uppercase;text-align:center;margin-bottom:10px}
 .top3{background:#fff;border:1px solid ${BRAND.line};border-radius:16px;padding:17px 18px;margin:22px 0;font-size:15px;line-height:1.5}
@@ -582,9 +588,9 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .next-card{display:block;border:1px solid #3a3a3a;border-radius:16px;padding:17px 18px;text-decoration:none;color:#fff;background:#1a1a1a}
 .next-card strong{display:block;color:${BRAND.coral};font-size:15px}.next-card small{display:block;font-weight:400;color:#f2ece7;margin-top:6px;font-size:13px;line-height:1.45}
 .footer{text-align:center;color:#756c64;font-size:12px;line-height:1.8;padding:22px 12px}.footer a{color:#756c64}
-@media(max-width:480px){.wrap{padding:0}.card{border-radius:0;border-left:0;border-right:0}.head{padding:32px 22px 26px}.head h1{font-size:32px}.body{padding:26px 22px}.body p{font-size:16px}}
+@media(max-width:480px){.wrap{padding:0}.card{border-radius:0;border-left:0;border-right:0}.head{padding:32px 22px 26px}.head h1{font-size:26px;line-height:1.2}.body{padding:26px 18px}.body p{font-size:16px}}
 </style></head><body><div class="wrap"><div class="card">
-<div class="head"><div class="brand">MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1>${escapeHtml(copy.heading)}</h1></div>
+<div class="head"><div class="brand" style="display:block;text-align:center;"><span aria-hidden="true" style="color:${BRAND.coral};font-size:14px;line-height:1;vertical-align:middle;">&#9679;</span>&nbsp;MAKE YOU STOP</div><div class="kicker">CREATIVE BUILT FOR THE SCROLL.</div><h1 style="word-break:normal;overflow-wrap:normal;hyphens:none;-webkit-hyphens:none;">${escapeHtml(copy.heading)}</h1></div>
 <div class="body"><p>${escapeHtml(copy.intro)}</p><p>${escapeHtml(copy.detail)}</p>
 <a class="button" href="${escapeHtml(openUrl)}">${escapeHtml(primaryLabel)}</a>${finishedHtml}${reviewHtml}
 <div class="next"><h2>What are you creating next?</h2><p>A new idea, a different niche or another creative for your brand? We’re ready when you are.</p>

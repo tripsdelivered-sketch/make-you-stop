@@ -362,14 +362,14 @@ export async function canvaAutofill(request, env) {
       }, new URL(request.url).hostname.startsWith("selling-flow-v1-") ? 200 : 502);
     }
 
-    // Canva autofill is asynchronous. For preview-controlled Make tests, wait here
-    // until the job yields the finished design so downstream Make receives design_id.
+    // Canva autofill is asynchronous in every environment. Wait for the existing
+    // job to yield its finished design before downstream Make extracts design_id.
     const isPreview = new URL(request.url).hostname.startsWith("selling-flow-v1-");
     let finalResult = result;
     let autofillJobId = result?.job?.id || null;
     let autofillStatus = result?.job?.status || null;
 
-    if (isPreview && autofillJobId && autofillStatus === "in_progress") {
+    if (autofillJobId && autofillStatus === "in_progress") {
       const statuses = [autofillStatus];
       const maxAttempts = 12;
       const intervalMs = 1500;
@@ -390,7 +390,7 @@ export async function canvaAutofill(request, env) {
             autofill_job_id:autofillJobId,
             statuses,
             detail:error instanceof Error ? error.message : String(error)
-          },200);
+          },isPreview ? 200 : 502);
         }
 
         autofillStatus = finalResult?.job?.status || "unknown";
@@ -411,11 +411,15 @@ export async function canvaAutofill(request, env) {
           status:autofillStatus,
           statuses,
           canva_error:finalResult?.job?.error || null
-        },200);
+        },isPreview ? 200 : (autofillStatus === "in_progress" ? 504 : 502));
       }
     }
 
     const designId = finalResult?.job?.result?.design?.id || null;
+
+    if (finalResult?.job?.status !== "success" || !designId) {
+      return json({success:false,error:"Canva autofill has no completed design",stage:"autofill_wait",autofill_job_id:autofillJobId,status:finalResult?.job?.status || autofillStatus,canva_error:finalResult?.job?.error || null},isPreview ? 200 : 502);
+    }
 
     return json({
       success:true,

@@ -1,3 +1,7 @@
+import { serveNativeMedia } from "./native_media_access.js";
+import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery, classifyNativeDelivery } from "./native_sandbox_delivery.js";
+import { serveNativeLane } from "./native_lane_access.js";
+import { createNativeHookAccess, serveNativeHook } from "./native_hook_access.js";
 import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js";
 import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
@@ -744,7 +748,7 @@ async function recountEndpoint(request, env, orderId) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, executionContext) {
     const url = new URL(request.url);
     const path = url.pathname;
 
@@ -869,6 +873,24 @@ export default {
 
       if (request.method === "POST" && path === "/api/delivery-email/build") {
         return buildDeliveryEmail(request, env);
+      }
+
+      const nativeMediaMatch = path.match(/^\/native-media\/([a-f0-9]{64})\/(\d{1,3})\/(view|download)$/);
+      if ((request.method === "GET" || request.method === "HEAD") && nativeMediaMatch) return serveNativeMedia(request, env, nativeMediaMatch[1], nativeMediaMatch[2], nativeMediaMatch[3]);
+
+      if (request.method === "POST" && path === "/api/native-delivery/classify") return classifyNativeDelivery(request, env);
+      if (request.method === "POST" && path === "/api/native-delivery/inspect") return inspectNativeLane(request, env);
+      if (request.method === "POST" && path === "/api/native-delivery/prepare") return prepareNativeSandboxDelivery(request, env);
+      if (request.method === "POST" && path === "/api/native-delivery/confirm") return confirmNativeSandboxDelivery(request, env);
+
+      if (request.method === "POST" && path === "/api/presentations/hooks/native-access") {
+        return createNativeHookAccess(request, env);
+      }
+      const nativePresentationMatch = path.match(/^\/native-presentation\/([a-f0-9]{64})$/);
+      if (request.method === "GET" && nativePresentationMatch) return serveNativeLane(request, env, nativePresentationMatch[1]);
+      const nativeHookMatch = path.match(/^\/native-hook\/([a-f0-9]{64})$/);
+      if (request.method === "GET" && nativeHookMatch) {
+        return serveNativeHook(env, nativeHookMatch[1]);
       }
 
       if (request.method === "POST" && path === "/api/presentations/hooks/build") {
@@ -1137,7 +1159,7 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
 
       const expandOrderMatch = path.match(/^\/api\/orders\/([A-Za-z0-9_-]+)\/expand$/);
       if (request.method === "POST" && expandOrderMatch) {
-        return expandOrder(request, env, expandOrderMatch[1]);
+        return expandOrder(request, env, expandOrderMatch[1], executionContext);
       }
 
       if (request.method === "GET" && path === "/intake-start") {

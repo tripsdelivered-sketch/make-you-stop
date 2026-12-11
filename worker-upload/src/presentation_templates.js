@@ -184,13 +184,14 @@ function hookValuePages(niche,platforms,hooks){
 }
 function chooseTop3(hooks,ranks){
   const wanted=[...new Set(arr(ranks).map(Number).filter(n=>Number.isInteger(n)&&n>0))].slice(0,3);
-  const selected=(wanted.length===3?wanted:hooks.slice(0,3).map(h=>h.rank));
+  const selected=(wanted.length===3&&wanted.every(rank=>hooks.some(h=>h.rank===rank))?wanted:hooks.slice(0,3).map(h=>h.rank));
   return selected.map(rank=>hooks.find(h=>h.rank===rank)).filter(Boolean);
 }
 function commonContext(body){
   const ctx=body.creator_context&&typeof body.creator_context==="object"?body.creator_context:{};
   return {
     niche:str(body.niche||ctx.niche,160),
+    audience:str(body.audience||ctx.audience,700),
     platforms:arr(body.platforms||ctx.platforms).map(v=>str(v,80)).filter(Boolean),
     promoted_subject:str(body.promoted_subject||ctx.promoted_subject,300),
     brand_summary:str(body.brand_summary||ctx.brand_summary,900),
@@ -201,12 +202,14 @@ function commonContext(body){
 }
 function buildHookPresentation(body,cfg,context){
   const hooks=arr(body.hooks).map(normaliseHook).filter(h=>h.hook_text);
-  if(hooks.length!==10) return {error:"Hook Pack presentation requires exactly 10 approved hooks",received_hooks:hooks.length};
+  if(hooks.length!==10 || new Set(hooks.map(h=>h.rank)).size!==10 || hooks.some(h=>!Number.isInteger(h.rank)||h.rank<1||h.rank>10)) return {error:"Hook Pack presentation requires exactly 10 approved hooks with unique ranks 1–10",received_hooks:hooks.length};
+  hooks.sort((a,b)=>a.rank-b.rank);
   const top3=chooseTop3(hooks,body.top_3_ranks);
   const ctas=arr(body.cta_starters).map(v=>str(v,350)).filter(Boolean).slice(0,6);
   const usage=arr(body.usage_notes).map(v=>str(v,500)).filter(Boolean).slice(0,8);
   const hero={...visualBrief("hooks",context.niche,context.promoted_subject,context.platforms),asset_id:str(body.hero_visual?.asset_id,100)||null,asset_url:str(body.hero_visual?.asset_url,1200)||null,alt_text:str(body.hero_visual?.alt_text,250)||`${context.niche||"Creator"} social content visual`};
   const pages=[
+    {page_key:"contents",title:"Your 10 Hooks",hooks:hooks.map(h=>({rank:h.rank,hook_text:h.hook_text}))},
     {page_key:"cover",eyebrow:"PERSONALISED CREATIVE",title:"Your Hook Pack",subtitle:"10 personalised hooks built around your niche, message and goal.",...context,badges:["10 hooks","Top 3 highlighted","CTA starters","Usage direction"],hero_visual:hero,footer_line:"Built to make someone feel something, wonder what happens next, and stay for the payoff."},
     {page_key:"your_brief",eyebrow:"YOUR BRIEF",title:"Built for your content.",...context},
     ...hookValuePages(context.niche,context.platforms,hooks),
@@ -215,7 +218,7 @@ function buildHookPresentation(body,cfg,context){
     {page_key:"cta_starters",eyebrow:"CTA STARTERS",title:"Keep the ending natural.",items:ctas},
     {page_key:"usage_direction",eyebrow:"USAGE DIRECTION",title:"How to use this pack.",items:usage,closing:"The goal is not to sound viral. Give the viewer a reason to need the next beat."}
   ];
-  return {pages,hero_visual:hero,canva_data:{...context,top_3_ranks:top3.map(h=>h.rank).join(", "),cta_1:ctas[0]||"",cta_2:ctas[1]||"",cta_3:ctas[2]||"",usage_notes:usage.join("\n"),...Object.fromEntries(hooks.flatMap(h=>{const n=String(h.rank).padStart(2,"0");return [[`hook_${n}_text`,h.hook_text],[`hook_${n}_type`,h.hook_type],[`hook_${n}_why`,h.why_it_may_work],[`hook_${n}_visual`,h.opening_visual_suggestion],[`hook_${n}_platform`,h.platform_note]]}))}};
+  return {pages,hero_visual:hero,canva_data:{...context,niche_platform_line:[context.niche,context.platforms.join(" + ")].filter(Boolean).join("\n"),platform_line:context.platforms.join(" + "),niche_rationale:`These openings are built around ${context.niche||"your brief"} and your intended audience. Test different emotional entry points.`,grounding_note:"Keep claims grounded in your actual experience and approved facts. Reveal the payoff promptly.",top_1_hook_text:top3[0].hook_text,top_2_hook_text:top3[1].hook_text,top_3_hook_text:top3[2].hook_text,top_3_ranks:top3.map(h=>h.rank).join(", "),cta_1:ctas[0]||"",cta_2:ctas[1]||"",cta_3:ctas[2]||"",usage_notes:usage.join("\n"),...Object.fromEntries(hooks.flatMap(h=>{const n=String(h.rank).padStart(2,"0");return [[`contents_hook_${n}`,h.hook_text],[`hook_${n}_text`,h.hook_text],[`hook_${n}_type`,h.hook_type],[`hook_${n}_why`,h.why_it_may_work],[`hook_${n}_visual`,h.opening_visual_suggestion],[`hook_${n}_platform`,h.platform_note]]}))}};
 }
 function buildGenericPresentation(productKey,body,cfg,context){
   const hero={...visualBrief(productKey,context.niche,context.promoted_subject,context.platforms),asset_id:str(body.hero_media?.asset_id,100)||null,asset_url:str(body.hero_media?.asset_url,1200)||null,alt_text:str(body.hero_media?.alt_text,250)||`${cfg.display_name} preview`};

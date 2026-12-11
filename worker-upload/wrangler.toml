@@ -4,9 +4,12 @@ main = "src/index.js"
 compatibility_date = "2026-10-27"
 
 [vars]
+# Controlled paid-Sandbox delivery only; canonical test payment checks and fixed test recipient are enforced in code.
+NATIVE_HOOK_SANDBOX_ENABLED = "true"
 MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u1gj2f2rju"
 
 [previews.vars]
+NATIVE_HOOK_SANDBOX_ENABLED = "true"
 MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u1gj2f2rju"
 
 [[previews.r2_buckets]]
@@ -32,3 +35,7 @@ database_id = "128d8fa8-7282-4881-94d7-0eb3470223ce"
 
 [previews.stream]
 binding = "STREAM"
+
+# Controlled Layer 1 Sandbox release: 2026-12-08
+
+# Controlled Canva completion correction deployment: 2026-12-10
