@@ -1209,8 +1209,8 @@ export async function expandOrder(request, env, orderId, executionContext = null
     ? {required:true, status:"awaiting_materials", order_id:orderId, job_id:pendingPrimary.results[0].job_id, asset_status:assetBrief.asset_status || "reference_only", session_endpoint:"/api/upload-sessions", production_released:false}
     : null;
   // Persist ingress receipt before starting the separate production dispatch.
-  // Only the explicitly enabled preview uses deferred dispatch; existing callers retain their contract.
-  const deferDispatch = env.NATIVE_HOOK_SANDBOX_ENABLED === "true" && new URL(request.url).hostname === "layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev" && typeof executionContext?.waitUntil === "function";
+  // Only the explicitly enabled Sandbox origins use deferred dispatch; other callers retain their contract.
+  const deferDispatch = env.NATIVE_HOOK_SANDBOX_ENABLED === "true" && ["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"].includes(new URL(request.url).hostname) && typeof executionContext?.waitUntil === "function";
   let productionDispatch = [];
 
   if (safeId(body.stripe_event_id)) {
