@@ -3,8 +3,8 @@
 import { canonicalPaidRow } from "./native_sandbox_delivery.js";
 import { renderApprovedPresentation } from "./presentation_native.js";
 import { PRESENTATION_TEMPLATES } from "./presentation_templates.js";
-const host="layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
-const enabled=(request,env)=>env.NATIVE_HOOK_SANDBOX_ENABLED==="true"&&new URL(request.url).hostname===host;
+const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
+const enabled=(request,env)=>env.NATIVE_HOOK_SANDBOX_ENABLED==="true"&&hosts.has(new URL(request.url).hostname);
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))),b=>b.toString(16).padStart(2,"0")).join("");
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
 const table=env=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_lane_access (
@@ -17,7 +17,7 @@ export async function storeNativeLane(request,env,b,view){
  const row=await canonicalPaidRow(env,b);
  if(!row||row.job_status!=="complete")throw Error("Completed paid Sandbox job required");
  const contract={template_key:PRESENTATION_TEMPLATES[b.product_key].template_key,native_view:view};
- const html=renderApprovedPresentation(contract);
+ const html=renderApprovedPresentation(contract,new URL(request.url).origin);
  const snapshot=JSON.stringify(contract);
  if(html.length>500000||snapshot.length>500000)throw Error("Presentation too large");
  const digest=await hash(html);
@@ -42,6 +42,6 @@ export async function serveNativeLane(request,env,raw){
  if(!object)return missing();
  const html=await object.text();
  if(await hash(html)!==row.r2_key.slice(prefix.length,-5))return missing();
- const origin="https://"+host;
+ const origin=new URL(request.url).origin;
  return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow, noarchive","Content-Security-Policy":"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src "+origin+"/native-media/; media-src "+origin+"/native-media/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
 }
