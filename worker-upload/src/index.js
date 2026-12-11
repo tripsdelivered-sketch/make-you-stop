@@ -1,3 +1,4 @@
+import { authorizeProductionExecution } from "./production_execution_gate.js";
 import { verifiedImageManifest } from "./image_manifest.js";
 import { serveNativeMedia } from "./native_media_access.js";
 import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery, classifyNativeDelivery } from "./native_sandbox_delivery.js";
@@ -1212,6 +1213,8 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
       if (request.method === "GET" && jobContextMatch) {
         return jobContext(request, env, jobContextMatch[1]);
       }
+
+      if (request.method === "POST" && path === "/api/production/authorize-execution") return authorizeProductionExecution(request, env);
 
       const productionClaimMatch = path.match(/^\/api\/jobs\/([A-Za-z0-9_-]+)\/claim$/);
       if (request.method === "POST" && productionClaimMatch) {
