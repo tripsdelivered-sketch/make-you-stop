@@ -223,6 +223,54 @@ export async function upsertCreatorBrandProfile(request, env) {
   return json({ success:true, profile_id:profileId });
 }
 
+// Read-only operational overview; paginate by order ID, including paid orders with no jobs.
+export async function paidOrderOverview(request, env) {
+  const e=auth(request,env); if(e)return e;
+  const url=new URL(request.url);
+  const after=url.searchParams.get("after") || "";
+  if(after && !safeId(after))return json({success:false,error:"Invalid cursor"},400);
+  const requested=Number(url.searchParams.get("limit") || 25);
+  const limit=Number.isFinite(requested)?Math.min(50,Math.max(1,Math.floor(requested))):25;
+  if(!await tableExists(env,"orders"))return json({success:true,orders:[],next_cursor:null});
+  const orders=(await env.DB.prepare("SELECT order_id,customer_id,brand_id,product_key,payment_status FROM orders WHERE payment_status='paid' AND order_id>? ORDER BY order_id LIMIT ?").bind(after,limit+1).all()).results || [];
+  const page=orders.slice(0,limit);
+  const tables={};
+  for(const name of ["job_context","checkout_payment_records","production_dispatch_attempts","native_sandbox_send_reservations","delivery_events","tracked_links"]){
+    tables[name]=await tableExists(env,name);
+  }
+  const results=[];
+  for(const order of page){
+    const read=async(table,sql)=>tables[table]?(await env.DB.prepare(sql).bind(order.order_id).all()).results || []:[];
+    const [jobs,payments,attempts,reservations,events,links]=await Promise.all([
+      read("job_context","SELECT job_id,product_key,job_role,status,intake_status,production_claim_id,production_claimed_at,created_at,updated_at FROM job_context WHERE order_id=? ORDER BY sequence_index"),
+      read("checkout_payment_records","SELECT checkout_session_id,payment_status,livemode,currency,amount_total FROM checkout_payment_records WHERE order_id=?"),
+      read("production_dispatch_attempts","SELECT attempt_id,job_id,stage,reason,http_status,created_at,updated_at,submitted_at,acknowledged_at FROM production_dispatch_attempts WHERE order_id=? ORDER BY created_at,attempt_id"),
+      read("native_sandbox_send_reservations","SELECT job_id,state,provider_message_id,created_at FROM native_sandbox_send_reservations WHERE order_id=?"),
+      read("delivery_events","SELECT job_id,event_type,created_at FROM delivery_events WHERE order_id=? ORDER BY created_at"),
+      read("tracked_links","SELECT link_type,click_count,last_clicked_at FROM tracked_links WHERE order_id=?")
+    ]);
+    const exceptions=[];
+    if(!payments.some(p=>p.payment_status==="paid"))exceptions.push("payment_record_missing");
+    if(!jobs.length)exceptions.push("no_jobs");
+    const tracking=jobs.map(j=>{
+      const a=attempts.filter(a=>a.job_id===j.job_id);
+      const reservation=reservations.find(r=>r.job_id===j.job_id);
+      const confirmed=reservation?.state==="sent" || events.some(e=>e.job_id===j.job_id && e.event_type==="test_email_sent");
+      const acknowledged=a.some(x=>x.acknowledged_at);
+      const age=j.production_claimed_at?Math.floor((Date.now()-Date.parse(j.production_claimed_at.replace(" ","T")+(j.production_claimed_at.endsWith("Z")?"":"Z")))/1000):null;
+      const reasons=[];
+      if(j.status==="production_claimed" && (!Number.isFinite(age)||age>=300))reasons.push(acknowledged?"acknowledged_production_overdue":"claim_receipt_unconfirmed");
+      if(j.status==="production_ready" && a.some(x=>x.submitted_at))reasons.push("ready_with_previous_submission");
+      if(reservation && !confirmed)reasons.push("email_reservation_unconfirmed");
+      if(j.status==="complete" && j.job_role==="primary" && !confirmed)reasons.push("delivery_confirmation_not_recorded");
+      for(const reason of reasons)exceptions.push(j.job_id+":"+reason);
+      return {...j,claim_age_seconds:Number.isFinite(age)?age:null,make_http_acknowledged:acknowledged,dispatch_attempts:a,email_reservation:reservation||null,email_confirmation_recorded:confirmed,exceptions:reasons};
+    });
+    results.push({...order,payment_records:payments,jobs:tracking,delivery_events:events,tracked_links:links,exceptions,attention_required:exceptions.length>0});
+  }
+  return json({success:true,orders:results,next_cursor:orders.length>limit?page[page.length-1].order_id:null,tracking_tables:tables,scope:"paid_orders",delivery_confirmation_is_not_inbox_receipt:true});
+}
+
 export async function orderTrace(request, env, orderId) {
   const e = auth(request, env); if (e) return e;
   await ensureTables(env);
