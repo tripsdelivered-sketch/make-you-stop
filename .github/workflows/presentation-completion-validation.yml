@@ -1,0 +1,20 @@
+name: Presentation completion validation
+on:
+  push:
+    branches: [layer1-completion-registration-20261212]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parse and run isolated fixtures
+        run: |
+          for f in worker-upload/src/*.js; do node --input-type=module --check < "$f" || exit 1; done
+          node --experimental-default-type=module worker-upload/tests/presentation_completion.test.mjs
+          node --experimental-default-type=module worker-upload/tests/image_manifest.test.mjs
+          node --experimental-default-type=module worker-upload/tests/production_execution_gate.test.mjs
