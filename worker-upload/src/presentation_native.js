@@ -31,10 +31,10 @@ const back = () => '<nav class="nav"><a href="#contents">← All 10 Hooks</a><a 
 const link = (id,label) => '<a href="#'+esc(id)+'">'+esc(label)+'</a>';
 const shell = (title,body) => '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'+css+mobileCss+'</style></head><body><main>'+body+'</main>'+interactionScript+'</body></html>';
 
-export function renderApprovedPresentation(contract) {
+export function renderApprovedPresentation(contract, mediaOrigin = "https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev") {
   const p=contract?.presentation ?? contract;
   if(!p) throw new Error("Presentation required");
-  if(p.template_key!==PRESENTATION_TEMPLATES.hooks.template_key) return renderLanePresentation(p);
+  if(p.template_key!==PRESENTATION_TEMPLATES.hooks.template_key) return renderLanePresentation(p,mediaOrigin);
   const pages=list(p.pages);
   const hooks=pages.filter(x=>/^hook_\d{2}$/.test(x?.page_key||"")).sort((a,b)=>a.rank-b.rank);
   if(hooks.length!==10 || hooks.some((h,i)=>h.rank!==i+1 || h.page_key!=="hook_"+n2(i+1)||!text(h.hook_text)||!text(h.why_it_may_work)||!text(h.opening_visual_suggestion)||!text(h.platform_note))) throw new Error("Exactly ten complete approved hooks required");
@@ -81,7 +81,7 @@ const laneViews = {
 const footerLinks=()=>'<nav class="site-links" aria-label="Make You Stop website"><a href="https://makeyoustop.com/" target="_blank" rel="noopener noreferrer">Make You Stop</a><a href="https://makeyoustop.com/#shop" target="_blank" rel="noopener noreferrer">Create something new</a><a href="https://makeyoustop.com/#brand-path" target="_blank" rel="noopener noreferrer">Explore Brand / UGC</a><a href="https://makeyoustop.com/#terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a><a href="https://makeyoustop.com/#refund-policy" target="_blank" rel="noopener noreferrer">Refund Policy</a><a href="https://makeyoustop.com/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></nav>';
 const exact=v=>typeof v==="string"&&v.trim()&&v.length<=30000;
 const verifiedPath=v=>typeof v==="string"&&/^\/native-media\/[a-f0-9]{64}\/[0-9]{1,3}\/(view|download)$/.test(v);
-function renderLanePresentation(p){
+function renderLanePresentation(p,mediaOrigin){
  const key=Object.keys(laneViews).find(k=>PRESENTATION_TEMPLATES[k].template_key===p.template_key);
  const spec=laneViews[key], v=p.native_view;
  if(!spec||!v||v.version!==1||v.channel!=="website"||!exact(v.niche)||!exact(v.platform))throw Error("Approved native lane contract required");
@@ -99,7 +99,7 @@ function renderLanePresentation(p){
  if(key==="guide_ebook"&&!v.primary.length)throw Error("Guide contents required");
  let n=0;
  const draw=b=>{const cid="copy-lane-"+(++n);return '<div class="card"><h3>'+esc(b.title)+'</h3><p>'+esc(b.body)+'</p>'+(b.copyable?'<div class="copy-tools"><label for="'+cid+'">Copy-ready wording</label><textarea readonly id="'+cid+'">'+esc(b.body)+'</textarea><button type="button" data-copy="'+cid+'">Copy wording</button><span class="copy-status" role="status" aria-live="polite"></span></div>':'')+'</div>'};
- const mediaOrigin="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
+ if(!["https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","https://make-you-stop-upload.make-you-stop.workers.dev"].includes(mediaOrigin))throw Error("Unapproved media origin");
  const drawMedia=m=>'<div class="card"><h3>'+esc(m.label)+'</h3>'+(m.kind==="image"?'<img class="hero" alt="'+esc(m.label)+'" src="'+esc(mediaOrigin+m.view_path)+'">':m.kind==="video"?'<video class="hero" controls playsinline preload="metadata" src="'+esc(mediaOrigin+m.view_path)+'"></video>':'')+'<a class="media-download" href="'+esc(mediaOrigin+m.download_path)+'" target="_blank" rel="noopener noreferrer">Download '+esc(m.label)+' ↓</a></div>';
  const home=()=>'<nav class="nav">'+link("contents","← Your creative")+'</nav>';
  let out=page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+media.map(drawMedia).join("")+v.primary.map(draw).join(""));
