@@ -748,7 +748,7 @@ async function recountEndpoint(request, env, orderId) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, executionContext) {
     const url = new URL(request.url);
     const path = url.pathname;
 
@@ -1159,7 +1159,7 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
 
       const expandOrderMatch = path.match(/^\/api\/orders\/([A-Za-z0-9_-]+)\/expand$/);
       if (request.method === "POST" && expandOrderMatch) {
-        return expandOrder(request, env, expandOrderMatch[1]);
+        return expandOrder(request, env, expandOrderMatch[1], executionContext);
       }
 
       if (request.method === "GET" && path === "/intake-start") {
