@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { authorizeProductionExecution } from "../src/production_execution_gate.js";
 const body={test_mode:true,order_id:"ord_fixture",job_id:"job_fixture",deliverable_id:"del_fixture",product_key:"image_words"};
 const request=(b=body,auth="Bearer fixture")=>new Request("https://make-you-stop-upload.make-you-stop.workers.dev/api/production/authorize-execution",{method:"POST",headers:{Authorization:auth,"Content-Type":"application/json"},body:JSON.stringify(b)});
-let granted=false,eligible=true;
-const env={NATIVE_HOOK_SANDBOX_ENABLED:"true",UPLOAD_SECRET:"fixture",DB:{prepare(sql){if(sql.startsWith("CREATE"))return {run:async()=>({})};assert.match(sql,/INSERT OR IGNORE/);assert.match(sql,/production_claimed/);assert.match(sql,/p.livemode=0/);assert.match(sql,/a.submitted_at IS NOT NULL/);return {bind(...args){assert.deepEqual(args,["job_fixture","ord_fixture","del_fixture","image_words",900]);return {run:async()=>{if(!eligible||granted)return {meta:{changes:0}};granted=true;return {meta:{changes:1}}}}}}}}};
+const granted=new Set(); let eligible=true;
+const env={NATIVE_HOOK_SANDBOX_ENABLED:"true",UPLOAD_SECRET:"fixture",DB:{prepare(sql){if(sql.startsWith("CREATE"))return {run:async()=>({})};assert.match(sql,/INSERT OR IGNORE/);assert.match(sql,/production_claimed/);assert.match(sql,/p.livemode=0/);assert.match(sql,/a.submitted_at IS NOT NULL/);return {bind(...args){assert.equal(args[3],"image_words");assert.equal(args[4],900);return {run:async()=>{if(!eligible||granted.has(args[0]))return {meta:{changes:0}};granted.add(args[0]);return {meta:{changes:1}}}}}}}}};
 assert.equal((await authorizeProductionExecution(request(body,"wrong"),env)).status,401);
 assert.equal((await (await authorizeProductionExecution(request({...body,test_mode:false}),env)).json()).execution_allowed,false);
 eligible=false;
@@ -13,4 +13,8 @@ const outcomes=await Promise.all([1,2,3].map(async()=> (await authorizeProductio
 assert.equal(outcomes.filter(x=>x.execution_allowed===true).length,1);
 assert.equal(outcomes.filter(x=>x.execution_allowed===false).length,2);
 assert.equal((await authorizeProductionExecution(request(),{...env,DB:{prepare(){throw Error("unavailable")}}})).status,503);
-console.log("Execution permission fixture checks passed");
+// A distinct paid order/job for a returning purchaser is independently eligible.
+const repeat={...body,job_id:"job_repeat",order_id:"ord_repeat",deliverable_id:"del_repeat"};
+assert.equal((await (await authorizeProductionExecution(request(repeat),env)).json()).execution_allowed,true);
+assert.equal((await (await authorizeProductionExecution(request(repeat),env)).json()).execution_allowed,false);
+console.log("Execution permission and independent repeat-order fixture checks passed");
