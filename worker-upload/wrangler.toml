@@ -39,3 +39,7 @@ binding = "STREAM"
 # Controlled Layer 1 Sandbox release: 2026-12-08
 
 # Controlled Canva completion correction deployment: 2026-12-10
+
+# Periodic recovery of eligible unclaimed paid Sandbox jobs.
+[triggers]
+crons = ["*/5 * * * *"]
