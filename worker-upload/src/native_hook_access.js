@@ -20,7 +20,7 @@ const paid=async(env,o,j,d)=>env.DB.prepare(`SELECT v.content_json FROM delivera
  AND o.product_key='hooks' AND o.expected_deliverables=1 AND p.livemode=0 AND p.payment_status='paid'
  AND p.currency='usd' AND p.amount_total=1900 AND p.checkout_session_id LIKE 'cs_test_%'`).bind(o,j,d).first();
 export async function createNativeHookAccess(request,env){
- if(!enabled(env)||new URL(request.url).hostname!=="layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev")return json({success:false,error:"Native Sandbox access disabled"},503);
+ if(!enabled(env)||!["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"].includes(new URL(request.url).hostname))return json({success:false,error:"Native Sandbox access disabled"},503);
  if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,error:"Unauthorized"},401);
  let b;try{b=await request.json()}catch{return json({success:false,error:"Invalid JSON"},400)}
  if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(id))return json({success:false,error:"Invalid Sandbox request"},400);
