@@ -1239,9 +1239,13 @@ export async function expandOrder(request, env, orderId, executionContext = null
       AND (production_claim_id IS NULL OR production_claim_id='')`).bind(orderId).run();
     // A dispatch claim is still acquired atomically by the existing dispatcher.
     // A lost webhook response remains an uncertain outcome, not permission to replay.
-    executionContext.waitUntil(dispatchReadyJobsToMake(env, orderId).then(results => {
-      console.log("sandbox_deferred_dispatch", JSON.stringify({order_id:orderId,results}));
-    }).catch(() => { console.error("sandbox_deferred_dispatch_failed", orderId); }));
+    // When the durable dispatcher is enabled, let the scheduled invocation own
+    // the entire claim-to-submission lifecycle; do not race a short-lived HTTP task.
+    if (env.SANDBOX_DISPATCH_SWEEP_ENABLED !== "true") {
+      executionContext.waitUntil(dispatchReadyJobsToMake(env, orderId).then(results => {
+        console.log("sandbox_deferred_dispatch", JSON.stringify({order_id:orderId,results}));
+      }).catch(() => { console.error("sandbox_deferred_dispatch_failed", orderId); }));
+    }
   } else {
     productionDispatch = await dispatchReadyJobsToMake(env, orderId);
   }
@@ -1263,7 +1267,7 @@ export async function expandOrder(request, env, orderId, executionContext = null
     storefront_intake: storefrontIntake,
     ...(uploadHandoff ? { upload_handoff: uploadHandoff } : {}),
     production_dispatch: productionDispatch,
-    production_dispatch_state: deferDispatch ? "scheduled_not_confirmed" : "attempted",
+    production_dispatch_state: deferDispatch ? (env.SANDBOX_DISPATCH_SWEEP_ENABLED === "true" ? "durably_queued" : "scheduled_not_confirmed") : "attempted",
     jobs: responseJobs
   });
 }
@@ -1546,9 +1550,13 @@ export async function jobContext(request, env, jobId) {
 
 
 export async function claimProductionJob(request, env, jobId) {
+  return claimProductionJobInternal(request, env, jobId, false);
+}
+
+async function claimProductionJobInternal(request, env, jobId, tablesReady) {
   const authError = auth(request, env);
   if (authError) return authError;
-  await ensureTables(env);
+  if (!tablesReady) await ensureTables(env);
   if (!safeId(jobId)) return json({ success: false, error: "Invalid job_id" }, 400);
 
   const body = await readJson(request).catch(() => null);
@@ -1668,10 +1676,10 @@ export async function previewReviewedProductionContext(request, env, reviewedAss
   return buildProductionContext(request, env, reviewed.job_id, reviewed);
 }
 
-async function buildProductionContext(request, env, jobId, reviewedAssets) {
+async function buildProductionContext(request, env, jobId, reviewedAssets, tablesReady = false) {
   const authError = auth(request, env);
   if (authError) return authError;
-  await ensureTables(env);
+  if (!tablesReady) await ensureTables(env);
   if (!safeId(jobId)) return json({ success: false, error: "Invalid job_id" }, 400);
 
   const job = await env.DB.prepare("SELECT * FROM job_context WHERE job_id = ?").bind(jobId).first();
@@ -1892,7 +1900,8 @@ async function dispatchProductionJobToMake(env, jobId, reconciledRecovery = fals
     headers: internalHeaders,
     body: JSON.stringify({ claim_id: claimId })
   });
-  const claimResponse = await claimProductionJob(claimRequest, env, jobId);
+  // Every dispatcher entry (order expansion, scheduled sweep, explicit recovery) initializes commerce tables first.
+  const claimResponse = await claimProductionJobInternal(claimRequest, env, jobId, true);
   const claimPayload = await claimResponse.json().catch(() => ({}));
 
   if (!claimResponse.ok || claimPayload?.claimed_now !== true) {
@@ -1913,7 +1922,7 @@ async function dispatchProductionJobToMake(env, jobId, reconciledRecovery = fals
       method: "GET",
       headers: { "Authorization": `Bearer ${env.UPLOAD_SECRET}` }
     });
-    const contextResponse = await productionContext(contextRequest, env, jobId);
+    const contextResponse = await buildProductionContext(contextRequest, env, jobId, null, true);
     const productionPayload = await contextResponse.json().catch(() => null);
 
     if (!contextResponse.ok || !productionPayload || productionPayload.contract !== "production_context_v1") {
