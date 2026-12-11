@@ -1823,6 +1823,27 @@ async function rollbackProductionClaim(env, jobId, claimId) {
   `).bind(jobId, claimId).run();
 }
 
+// Durable attempt evidence in the existing D1 database. No payloads, credentials or raw provider errors are stored.
+export async function ensureDispatchTracking(env) {
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS production_dispatch_attempts (
+      attempt_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT NOT NULL,
+      claim_id TEXT NOT NULL, stage TEXT NOT NULL, reason TEXT, http_status INTEGER,
+      created_at TEXT NOT NULL DEFAULT(datetime('now')), updated_at TEXT NOT NULL DEFAULT(datetime('now')),
+      submitted_at TEXT, acknowledged_at TEXT
+    )`),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dispatch_attempt_order ON production_dispatch_attempts(order_id,created_at)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_dispatch_attempt_job ON production_dispatch_attempts(job_id,created_at)")
+  ]);
+}
+
+async function dispatchStage(env,attemptId,stage,reason=null,httpStatus=null) {
+  await env.DB.prepare(`UPDATE production_dispatch_attempts SET stage=?,reason=?,http_status=?,updated_at=datetime('now'),
+    submitted_at=CASE WHEN ?='submitting' THEN COALESCE(submitted_at,datetime('now')) ELSE submitted_at END,
+    acknowledged_at=CASE WHEN ?='acknowledged' THEN COALESCE(acknowledged_at,datetime('now')) ELSE acknowledged_at END
+    WHERE attempt_id=?`).bind(stage,reason,httpStatus,stage,stage,attemptId).run();
+}
+
 async function dispatchProductionJobToMake(env, jobId) {
   if (!env.MAKE_PRODUCTION_INGRESS_URL || !env.MAKE_PRODUCTION_INGRESS_API_KEY) {
     return { job_id: jobId, dispatched: false, skipped: true, reason: "make_ingress_not_configured" };
@@ -1844,6 +1865,9 @@ async function dispatchProductionJobToMake(env, jobId) {
     return {job_id:jobId,dispatched:false,skipped:true,reason:"registered_paid_sandbox_required"};
   }
   const claimId = `production_${jobId}`;
+  await ensureDispatchTracking(env);
+  const attemptId = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO production_dispatch_attempts(attempt_id,order_id,job_id,claim_id,stage) SELECT ?,order_id,job_id,?,'pending' FROM job_context WHERE job_id=?").bind(attemptId,claimId,jobId).run();
   const internalHeaders = {
     "Authorization": `Bearer ${env.UPLOAD_SECRET}`,
     "Content-Type": "application/json"
@@ -1858,6 +1882,7 @@ async function dispatchProductionJobToMake(env, jobId) {
   const claimPayload = await claimResponse.json().catch(() => ({}));
 
   if (!claimResponse.ok || claimPayload?.claimed_now !== true) {
+    await dispatchStage(env,attemptId,"skipped",claimPayload?.idempotent_replay ? "already_claimed" : "claim_not_acquired",claimResponse.status);
     return {
       job_id: jobId,
       dispatched: false,
@@ -1869,6 +1894,7 @@ async function dispatchProductionJobToMake(env, jobId) {
 
   let makeSubmissionAttempted = false;
   try {
+    await dispatchStage(env,attemptId,"claimed");
     const contextRequest = new Request(`https://internal.invalid/api/jobs/${jobId}/production-context`, {
       method: "GET",
       headers: { "Authorization": `Bearer ${env.UPLOAD_SECRET}` }
@@ -1877,6 +1903,7 @@ async function dispatchProductionJobToMake(env, jobId) {
     const productionPayload = await contextResponse.json().catch(() => null);
 
     if (!contextResponse.ok || !productionPayload || productionPayload.contract !== "production_context_v1") {
+      await dispatchStage(env,attemptId,"failed_before_submission","production_context_failed",contextResponse.status);
       await rollbackProductionClaim(env, jobId, claimId);
       return {
         job_id: jobId,
@@ -1888,6 +1915,7 @@ async function dispatchProductionJobToMake(env, jobId) {
 
     // After attempting submission, a lost or unsuccessful response does not
     // prove that Make failed to receive the job. Keep its claim for review.
+    await dispatchStage(env,attemptId,"submitting");
     makeSubmissionAttempted = true;
     const makeResponse = await fetch(env.MAKE_PRODUCTION_INGRESS_URL, {
       method: "POST",
@@ -1899,6 +1927,7 @@ async function dispatchProductionJobToMake(env, jobId) {
     });
 
     if (!makeResponse.ok) {
+      await dispatchStage(env,attemptId,"uncertain","make_http_error",makeResponse.status);
       return {
         job_id: jobId,
         dispatched: false,
@@ -1909,16 +1938,20 @@ async function dispatchProductionJobToMake(env, jobId) {
       };
     }
 
+    await dispatchStage(env,attemptId,"acknowledged",null,makeResponse.status);
     return {
       job_id: jobId,
       dispatched: true,
+      attempt_id: attemptId,
       claim_id: claimId,
       make_status: makeResponse.status
     };
   } catch (error) {
     if (makeSubmissionAttempted) {
+      await dispatchStage(env,attemptId,"uncertain","submission_exception").catch(()=>{});
       return {job_id:jobId,dispatched:false,reason:"make_ingress_outcome_uncertain",review_required:true,claim_id:claimId};
     }
+    await dispatchStage(env,attemptId,"failed_before_submission","context_or_tracking_exception").catch(()=>{});
     await rollbackProductionClaim(env, jobId, claimId);
     return {job_id:jobId,dispatched:false,reason:"production_context_error"};
   }
@@ -1943,6 +1976,14 @@ export async function redispatchProductionJob(request, env, jobId) {
 
   if (!current) return json({ success: false, error: "Job context not found" }, 404);
 
+  // Recovery is an explicit operator action after external reconciliation, never an automatic uncertain retry.
+  if (body?.receipt_reconciled !== true || body?.recovery_reason !== "confirmed_not_received") {
+    return json({success:false,error:"Confirm no execution or queued receipt before recovery"},409);
+  }
+  await ensureDispatchTracking(env);
+  const prior = await env.DB.prepare("SELECT 1 FROM production_dispatch_attempts WHERE job_id=? AND stage='acknowledged' LIMIT 1").bind(jobId).first();
+  if (prior) return json({success:false,error:"Acknowledged submission cannot be redispatched"},409);
+
   if (current.status !== "production_claimed" || current.production_claim_id !== expectedClaimId) {
     return json({
       success: false,
@@ -1953,7 +1994,7 @@ export async function redispatchProductionJob(request, env, jobId) {
     }, 409);
   }
 
-  await env.DB.prepare(`
+  const reset = await env.DB.prepare(`
     UPDATE job_context
     SET status='production_ready',
         production_claim_id=NULL,
@@ -1963,6 +2004,7 @@ export async function redispatchProductionJob(request, env, jobId) {
       AND status='production_claimed'
       AND production_claim_id=?
   `).bind(jobId, expectedClaimId).run();
+  if (Number(reset.meta?.changes || 0)!==1) return json({success:false,error:"Recovery claim changed"},409);
 
   const result = await dispatchProductionJobToMake(env, jobId);
   return json({
