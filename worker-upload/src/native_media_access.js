@@ -14,7 +14,7 @@ const table=env=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_media_access 
 const kinds={image_words:"image",video_reel:"video",guide_ebook:"document",storyboard_showcase:"image"};
 // Showcase uses completed, numbered PNG components in the existing R2 showcase namespace.
 // Do not interpret text frame descriptions or presentation PDFs as visual assets.
-async function verifiedFiles(env,b){
+export async function verifiedFiles(env,b){
  if(b.product_key!=="storyboard_showcase")return inspectFinishedFiles(env,b,b.product_key);
  const {results}=await env.DB.prepare("SELECT component_id,r2_key,mime_type,content_json FROM deliverable_components WHERE order_id=? AND job_id=? AND deliverable_id=? AND component_type='showcase_frame' AND status='completed'").bind(b.order_id,b.job_id,b.deliverable_id).all();
  if(!Array.isArray(results)||results.length<3||results.length>5)throw Error("Expected 3–5 completed showcase frames");
