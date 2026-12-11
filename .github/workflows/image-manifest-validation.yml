@@ -1,7 +1,7 @@
 name: Image manifest validation
 on:
   push:
-    branches: [layer1-image-manifest-repair-20261211]
+    branches: [layer1-image-manifest-repair-20261211, layer1-execution-gate-20261211]
 permissions:
   contents: read
 jobs:
@@ -15,3 +15,5 @@ jobs:
       - run: |
           for f in worker-upload/src/*.js; do node --input-type=module --check < "$f" || exit 1; done
           node --experimental-default-type=module worker-upload/tests/image_manifest.test.mjs
+
+          node --experimental-default-type=module worker-upload/tests/production_execution_gate.test.mjs
