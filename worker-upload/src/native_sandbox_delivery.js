@@ -1,3 +1,4 @@
+import { verifiedImageManifest } from "./image_manifest.js";
 // Shared paid-Sandbox delivery gate. No live payment or email sender is enabled.
 import { inspectFinishedFiles, buildDeliveryEmail, recordDeliveryEvent } from "./delivery_experience.js";
 import { createNativeHookAccess } from "./native_hook_access.js";
@@ -98,6 +99,22 @@ export async function prepareNativeSandboxDelivery(request,env){
   // These persisted contracts must be populated by the existing authenticated production handoff.
   let stored;
   try{stored=JSON.parse(row.content_json||"null")}catch{return json({success:false,error:"Stored approved output invalid"},422)}
+  // A previously completed image job may have an all-empty manifest from the old handoff.
+  // Recover only from its canonical R2 components; never generate or accept caller file URLs.
+  if(b.product_key==="image_words" && Array.isArray(stored?.images) &&
+    stored.images.every(x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===0)){
+   try{
+    const repaired=await verifiedImageManifest(env,b,stored);
+    const updated=await env.DB.prepare(`UPDATE deliverables SET content_json=?
+      WHERE order_id=? AND job_id=? AND deliverable_id=? AND deliverable_type='image_words'
+      AND status='completed' AND content_json=?
+      AND NOT EXISTS (SELECT 1 FROM native_sandbox_send_reservations WHERE job_id=?)
+      AND NOT EXISTS (SELECT 1 FROM delivery_events WHERE order_id=? AND job_id=? AND event_type='test_email_sent')`)
+      .bind(JSON.stringify(repaired),b.order_id,b.job_id,b.deliverable_id,row.content_json,b.job_id,b.order_id,b.job_id).run();
+    if(updated.meta?.changes!==1)return json({success:false,error:"Image manifest changed; reconcile before retry",send_allowed:false},409);
+    stored=repaired;
+   }catch{return json({success:false,error:"Completed Image / Words files require reconciliation",send_allowed:false},409)}
+  }
   // The authenticated existing Make production handoff may provide structured_content.
   // Store it separately from the completed file manifest; immutable per canonical job.
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_approved_outputs (
