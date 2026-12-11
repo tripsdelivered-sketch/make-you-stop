@@ -6,7 +6,7 @@ import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js"
 import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
 import { ensureCoreSchema } from "./core_schema.js";
-import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, previewReviewedProductionContext, redispatchProductionJob, readyJobs, commerceStatus } from "./commerce_orchestration.js";
+import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, previewReviewedProductionContext, redispatchProductionJob, readyJobs, commerceStatus, sweepReadyProductionJobs } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
 import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload, claimUploadInvitation, confirmUploadInvitation, approveUploadedMaterials, reviewedAssetContext } from "./customer_uploads.js";
@@ -748,6 +748,12 @@ async function recountEndpoint(request, env, orderId) {
 }
 
 export default {
+  async scheduled(controller, env, executionContext) {
+    // Only the explicitly enabled Sandbox deployment runs this bounded sweep.
+    executionContext.waitUntil(sweepReadyProductionJobs(env).then(result => {
+      console.log("sandbox_production_sweep", JSON.stringify(result));
+    }).catch(() => { console.error("sandbox_production_sweep_failed"); }));
+  },
   async fetch(request, env, executionContext) {
     const url = new URL(request.url);
     const path = url.pathname;
