@@ -1210,7 +1210,7 @@ export async function expandOrder(request, env, orderId, executionContext = null
     : null;
   // Persist ingress receipt before starting the separate production dispatch.
   // Only the explicitly enabled Sandbox origins use deferred dispatch; other callers retain their contract.
-  const deferDispatch = env.NATIVE_HOOK_SANDBOX_ENABLED === "true" && ["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"].includes(new URL(request.url).hostname) && typeof executionContext?.waitUntil === "function";
+  const deferDispatch = order.payment_status === "paid" && typeof recordedSession === "string" && recordedSession.startsWith("cs_test_") && env.NATIVE_HOOK_SANDBOX_ENABLED === "true" && ["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"].includes(new URL(request.url).hostname) && typeof executionContext?.waitUntil === "function";
   let productionDispatch = [];
 
   if (safeId(body.stripe_event_id)) {
