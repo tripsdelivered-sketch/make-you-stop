@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { verifiedImageManifest } from "../src/image_manifest.js";
+const ids={order_id:"ord_fixture",job_id:"job_fixture",deliverable_id:"del_fixture"};
+const prefix="images/ord_fixture/job_fixture/";
+const components=[1,2,3].map(i=>({component_id:"del_fixture_slide_"+(i+1),r2_key:prefix+"slide-"+i+"-"+(i+1)+".png",mime_type:"image/png",content_json:JSON.stringify({sequence_index:i+1,source_position:i+1,source_filename:"slide-"+i+".png",output_filename:"slide-"+i+"-"+(i+1)+".png"})}));
+const manifest={deliverable_type:"image_words",image_count:3,images:[{},{},{}]};
+const env=(rows=components,missing=false)=>({DB:{prepare(sql){assert.match(sql,/order_id=\? AND job_id=\? AND deliverable_id=\?/);return {bind(...v){assert.deepEqual(v,Object.values(ids));return {all:async()=>({results:rows})}}}}},BUCKET:{head:async()=>missing?null:{size:123,httpMetadata:{contentType:"image/png"}}}});
+const repaired=await verifiedImageManifest(env([...components].reverse()),ids,manifest);
+assert.deepEqual(repaired.images,components.map(({component_id,r2_key,mime_type})=>({component_id,r2_key,mime_type})));
+assert.deepEqual(await verifiedImageManifest(env(),ids,repaired),repaired);
+await assert.rejects(verifiedImageManifest(env(components.slice(1)),ids,manifest));
+await assert.rejects(verifiedImageManifest(env(components,true),ids,manifest));
+await assert.rejects(verifiedImageManifest(env([{...components[0],r2_key:"images/other/job/slide-1-2.png"},...components.slice(1)]),ids,manifest));
+await assert.rejects(verifiedImageManifest(env([components[0],components[0],components[2]]),ids,manifest));
+await assert.rejects(verifiedImageManifest(env(),ids,{...manifest,images:[{component_id:"wrong"},{},{}]}));
+console.log("Image manifest fixture checks passed");
