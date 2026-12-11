@@ -1,3 +1,4 @@
+import { verifiedImageManifest } from "./image_manifest.js";
 import { serveNativeMedia } from "./native_media_access.js";
 import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery, classifyNativeDelivery } from "./native_sandbox_delivery.js";
 import { serveNativeLane } from "./native_lane_access.js";
@@ -303,7 +304,7 @@ async function completeDeliverable(request, env) {
   const deliveryOrder = Number.isFinite(Number(body.delivery_order)) ? Number(body.delivery_order) : 1;
   const displayName = typeof body.display_name === "string" ? body.display_name.slice(0, 300) : null;
   const contentText = typeof body.content_text === "string" ? body.content_text : null;
-  const contentJson = body.content_json == null
+  let contentJson = body.content_json == null
     ? null
     : typeof body.content_json === "string"
       ? body.content_json
@@ -313,6 +314,23 @@ async function completeDeliverable(request, env) {
 
   if (r2Key && !parseObjectKey(r2Key)) {
     return json({ success: false, error: "Invalid r2_key" }, 400);
+  }
+
+  // Scope to the existing paid Sandbox Image / Words storefront flow.
+  // Never infer order identity from filenames or repair other product lanes.
+  if (body.deliverable_type === "image_words") {
+    const paymentTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='checkout_payment_records'").first();
+    const sandbox = paymentTable && await env.DB.prepare(`SELECT j.job_id FROM job_context j
+      JOIN orders o ON o.order_id=j.order_id
+      JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id AND p.checkout_session_id=o.checkout_session_id
+      WHERE j.job_id=? AND j.order_id=? AND j.deliverable_id=? AND j.product_key='image_words'
+      AND j.deliverable_type='image_words' AND o.product_key='image_words' AND o.payment_status='paid'
+      AND p.payment_status='paid' AND p.livemode=0 AND p.currency='usd' AND p.amount_total=900
+      AND p.checkout_session_id=o.stripe_checkout_session_id AND substr(p.checkout_session_id,1,8)='cs_test_'`).bind(body.job_id,body.order_id,body.deliverable_id).first();
+    if (sandbox) {
+      try { contentJson=JSON.stringify(await verifiedImageManifest(env,body,JSON.parse(contentJson||"null"))); }
+      catch { return json({success:false,error:"Completed Image / Words file manifest requires reconciliation"},409); }
+    }
   }
 
   await env.DB.prepare(`
