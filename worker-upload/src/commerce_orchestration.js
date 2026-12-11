@@ -2068,6 +2068,41 @@ export async function sweepReadyProductionJobs(env) {
   await ensureDispatchTracking(env);
   const paymentTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='checkout_payment_records'").first();
   if (!paymentTable) return {enabled:true,results:[]};
+  // One-time recovery of the documented Order D HTTP-deferred attempt.
+  // Its durable marker precedes every outbound fetch. Do not touch historical
+  // untracked claims, uncertain submissions, or any other job. The 15-minute
+  // age guard is well beyond the old HTTP waitUntil lifetime.
+  const recoveryJob = "job_e192f51124cd4ab39c778076";
+  const recoveryOrder = "ord_1b7b2aa6d5c95cf0b03bb0e7";
+  const recoveryAttempt = "cb8557eb-4025-412e-8689-e9b7308e8e8d";
+  const recoveryClaim = "production_" + recoveryJob;
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE job_context
+      SET status='production_ready',production_claim_id=NULL,production_claimed_at=NULL,updated_at=datetime('now')
+      WHERE job_id=? AND order_id=? AND status='production_claimed' AND intake_status='complete'
+        AND product_key='hooks' AND production_claim_id=?
+        AND production_claimed_at <= datetime('now','-15 minutes')
+        AND EXISTS (SELECT 1 FROM production_dispatch_work w WHERE w.job_id=job_context.job_id AND w.order_id=job_context.order_id)
+        AND EXISTS (SELECT 1 FROM production_dispatch_attempts a WHERE a.attempt_id=? AND a.job_id=job_context.job_id
+          AND a.order_id=job_context.order_id AND a.claim_id=job_context.production_claim_id
+          AND a.stage='claimed' AND a.submitted_at IS NULL AND a.acknowledged_at IS NULL AND a.http_status IS NULL
+          AND a.updated_at <= datetime('now','-15 minutes'))
+        AND NOT EXISTS (SELECT 1 FROM production_dispatch_attempts a WHERE a.job_id=job_context.job_id AND a.attempt_id<>?)
+        AND EXISTS (SELECT 1 FROM orders o JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.customer_id=o.customer_id
+          WHERE o.order_id=job_context.order_id AND o.product_key='hooks' AND o.payment_status='paid'
+          AND p.payment_status='paid' AND p.livemode=0 AND substr(p.checkout_session_id,1,8)='cs_test_'
+          AND p.checkout_session_id=o.checkout_session_id AND p.checkout_session_id=o.stripe_checkout_session_id)
+    `).bind(recoveryJob,recoveryOrder,recoveryClaim,recoveryAttempt,recoveryAttempt),
+    env.DB.prepare(`UPDATE production_dispatch_attempts
+      SET stage='failed_before_submission',reason='expired_http_deferred_attempt_recovered',updated_at=datetime('now')
+      WHERE attempt_id=? AND job_id=? AND order_id=? AND claim_id=? AND stage='claimed'
+        AND submitted_at IS NULL AND acknowledged_at IS NULL AND http_status IS NULL
+        AND updated_at <= datetime('now','-15 minutes')
+        AND EXISTS (SELECT 1 FROM job_context j WHERE j.job_id=production_dispatch_attempts.job_id
+          AND j.order_id=production_dispatch_attempts.order_id AND j.status='production_ready' AND j.production_claim_id IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM production_dispatch_attempts a WHERE a.job_id=production_dispatch_attempts.job_id AND a.attempt_id<>?)
+    `).bind(recoveryAttempt,recoveryJob,recoveryOrder,recoveryClaim,recoveryAttempt)
+  ]);
   const ready = await env.DB.prepare(`
     SELECT DISTINCT j.job_id
     FROM job_context j
