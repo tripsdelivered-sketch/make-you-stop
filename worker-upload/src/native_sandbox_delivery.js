@@ -8,10 +8,10 @@ import { NATIVE_OUTPUT_ADAPTERS } from "./native_output_adapters.js";
 const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
-const host="layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
+const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
 const recipient="hello@makeyoustop.com";
 async function input(request,env){
- if(env.NATIVE_HOOK_SANDBOX_ENABLED!=="true"||new URL(request.url).hostname!==host)return {error:json({success:false,error:"Sandbox preview only"},503)};
+ if(env.NATIVE_HOOK_SANDBOX_ENABLED!=="true"||!hosts.has(new URL(request.url).hostname))return {error:json({success:false,error:"Sandbox delivery disabled for this origin"},503)};
  if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return {error:json({success:false,error:"Unauthorized"},401)};
  let b;try{b=await request.json()}catch{return {error:json({success:false,error:"Invalid JSON"},400)}}
  if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(safe)||!Object.hasOwn(prices,b.product_key))return {error:json({success:false,error:"Invalid canonical Sandbox request"},400)};
