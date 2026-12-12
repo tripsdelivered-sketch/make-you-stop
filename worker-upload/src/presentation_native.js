@@ -14,7 +14,7 @@ const css = `
 :root{color-scheme:light;--ink:#111111;--cream:#F4EEE5;--coral:#FF5F4A;--soft:#FFF8F2}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--ink);color:var(--ink);font:18px/1.5 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
 main{max-width:660px;margin:auto}.page{background:var(--cream);padding:32px 26px 36px;min-height:100svh;scroll-margin-top:12px;border-bottom:1px solid #d5c8ba}
-.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.14em;font-size:12px;margin-bottom:30px}.dot{width:10px;height:10px;border-radius:50%;background:var(--coral);flex:none}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.14em;font-size:12px;margin-bottom:30px}.dot{width:16px;height:16px;background:var(--coral);clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);flex:none}
 h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(32px,7vw,46px);line-height:1.12}h2{font-size:30px;line-height:1.2}h3{font-size:19px;line-height:1.3}.eyebrow{font-size:13px;font-weight:800;letter-spacing:.12em;color:#a72d20;text-transform:uppercase}
 .rows{display:grid;gap:10px}.row{display:grid;grid-template-columns:2.1em minmax(0,1fr) 1em;gap:8px;align-items:start;background:var(--ink);border:1px solid var(--ink);border-radius:16px;padding:16px;color:#fff;text-decoration:none;min-height:48px}.row:hover{border-color:var(--coral)}.num{font-weight:800;color:var(--coral)}.arrow{font-weight:700;color:var(--coral)}.hook-action{display:block;margin-top:7px;color:var(--coral);font-size:14px;font-weight:700}.hook-wording{display:block}
 .card{background:var(--ink);color:#fff;border-radius:16px;padding:21px;margin:16px 0;break-inside:avoid}.card h3{color:var(--coral)}.card p:last-child{margin:0;white-space:pre-wrap}.lead{font-size:24px;font-weight:750;line-height:1.3}
@@ -114,6 +114,6 @@ function renderLanePresentation(p,mediaOrigin){
  const editor=page("interactive-storyboard",home()+'<div id="mys-storyboard-editor"></div>'+home());
  return ordinary.replace("</main>",editor+"</main>")
  .replace('<nav class="nav contents-nav">',()=>'<div class="card"><h3>Ready to start filming?</h3><p>Swipe through your shots, add your own photos and track filming progress.</p><a class="media-download" href="#interactive-storyboard">Open interactive Storyboard →</a></div><nav class="nav contents-nav">')
- .replace("</head>",()=>"<style>"+storyboardEditorCSS+"main:has(#interactive-storyboard:not([hidden])){max-width:1200px}</style></head>")
+ .replace("</head>",()=>"<style>"+storyboardEditorCSS+"main:has(#interactive-storyboard:not([hidden])){max-width:1200px}@media(max-width:799px){#interactive-storyboard{padding:12px 8px}#interactive-storyboard>.brand{margin-bottom:12px}}#interactive-storyboard .sb .brand-mark{display:none}</style></head>")
  .replace("</body>",()=>'<script>('+storyboardBrowserScript+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
 }
