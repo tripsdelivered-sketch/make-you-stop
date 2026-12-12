@@ -1,0 +1,15 @@
+# Make You Stop — commercial roadmap
+Approved direction: 13 December 2026 (Melbourne).
+
+## Priorities
+- Layer 1: eight automated personalised creative lanes, customer purchase/experience, real production proof and examples. Complete both storyboard improvements and remaining lane tests; preserve approved lanes.
+- Primary growth strategy: original reusable ready-made digital products, specialist bundles and self-paced academies. Create once, automate delivery, sell repeatedly; no guaranteed income claims.
+- Build one modular training library covering all eight creative lanes plus audience psychology, LIVE, sales, content planning, brand, digital products, measurement and automation.
+- Reuse owned visual reference assets, responsive interactive templates, training books, exercises, downloadable workbooks and example outputs where rights permit. Never reuse customer assets across customers. Customer replacement photos remain device-local; no server or AI transmission.
+- No one-to-one coaching, appointments, mandatory live classes, individual mentoring or unlimited personalised generation. Personalised orders remain separately purchasable.
+- Website and Etsy ready-made products; social education and promotion via TikTok, Instagram and YouTube. Validate platform policies and demand before release.
+- Proposed USD pricing (not validated or active): ready-made $9–29+, bundles $39–79+, Creator Academy $199 (future target $299), UGC Creator Academy $149 ($199), TikTok LIVE Academy $99 ($149), Small Business Creative Marketing Academy $199 ($299), Digital Product Business Academy $199 ($299), Complete Academy $599 (individual launch total $845).
+- Shared module IDs and versioning; avoid duplicate development and unfair duplicate charging; entitlement and bundle rules to be designed and tested.
+- Automated paid access and fulfillment; assess actual payment fees, hosting, acquisition, support, refunds, tax and production costs. No revenue guarantees.
+- Every completed lane: assess personalised offer, ready-made product, training module, academy inclusion and social educational material.
+- Sequence: finish interactive storyboard pilot and premium showcase; finish Layer 1 controlled tests; prepare reusable digital products and launch; central training library and flagship academy; specialist programmes and complete bundle. No production activation or deployment authorized by this roadmap.
