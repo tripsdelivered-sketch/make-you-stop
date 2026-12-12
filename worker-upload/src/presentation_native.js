@@ -1,6 +1,7 @@
 // Pure renderer: consumes the existing approved presentation contract, never generates creative.
 // No external network calls, storage writes, or customer delivery.
 import { PRESENTATION_TEMPLATES } from "./presentation_templates.js";
+import { storyboardEditorCSS,mountStoryboardEditor } from "./storyboard_local_editor.js";
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const text = v => typeof v === "string" ? v.trim() : "";
@@ -105,5 +106,13 @@ function renderLanePresentation(p,mediaOrigin){
  let out=page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+media.map(drawMedia).join("")+v.primary.map(draw).join(""));
  out+=page("brief",'<h2>Built for your content</h2>'+v.brief.map(draw).join("")+home());
  for(const [i,[id,label]] of spec.nav.entries())out+=page(id,'<h2>'+esc(label)+'</h2>'+v.sections[i].blocks.map(draw).join("")+home());
- return shell("Make You Stop — "+PRESENTATION_TEMPLATES[key].display_name,out);
+ const ordinary=shell("Make You Stop — "+PRESENTATION_TEMPLATES[key].display_name,out);
+ if(!["storyboard","storyboard_showcase"].includes(key)||!v.storyboard_editor)return ordinary;
+ // Server-produced model only. Never interpolate unescaped customer text into script source.
+ const model=JSON.stringify(v.storyboard_editor).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026");
+ const editor='<section class="page" id="interactive-storyboard">'+header()+'<div id="mys-storyboard-editor"></div>'+home()+'</section>';
+ return ordinary.replace("</main>",editor+"</main>")
+ .replace('<nav class="nav contents-nav">','<nav class="nav contents-nav"><a href="#interactive-storyboard">Open interactive storyboard</a>')
+ .replace("</head>","<style>"+storyboardEditorCSS+"</style></head>")
+ .replace("</body>",'<script>('+mountStoryboardEditor.toString()+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
 }
