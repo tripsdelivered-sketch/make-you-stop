@@ -7,6 +7,8 @@ import { storeNativeLane } from "./native_lane_access.js";
 import { createNativeMedia } from "./native_media_access.js";
 import { NATIVE_OUTPUT_ADAPTERS } from "./native_output_adapters.js";
 import { buildStoryboardEditorModel } from "./storyboard_editor_model.js";
+import { attachStoryboardReferences } from "./storyboard_reference_binding.js";
+import { STORYBOARD_REFERENCE_CATALOGUE } from "./storyboard_reference_catalogue.js";
 const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
@@ -144,6 +146,8 @@ export async function prepareNativeSandboxDelivery(request,env){
    const origin=new URL(request.url).origin;
    if(env.STORYBOARD_INTERACTIVE_PREVIEW==="true"&&origin==="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev"&&["storyboard","storyboard_showcase"].includes(b.product_key)){
     view.storyboard_editor=buildStoryboardEditorModel(b.product_key,approved,media,origin,b.job_id);
+    const refs=await attachStoryboardReferences(view.storyboard_editor,STORYBOARD_REFERENCE_CATALOGUE,env,origin,ctx.niche);
+    if(refs.missing!==0)throw Error("Required storyboard references unavailable");
    }
    // Validate and render before freezing the approved snapshot.
    link=await storeNativeLane(request,env,b,view);
