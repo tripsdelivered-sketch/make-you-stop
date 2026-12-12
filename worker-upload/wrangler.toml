@@ -10,6 +10,8 @@ NATIVE_HOOK_SANDBOX_ENABLED = "true"
 MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u1gj2f2rju"
 
 [previews.vars]
+STORYBOARD_INTERACTIVE_PREVIEW = "true"
+SANDBOX_DISPATCH_SWEEP_ENABLED = "false"
 NATIVE_HOOK_SANDBOX_ENABLED = "true"
 MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u1gj2f2rju"
 
