@@ -3,7 +3,7 @@
 import { canonicalPaidRow } from "./native_sandbox_delivery.js";
 import { renderApprovedPresentation } from "./presentation_native.js";
 import { PRESENTATION_TEMPLATES } from "./presentation_templates.js";
-const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
+const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
 const enabled=(request,env)=>env.NATIVE_HOOK_SANDBOX_ENABLED==="true"&&hosts.has(new URL(request.url).hostname);
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))),b=>b.toString(16).padStart(2,"0")).join("");
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -43,7 +43,7 @@ export async function serveNativeLane(request,env,raw){
  const html=await object.text();
  if(await hash(html)!==row.r2_key.slice(prefix.length,-5))return missing();
  const origin=new URL(request.url).origin;
- const interactive=env.STORYBOARD_INTERACTIVE_PREVIEW==="true"&&origin==="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev"&&["storyboard","storyboard_showcase"].includes(row.product_key)&&html.includes('<div id="mys-storyboard-editor"></div>');
+ const interactive=env.STORYBOARD_INTERACTIVE_PREVIEW==="true"&&origin==="https://layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev"&&["storyboard","storyboard_showcase"].includes(row.product_key)&&html.includes('<div id="mys-storyboard-editor"></div>');
  // Only the opt-in preview storyboard is given a non-opaque origin for local storage.
  // No upload endpoint, forms, frames, or script-initiated connections are permitted.
  const sandbox=interactive?"sandbox allow-scripts allow-same-origin allow-downloads; ":"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; ";
