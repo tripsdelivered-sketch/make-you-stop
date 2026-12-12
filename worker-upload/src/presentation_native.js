@@ -113,6 +113,6 @@ function renderLanePresentation(p,mediaOrigin){
  const editor='<section class="page" id="interactive-storyboard">'+header()+'<div id="mys-storyboard-editor"></div>'+home()+'</section>';
  return ordinary.replace("</main>",editor+"</main>")
  .replace('<nav class="nav contents-nav">','<nav class="nav contents-nav"><a href="#interactive-storyboard">Open interactive storyboard</a>')
- .replace("</head>","<style>"+storyboardEditorCSS+"</style></head>")
- .replace("</body>",'<script>('+mountStoryboardEditor.toString()+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
+ .replace("</head>",()=>"<style>"+storyboardEditorCSS+"main:has(#interactive-storyboard:not([hidden])){max-width:1200px}</style></head>")
+ .replace("</body>",()=>'<script>('+mountStoryboardEditor.toString()+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
 }
