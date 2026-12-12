@@ -101,7 +101,7 @@ function renderLanePresentation(p,mediaOrigin){
  if(key==="guide_ebook"&&!v.primary.length)throw Error("Guide contents required");
  let n=0;
  const draw=b=>{const cid="copy-lane-"+(++n);return '<div class="card"><h3>'+esc(b.title)+'</h3><p>'+esc(b.body)+'</p>'+(b.copyable?'<div class="copy-tools"><label for="'+cid+'">Copy-ready wording</label><textarea readonly id="'+cid+'">'+esc(b.body)+'</textarea><button type="button" data-copy="'+cid+'">Copy wording</button><span class="copy-status" role="status" aria-live="polite"></span></div>':'')+'</div>'};
- if(!["https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","https://make-you-stop-upload.make-you-stop.workers.dev"].includes(mediaOrigin))throw Error("Unapproved media origin");
+ if(!["https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","https://layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev","https://make-you-stop-upload.make-you-stop.workers.dev"].includes(mediaOrigin))throw Error("Unapproved media origin");
  const drawMedia=m=>'<div class="card"><h3>'+esc(m.label)+'</h3>'+(m.kind==="image"?'<img class="hero" alt="'+esc(m.label)+'" src="'+esc(mediaOrigin+m.view_path)+'">':m.kind==="video"?'<video class="hero" controls playsinline preload="metadata" src="'+esc(mediaOrigin+m.view_path)+'"></video>':'')+'<a class="media-download" href="'+esc(mediaOrigin+m.download_path)+'" target="_blank" rel="noopener noreferrer">Download '+esc(m.label)+' ↓</a></div>';
  const home=()=>'<nav class="nav">'+link("contents","← Your creative")+'</nav>';
  let out=page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+media.map(drawMedia).join("")+v.primary.map(draw).join(""));
@@ -111,9 +111,9 @@ function renderLanePresentation(p,mediaOrigin){
  if(!["storyboard","storyboard_showcase"].includes(key)||!v.storyboard_editor)return ordinary;
  // Server-produced model only. Never interpolate unescaped customer text into script source.
  const model=JSON.stringify(v.storyboard_editor).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026");
- const editor='<section class="page" id="interactive-storyboard">'+header()+'<div id="mys-storyboard-editor"></div>'+home()+'</section>';
+ const editor=page("interactive-storyboard",home()+'<div id="mys-storyboard-editor"></div>'+home());
  return ordinary.replace("</main>",editor+"</main>")
- .replace('<nav class="nav contents-nav">','<nav class="nav contents-nav"><a href="#interactive-storyboard">Open interactive storyboard</a>')
+ .replace('<nav class="nav contents-nav">',()=>'<div class="card"><h3>Ready to start filming?</h3><p>Swipe through your shots, add your own photos and track filming progress.</p><a class="media-download" href="#interactive-storyboard">Open interactive Storyboard →</a></div><nav class="nav contents-nav">')
  .replace("</head>",()=>"<style>"+storyboardEditorCSS+"main:has(#interactive-storyboard:not([hidden])){max-width:1200px}</style></head>")
  .replace("</body>",()=>'<script>('+storyboardBrowserScript+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
 }
