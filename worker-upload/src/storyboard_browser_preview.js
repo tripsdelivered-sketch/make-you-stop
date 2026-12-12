@@ -1,5 +1,6 @@
 // Synthetic, read-only browser fixture. No D1, order, payment, email or provider calls.
-import {storyboardEditorCSS,mountStoryboardEditor} from "./storyboard_local_editor.js";
+import { storyboardEditorCSS } from "./storyboard_local_editor.js";
+import { storyboardBrowserScript } from "./storyboard_browser_script.js";
 import {attachStoryboardReferences} from "./storyboard_reference_binding.js";
 import {STORYBOARD_REFERENCE_CATALOGUE} from "./storyboard_reference_catalogue.js";
 const origin="https://layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev";
@@ -23,6 +24,6 @@ export async function storyboardBrowserPreview(request,env){
  const refs=await attachStoryboardReferences(model,STORYBOARD_REFERENCE_CATALOGUE,env,origin,"beauty");
  if(refs.missing)return new Response("Required reference images unavailable",{status:503});
  const payload=JSON.stringify(model).replace(/[<>&]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
- const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Storyboard demo</title><style>body{margin:0;padding:16px;background:#f3eee4}main{max-width:1200px;margin:auto}'+storyboardEditorCSS+'</style><main><p>TEST ONLY — synthetic example, no customer order or payment.</p><div id="editor"></div></main><script>('+mountStoryboardEditor.toString()+')(document.getElementById("editor"),'+payload+');</script></html>';
+ const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Storyboard demo</title><style>body{margin:0;padding:16px;background:#f3eee4}main{max-width:1200px;margin:auto}'+storyboardEditorCSS+'</style><main><p>TEST ONLY — synthetic example, no customer order or payment.</p><div id="editor"></div></main><script>('+storyboardBrowserScript+')(document.getElementById("editor"),'+payload+');</script></html>';
  return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src "+origin+"/storyboard-reference/ data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
 }
