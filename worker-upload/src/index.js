@@ -3,6 +3,7 @@ import { authorizeProductionExecution } from "./production_execution_gate.js";
 import { verifiedImageManifest } from "./image_manifest.js";
 import { serveNativeMedia } from "./native_media_access.js";
 import { serveStoryboardReference } from "./storyboard_reference_access.js";
+import { storyboardBrowserPreview } from "./storyboard_browser_preview.js";
 import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery, classifyNativeDelivery } from "./native_sandbox_delivery.js";
 import { serveNativeLane } from "./native_lane_access.js";
 import { createNativeHookAccess, serveNativeHook } from "./native_hook_access.js";
@@ -902,6 +903,7 @@ export default {
         return buildDeliveryEmail(request, env);
       }
 
+      if (path === "/storyboard-preview") return storyboardBrowserPreview(request,env);
       if (path.startsWith("/storyboard-reference/")) return serveStoryboardReference(request,env);
       const nativeMediaMatch = path.match(/^\/native-media\/([a-f0-9]{64})\/(\d{1,3})\/(view|download)$/);
       if ((request.method === "GET" || request.method === "HEAD") && nativeMediaMatch) return serveNativeMedia(request, env, nativeMediaMatch[1], nativeMediaMatch[2], nativeMediaMatch[3]);
