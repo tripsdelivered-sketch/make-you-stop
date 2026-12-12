@@ -9,7 +9,7 @@ export const storyboardEditorCSS = `
 .sb button,.sb .file-label{font:inherit;display:inline-block;background:#fff;color:#171717;border:1px solid #71685d;border-radius:8px;padding:10px;margin:3px;cursor:pointer}
 .sb button:focus-visible,.sb input:focus-visible,.sb label:focus-within{outline:3px solid #c64935;outline-offset:2px}
 .sb .accent{background:#171717;color:#fff}.sb .status{min-height:1.5em}.sb .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}.sb .shot>strong{display:block;margin-top:12px}.sb .shot-feedback{font-size:13px;color:#9b392b;margin:4px 0;min-height:1em}.sb .shot h4{color:#a83d2e}.sb .file-label{box-sizing:border-box;max-width:100%}
+.sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}.sb .shot>strong{display:block;margin-top:12px}.sb progress{width:100%;height:12px;accent-color:#c64935}.sb .filming-summary{font-weight:600;color:#8f3427;margin:12px 0 4px}.sb .shot-feedback{font-size:13px;color:#9b392b;margin:4px 0;min-height:1em}.sb .shot h4{color:#a83d2e}.sb .file-label{box-sizing:border-box;max-width:100%}
 @media(min-width:800px){.sb .shot{flex-basis:calc((100% - 24px)/3)}}
 @media(prefers-reduced-motion:reduce){.sb *{scroll-behavior:auto!important}}
 `;
@@ -27,11 +27,18 @@ export function mountStoryboardEditor(root,model){
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));status.textContent="Saved on this browser."}catch{status.textContent="Browser storage is full or unavailable. Download a copy before leaving."}};
  button(root,"Save on this device",save);
  const cards=[];
+ const progressSummary=el("p","",root);progressSummary.className="filming-summary";progressSummary.setAttribute("role","status");
+ const progressBar=el("progress",null,root);progressBar.setAttribute("aria-label","Overall filming progress");
+ const updateFilmingProgress=()=>{const total=model.directions.reduce((n,d)=>n+(d.shots||[]).length,0);const count=model.directions.reduce((n,d,di)=>n+(d.shots||[]).filter((_,si)=>!!state.done[di+":"+si]).length,0);progressSummary.textContent=count+" of "+total+" shots filmed";progressBar.max=total||1;progressBar.value=count;};
+ updateFilmingProgress();
  for(const [di,d] of model.directions.entries()){
   const section=el("section",null,root);el("h2",d.name,section);el("p",d.hook,section);
   if(d.emotionalAngle)el("p",d.emotionalAngle,section);if(d.payoff)el("p",d.payoff,section);
   const controls=el("div",null,section);controls.className="controls";
   const track=el("div",null,section);track.className="track";track.tabIndex=0;track.setAttribute("aria-label",d.name+" shots");
+  const directionProgress=el("p","",section);directionProgress.className="filming-summary";directionProgress.setAttribute("role","status");
+  const updateDirectionProgress=()=>{const shots=d.shots||[];directionProgress.textContent=shots.filter((_,si)=>!!state.done[di+":"+si]).length+" of "+shots.length+" shots filmed in this direction";};
+  updateDirectionProgress();
   const progress=el("span","",controls);let position=0;const children=[];
   function go(i){if(!children.length)return;position=Math.min(children.length-1,Math.max(0,i));track.scrollTo({left:children[position].offsetLeft-track.firstElementChild.offsetLeft,behavior:"auto"});progress.textContent=(position+1)+" / "+children.length}
   button(controls,"Previous",()=>go(position-1));button(controls,"Next",()=>go(position+1));
@@ -52,7 +59,7 @@ export function mountStoryboardEditor(root,model){
    button(card,"Restore original",()=>{delete state.photos[id];for(const input of card.querySelectorAll('input[type="file"]'))input.value="";render();save();feedback.textContent="Original image restored."});
    for(const [label,value] of [["Story beat",s.beat],["Camera direction",s.camera],["On-screen wording",s.words],["Filming guidance",s.guidance]]){if(!value)continue;el("strong",label,card);el("p",value,card)}
    if(s.words)button(card,"Copy wording",async()=>{try{await navigator.clipboard.writeText(s.words);feedback.textContent="Wording copied — ready to paste."}catch{feedback.textContent="Select the wording and copy it manually."}});
-   const check=el("label",null,card);const cb=el("input",null,check);cb.type="checkbox";cb.checked=!!state.done[id];check.append(" Shot filmed");cb.addEventListener("change",()=>{state.done[id]=cb.checked;save()});
+   const check=el("label",null,card);const cb=el("input",null,check);cb.type="checkbox";cb.checked=!!state.done[id];check.append(" Mark shot as filmed");cb.addEventListener("change",()=>{state.done[id]=cb.checked;updateFilmingProgress();updateDirectionProgress();save()});
    cards.push({id,s,d});
   }
   progress.textContent=children.length?"1 / "+children.length:"No shots";
