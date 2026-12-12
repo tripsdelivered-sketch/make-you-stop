@@ -13,3 +13,10 @@ Approved direction: 13 December 2026 (Melbourne).
 - Automated paid access and fulfillment; assess actual payment fees, hosting, acquisition, support, refunds, tax and production costs. No revenue guarantees.
 - Every completed lane: assess personalised offer, ready-made product, training module, academy inclusion and social educational material.
 - Sequence: finish interactive storyboard pilot and premium showcase; finish Layer 1 controlled tests; prepare reusable digital products and launch; central training library and flagship academy; specialist programmes and complete bundle. No production activation or deployment authorized by this roadmap.
+
+## Intellectual property and educational product boundary — approved
+- Sell customer outcomes, original creative education, reusable interactive tools, books, workbooks and finished examples, not instructions for reconstructing the proprietary engine.
+- Keep internal prompts, orchestration, Make blueprints, backend source, asset selection and quality gates private. Customer-facing business automation education may teach general fulfilment principles without disclosing proprietary implementation.
+- Publish only deliberately packaged customer-facing assets and tools; browser-delivered code is inherently inspectable, so never include secrets or proprietary production logic in downloadable tools.
+- For every proven lane, derive standalone digital products, specialist bundles, shared academy modules and educational social content from rights-cleared outputs. No cross-customer asset reuse.
+- Prioritize reusable education as the main commercial growth opportunity, with Layer 1 as automated complementary service and capability proof. Validate demand and actual costs rather than assume revenue.
