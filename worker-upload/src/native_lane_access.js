@@ -43,5 +43,10 @@ export async function serveNativeLane(request,env,raw){
  const html=await object.text();
  if(await hash(html)!==row.r2_key.slice(prefix.length,-5))return missing();
  const origin=new URL(request.url).origin;
- return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow, noarchive","Content-Security-Policy":"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src "+origin+"/native-media/; media-src "+origin+"/native-media/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
+ const interactive=env.STORYBOARD_INTERACTIVE_PREVIEW==="true"&&origin==="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev"&&["storyboard","storyboard_showcase"].includes(row.product_key)&&html.includes('<div id="mys-storyboard-editor"></div>');
+ // Only the opt-in preview storyboard is given a non-opaque origin for local storage.
+ // No upload endpoint, forms, frames, or script-initiated connections are permitted.
+ const sandbox=interactive?"sandbox allow-scripts allow-same-origin allow-downloads; ":"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; ";
+ const imageSources=origin+"/native-media/"+(interactive?" "+origin+"/storyboard-reference/ data: blob:":"");
+ return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow, noarchive","Content-Security-Policy":sandbox+"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src "+imageSources+"; media-src "+origin+"/native-media/; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
 }
