@@ -23,3 +23,8 @@ Approved direction: 13 December 2026 (Melbourne).
 - Publish only deliberately packaged customer-facing assets and tools; browser-delivered code is inherently inspectable, so never include secrets or proprietary production logic in downloadable tools.
 - For every proven lane, derive standalone digital products, specialist bundles, shared academy modules and educational social content from rights-cleared outputs. No cross-customer asset reuse.
 - Prioritize reusable education as the main commercial growth opportunity, with Layer 1 as automated complementary service and capability proof. Validate demand and actual costs rather than assume revenue.
+
+## Universal customer presentation standard — approved
+- All four layers, including Etsy digital products and self-paced academies, reuse the approved Make You Stop presentation shell, brand mark, cream/black/coral palette, navigation and mobile layout. No separate redesign per product.
+- Link to interactive tools and downloadable materials from the shared presentation. Interactive Storyboards remain an additional tool, not a replacement for the presentation. Etsy fulfilment must comply with its applicable delivery policies.
+- 13 December mobile preview: user confirmed mobile worked, including clipboard evidence; desktop navigation, replacement, restore, copy, checklist, save confirmation, download and clear were proven. Final compact styling and native linked presentation need runtime checks; privacy, offline persistence and premium production remain release gates.
