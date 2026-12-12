@@ -9,7 +9,7 @@ export const storyboardEditorCSS = `
 .sb button,.sb .file-label{font:inherit;display:inline-block;background:#fff;color:#171717;border:1px solid #71685d;border-radius:8px;padding:10px;margin:3px;cursor:pointer}
 .sb button:focus-visible,.sb input:focus-visible,.sb label:focus-within{outline:3px solid #c64935;outline-offset:2px}
 .sb .accent{background:#171717;color:#fff}.sb .status{min-height:1.5em}.sb .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}
+.sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}.sb .shot>strong{display:block;margin-top:12px}.sb .shot-feedback{font-size:13px;color:#9b392b;margin:4px 0;min-height:1em}.sb .shot h4{color:#a83d2e}.sb .file-label{box-sizing:border-box;max-width:100%}
 @media(min-width:800px){.sb .shot{flex-basis:calc((100% - 24px)/3)}}
 @media(prefers-reduced-motion:reduce){.sb *{scroll-behavior:auto!important}}
 `;
@@ -43,14 +43,15 @@ export function mountStoryboardEditor(root,model){
    const original=typeof s.image==="string"?s.image:"";
    const render=()=>{const replacement=state.photos[id];const src=allowedData(replacement)?replacement:original;if(src){img.src=src;img.hidden=false}else{img.removeAttribute("src");img.hidden=true}};
    render();
+   const feedback=el("p","",card);feedback.className="shot-feedback";feedback.setAttribute("role","status");
    const change=async file=>{
     if(!file)return;if(!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)||file.size>25*1024*1024){status.textContent="Choose a supported image up to 25 MB.";return}
-    const url=URL.createObjectURL(file);try{const picture=new Image();picture.src=url;await picture.decode();const scale=Math.min(1,960/Math.max(picture.width,picture.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(picture.width*scale));canvas.height=Math.max(1,Math.round(picture.height*scale));canvas.getContext("2d").drawImage(picture,0,0,canvas.width,canvas.height);state.photos[id]=canvas.toDataURL("image/jpeg",0.75);render();save()}catch{status.textContent="This image could not be opened. Try JPEG or PNG."}finally{URL.revokeObjectURL(url)}
+    const url=URL.createObjectURL(file);try{const picture=new Image();picture.src=url;await picture.decode();const scale=Math.min(1,960/Math.max(picture.width,picture.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(picture.width*scale));canvas.height=Math.max(1,Math.round(picture.height*scale));canvas.getContext("2d").drawImage(picture,0,0,canvas.width,canvas.height);state.photos[id]=canvas.toDataURL("image/jpeg",0.75);render();save();feedback.textContent="Photo replaced on this device."}catch{feedback.textContent="This image could not be opened. Try JPEG or PNG."}finally{URL.revokeObjectURL(url)}
    };
    for(const [label,camera] of [["Replace image",false],["Take a photo",true]]){const l=el("label",label,card);l.className="file-label";const input=el("input",null,l);input.type="file";input.accept="image/*";if(camera)input.setAttribute("capture","environment");input.addEventListener("change",()=>change(input.files[0]));}
-   button(card,"Restore original",()=>{delete state.photos[id];render();save()});
+   button(card,"Restore original",()=>{delete state.photos[id];for(const input of card.querySelectorAll('input[type="file"]'))input.value="";render();save();feedback.textContent="Original image restored."});
    for(const [label,value] of [["Story beat",s.beat],["Camera direction",s.camera],["On-screen wording",s.words],["Filming guidance",s.guidance]]){if(!value)continue;el("strong",label,card);el("p",value,card)}
-   if(s.words)button(card,"Copy wording",async()=>{try{await navigator.clipboard.writeText(s.words);status.textContent="Wording copied."}catch{status.textContent="Select the wording and copy it manually."}});
+   if(s.words)button(card,"Copy wording",async()=>{try{await navigator.clipboard.writeText(s.words);feedback.textContent="Wording copied — ready to paste."}catch{feedback.textContent="Select the wording and copy it manually."}});
    const check=el("label",null,card);const cb=el("input",null,check);cb.type="checkbox";cb.checked=!!state.done[id];check.append(" Shot filmed");cb.addEventListener("change",()=>{state.done[id]=cb.checked;save()});
    cards.push({id,s,d});
   }
