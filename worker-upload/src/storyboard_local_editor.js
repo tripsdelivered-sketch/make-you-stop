@@ -1,0 +1,66 @@
+// Standalone prototype. Not connected to native delivery yet.
+// Only trusted server-provided original images are accepted; replacement pixels stay in browser.
+export const storyboardEditorCSS = `
+.sb{background:#f3eee4;color:#171717;padding:16px;border-radius:16px;font:16px/1.5 system-ui,sans-serif}
+.sb h2,.sb h3{line-height:1.2}.sb h3{color:#ff7563}.sb header{background:#171717;color:#fff;padding:16px;border-radius:12px}
+.sb .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;overscroll-behavior-inline:contain;padding:12px 0}
+.sb .shot{box-sizing:border-box;flex:0 0 100%;min-width:0;scroll-snap-align:start;background:#fff;border-radius:12px;padding:14px}
+.sb img{width:100%;aspect-ratio:9/16;object-fit:contain;background:#e5ded3;border-radius:8px;max-height:480px}
+.sb button,.sb .file-label{font:inherit;display:inline-block;background:#fff;color:#171717;border:1px solid #71685d;border-radius:8px;padding:10px;margin:3px;cursor:pointer}
+.sb button:focus-visible,.sb input:focus-visible,.sb label:focus-within{outline:3px solid #c64935;outline-offset:2px}
+.sb .accent{background:#171717;color:#fff}.sb .status{min-height:1.5em}.sb .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}
+@media(min-width:800px){.sb .shot{flex-basis:calc((100% - 24px)/3)}}
+@media(prefers-reduced-motion:reduce){.sb *{scroll-behavior:auto!important}}
+`;
+export function mountStoryboardEditor(root,model){
+ if(!root||!model||typeof model.localKey!=="string"||!Array.isArray(model.directions))throw Error("Invalid storyboard model");
+ const el=(tag,text,parent)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(parent)parent.append(n);return n};
+ const button=(parent,label,fn)=>{const b=el("button",label,parent);b.type="button";b.addEventListener("click",fn);return b};
+ const key="mys-storyboard-v1:"+model.localKey;
+ let state={photos:{},done:{}};try{const s=JSON.parse(localStorage.getItem(key)||"null");if(s&&typeof s.photos==="object"&&s.photos&&typeof s.done==="object"&&s.done)state=s}catch{}
+ const allowedData=s=>typeof s==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+ root.replaceChildren();root.classList.add("sb");
+ const head=el("header",null,root);el("h2",model.title||"Your storyboard",head);
+ el("p","Swipe through your shots. Your replacement photos stay on this device. Save or export before clearing browser data.",head);
+ const status=el("p","",root);status.className="status";status.setAttribute("role","status");
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));status.textContent="Saved on this browser."}catch{status.textContent="Browser storage is full or unavailable. Download a copy before leaving."}};
+ button(root,"Save on this device",save);
+ const cards=[];
+ for(const [di,d] of model.directions.entries()){
+  const section=el("section",null,root);el("h2",d.name,section);el("p",d.hook,section);
+  if(d.emotionalAngle)el("p",d.emotionalAngle,section);if(d.payoff)el("p",d.payoff,section);
+  const controls=el("div",null,section);controls.className="controls";
+  const track=el("div",null,section);track.className="track";track.tabIndex=0;track.setAttribute("aria-label",d.name+" shots");
+  const progress=el("span","",controls);let position=0;const children=[];
+  function go(i){position=Math.min(children.length-1,Math.max(0,i));track.scrollTo({left:children[position].offsetLeft-track.firstElementChild.offsetLeft,behavior:"auto"});progress.textContent=(position+1)+" / "+children.length}
+  button(controls,"Previous",()=>go(position-1));button(controls,"Next",()=>go(position+1));
+  track.addEventListener("scroll",()=>{if(!children.length)return;position=children.reduce((best,n,i)=>Math.abs(n.offsetLeft-children[0].offsetLeft-track.scrollLeft)<Math.abs(children[best].offsetLeft-children[0].offsetLeft-track.scrollLeft)?i:best,0);progress.textContent=(position+1)+" / "+children.length});
+  for(const [si,s] of (d.shots||[]).entries()){
+   const id=di+":"+si;const card=el("article",null,track);card.className="shot";children.push(card);
+   el("h4","Shot "+(si+1)+(s.role?" — "+s.role:""),card);
+   const img=el("img",null,card);img.alt=s.imageAlt||"Filming reference";img.loading="lazy";
+   const original=typeof s.image==="string"?s.image:"";
+   const render=()=>{const replacement=state.photos[id];const src=allowedData(replacement)?replacement:original;if(src){img.src=src;img.hidden=false}else{img.removeAttribute("src");img.hidden=true}};
+   render();
+   const change=async file=>{
+    if(!file)return;if(!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)||file.size>25*1024*1024){status.textContent="Choose a supported image up to 25 MB.";return}
+    const url=URL.createObjectURL(file);try{const picture=new Image();picture.src=url;await picture.decode();const scale=Math.min(1,960/Math.max(picture.width,picture.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(picture.width*scale));canvas.height=Math.max(1,Math.round(picture.height*scale));canvas.getContext("2d").drawImage(picture,0,0,canvas.width,canvas.height);state.photos[id]=canvas.toDataURL("image/jpeg",0.75);render();save()}catch{status.textContent="This image could not be opened. Try JPEG or PNG."}finally{URL.revokeObjectURL(url)}
+   };
+   for(const [label,camera] of [["Replace image",false],["Take a photo",true]]){const l=el("label",label,card);l.className="file-label";const input=el("input",null,l);input.type="file";input.accept="image/*";if(camera)input.setAttribute("capture","environment");input.addEventListener("change",()=>change(input.files[0]));}
+   button(card,"Restore original",()=>{delete state.photos[id];render();save()});
+   for(const [label,value] of [["Story beat",s.beat],["Camera direction",s.camera],["On-screen wording",s.words],["Filming guidance",s.guidance]]){if(!value)continue;el("strong",label,card);el("p",value,card)}
+   if(s.words)button(card,"Copy wording",async()=>{try{await navigator.clipboard.writeText(s.words);status.textContent="Wording copied."}catch{status.textContent="Select the wording and copy it manually."}});
+   const check=el("label",null,card);const cb=el("input",null,check);cb.type="checkbox";cb.checked=!!state.done[id];check.append(" Shot filmed");cb.addEventListener("change",()=>{state.done[id]=cb.checked;save()});
+   cards.push({id,s,d});
+  }
+  progress.textContent=children.length?"1 / "+children.length:"No shots";
+ }
+ button(root,"Download storyboard (HTML)",async()=>{
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  // Export local replacement pixels only; remote originals are deliberately not fetched here.
+  const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(model.title)+'</title><style>body{font:16px system-ui;background:#f3eee4;color:#171717;max-width:720px;margin:auto;padding:16px}article{background:white;padding:16px;margin:12px 0;border-radius:12px}img{max-width:100%;max-height:480px}h2{color:#b43c2c}</style><h1>'+esc(model.title)+'</h1>'+cards.map(({id,s,d})=>'<article><h2>'+esc(d.name)+' — '+esc(s.role||"Shot")+'</h2>'+(allowedData(state.photos[id])?'<img alt="Your photo" src="'+state.photos[id]+'">': '<p>Original reference remains in your delivered storyboard.</p>')+["beat","camera","words","guidance"].map(k=>'<p>'+esc(s[k])+'</p>').join("")+'<p>'+ (state.done[id]?"Filmed":"Not filmed")+'</p></article>').join("");
+  const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));const a=el("a",null,root);a.href=url;a.download="my-storyboard.html";a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ button(root,"Clear all local edits",()=>{if(!confirm("Remove all local photos and shot progress?"))return;state={photos:{},done:{}};try{localStorage.removeItem(key)}catch{}mountStoryboardEditor(root,model)});
+}
