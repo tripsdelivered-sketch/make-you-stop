@@ -2,7 +2,7 @@
 // Tokens are scoped to one completed paid job; raw R2 keys never reach the browser.
 import { inspectFinishedFiles } from "./delivery_experience.js";
 import { canonicalPaidRow } from "./native_sandbox_delivery.js";
-const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
+const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
 const enabled=(request,env)=>env.NATIVE_HOOK_SANDBOX_ENABLED==="true"&&hosts.has(new URL(request.url).hostname);
 const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");
