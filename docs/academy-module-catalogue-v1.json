@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "status": "planning_only",
+  "currency": "USD",
+  "delivery": "self_paced",
+  "coaching": false,
+  "modules": [
+    {
+      "id": "audience",
+      "title": "Audience and emotional relevance",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "hooks",
+      "title": "Stop the scroll",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "image_words",
+      "title": "Visual storytelling and wording",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "camera",
+      "title": "Talking to camera",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "storyboard",
+      "title": "Interactive filming planning",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "showcase",
+      "title": "Visualising creative concepts",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "video",
+      "title": "Short-form video production",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "reveal",
+      "title": "UGC and product reveals",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "guides",
+      "title": "Educational content and guides",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "live",
+      "title": "LIVE hosting and engagement",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "selling",
+      "title": "Natural selling and CTAs",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "brand",
+      "title": "Brand positioning",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "planning",
+      "title": "Content planning and repurposing",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "analytics",
+      "title": "Creative testing and measurement",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "digital_products",
+      "title": "Original digital product development",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "automation",
+      "title": "Automated fulfilment and unit economics",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "ugc_business",
+      "title": "UGC portfolios, outreach, pricing and rights",
+      "status": "not_created",
+      "revision": 1
+    },
+    {
+      "id": "commerce",
+      "title": "Product research, packaging and marketplace selling",
+      "status": "not_created",
+      "revision": 1
+    }
+  ],
+  "programmes": [
+    {
+      "id": "creator",
+      "price": 199,
+      "modules": [
+        "audience",
+        "hooks",
+        "image_words",
+        "camera",
+        "storyboard",
+        "showcase",
+        "video",
+        "reveal",
+        "guides",
+        "live",
+        "selling",
+        "brand",
+        "planning",
+        "analytics",
+        "digital_products",
+        "automation"
+      ]
+    },
+    {
+      "id": "ugc",
+      "price": 149,
+      "modules": [
+        "audience",
+        "hooks",
+        "camera",
+        "storyboard",
+        "showcase",
+        "video",
+        "reveal",
+        "selling",
+        "ugc_business"
+      ]
+    },
+    {
+      "id": "live",
+      "price": 99,
+      "modules": [
+        "audience",
+        "camera",
+        "live",
+        "selling",
+        "reveal",
+        "planning"
+      ]
+    },
+    {
+      "id": "small_business",
+      "price": 199,
+      "modules": [
+        "audience",
+        "brand",
+        "hooks",
+        "image_words",
+        "camera",
+        "storyboard",
+        "video",
+        "reveal",
+        "selling",
+        "planning",
+        "analytics"
+      ]
+    },
+    {
+      "id": "digital_business",
+      "price": 199,
+      "modules": [
+        "audience",
+        "guides",
+        "digital_products",
+        "commerce",
+        "automation",
+        "brand",
+        "selling",
+        "analytics"
+      ]
+    }
+  ],
+  "bundle": {
+    "id": "complete",
+    "price": 599,
+    "access": "union_of_programme_modules"
+  },
+  "rules": {
+    "prices": "proposed_not_validated",
+    "personalised_generation": "separate_purchase",
+    "customer_replacement_photos": "device_only",
+    "production_activation": false
+  }
+}
