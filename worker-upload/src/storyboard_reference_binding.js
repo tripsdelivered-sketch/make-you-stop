@@ -2,7 +2,7 @@
 import { selectStoryboardReference } from "./storyboard_reference_selection.js";
 export function storyboardNiche(value){
  const s=String(value||"").toLowerCase();
- for(const [key,re] of [["beauty",/beauty|skincare|skin care|makeup|cosmetic/],["travel",/travel|tourism|destination/],["fitness",/fitness|exercise|sport/],["wellness",/wellness|health/],["pet",/pet|animal|dog|cat/],["technology",/technology|saas|software|tech/],["education",/education|teach|course/],["ugc",/ugc|user.generated/],["retail",/retail|ecommerce|e-commerce|shop/],["business",/business|service/],["lifestyle",/lifestyle|routine/]])if(re.test(s))return key;
+ for(const [key,re] of [["beauty",/beauty|skincare|skin care|makeup|cosmetic/],["travel",/travel|tourism|destination/],["fitness",/fitness|exercise|sport/],["wellness",/wellness|health/],["pet",/\b(pets?|animals?|dogs?|cats?)\b/],["technology",/\b(technology|saas|software|tech)\b/],["education",/education|teach|course/],["ugc",/ugc|user.generated/],["retail",/retail|ecommerce|e-commerce|shop/],["business",/business|service/],["lifestyle",/lifestyle|routine/]])if(re.test(s))return key;
  return "all";
 }
 export function storyboardShot(value){
