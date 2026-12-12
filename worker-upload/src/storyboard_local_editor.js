@@ -1,15 +1,16 @@
 // Standalone prototype. Not connected to native delivery yet.
 // Only trusted server-provided original images are accepted; replacement pixels stay in browser.
 export const storyboardEditorCSS = `
-.sb{background:#f3eee4;color:#171717;padding:16px;border-radius:16px;font:16px/1.5 system-ui,sans-serif}
-.sb h2,.sb h3{line-height:1.2}.sb h3{color:#ff7563}.sb header{background:#171717;color:#fff;padding:16px;border-radius:12px}
+.sb{background:#F4EEE5;color:#111111;padding:16px;border-radius:16px;font:16px/1.5 system-ui,sans-serif}
+.sb h2,.sb h3{line-height:1.2}.sb h3{color:#ff7563}.sb header{background:#111111;color:#fff;padding:16px;border-radius:12px}
 .sb .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;overscroll-behavior-inline:contain;padding:12px 0}
 .sb .shot{box-sizing:border-box;flex:0 0 100%;min-width:0;scroll-snap-align:start;background:#fff;border-radius:12px;padding:14px}
-.sb img{width:100%;aspect-ratio:9/16;object-fit:contain;background:#e5ded3;border-radius:8px;max-height:480px}
-.sb button,.sb .file-label{font:inherit;display:inline-block;background:#fff;color:#171717;border:1px solid #71685d;border-radius:8px;padding:10px;margin:3px;cursor:pointer}
+.sb img{display:block;width:auto;height:auto;max-width:100%;max-height:480px;object-fit:contain;margin:0 auto 8px;border-radius:8px}.sb .brand-mark{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.14em}.sb .stop-mark{display:inline-block;width:16px;height:16px;background:#FF5F4A;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);flex:none}
+.sb button,.sb .file-label{font:inherit;display:inline-block;background:#fff;color:#111111;border:1px solid #71685d;border-radius:8px;padding:10px;margin:3px;cursor:pointer}
 .sb button:focus-visible,.sb input:focus-visible,.sb label:focus-within{outline:3px solid #c64935;outline-offset:2px}
-.sb .accent{background:#171717;color:#fff}.sb .status{min-height:1.5em}.sb .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.sb .accent{background:#111111;color:#fff}.sb .status{min-height:1.5em}.sb .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}.sb .shot>strong{display:block;margin-top:12px}.sb progress{width:100%;height:12px;accent-color:#c64935}.sb .filming-summary{font-weight:600;color:#8f3427;margin:12px 0 4px}.sb .shot-feedback{font-size:13px;color:#9b392b;margin:4px 0;min-height:1em}.sb .shot h4{color:#a83d2e}.sb .file-label{box-sizing:border-box;max-width:100%}
+@media(max-width:799px){.sb{padding:4px}.sb header{padding:12px}.sb .shot{padding:8px}.sb .shot h4{margin:6px 0 10px}.sb img{max-height:48vh;max-height:48svh}.sb .track{padding:8px 0}.sb .controls{gap:4px}.sb button,.sb .file-label{min-height:44px;box-sizing:border-box}.sb h2{margin:12px 0 8px}}
 @media(min-width:800px){.sb .shot{flex-basis:calc((100% - 24px)/3)}}
 @media(prefers-reduced-motion:reduce){.sb *{scroll-behavior:auto!important}}
 `;
@@ -21,7 +22,7 @@ export function mountStoryboardEditor(root,model){
  let state={photos:{},done:{}};try{const s=JSON.parse(localStorage.getItem(key)||"null");if(s&&typeof s.photos==="object"&&s.photos&&typeof s.done==="object"&&s.done)state=s}catch{}
  const allowedData=s=>typeof s==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
  root.replaceChildren();root.classList.add("sb");
- const head=el("header",null,root);el("h2",model.title||"Your storyboard",head);
+ const head=el("header",null,root);const brand=el("div",null,head);brand.className="brand-mark";const mark=el("span",null,brand);mark.className="stop-mark";mark.setAttribute("aria-hidden","true");brand.append("MAKE YOU STOP");el("h2",(model.title||"Your storyboard").replace(/^Make You Stop — /i,""),head);
  el("p","Swipe through your shots. Your replacement photos stay on this device. Save or export before clearing browser data.",head);
  const status=el("p","",root);status.className="status";status.setAttribute("role","status");
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));status.textContent="Saved on this browser."}catch{status.textContent="Browser storage is full or unavailable. Download a copy before leaving."}};
@@ -81,7 +82,7 @@ export function mountStoryboardEditor(root,model){
     images.set(id,canvas.toDataURL("image/jpeg",0.8));
    }catch{status.textContent="An original reference could not be exported. Open the storyboard online and retry.";return}
   }
-  const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(model.title)+'</title><style>body{font:16px system-ui;background:#f3eee4;color:#171717;max-width:720px;margin:auto;padding:16px}article{background:white;padding:16px;margin:12px 0;border-radius:12px}img{max-width:100%;max-height:480px}h2{color:#b43c2c}</style><h1>'+esc(model.title)+'</h1>'+cards.map(({id,s,d})=>'<article><h2>'+esc(d.name)+' — '+esc(s.role||"Shot")+'</h2>'+(allowedData(images.get(id))?'<img alt="Filming reference" src="'+images.get(id)+'">':'<p>No reference image for this shot.</p>')+["beat","camera","words","guidance"].map(k=>'<p>'+esc(s[k])+'</p>').join("")+'<p>'+ (state.done[id]?"Filmed":"Not filmed")+'</p></article>').join("");
+  const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(model.title)+'</title><style>body{font:16px system-ui;background:#F4EEE5;color:#111111;max-width:720px;margin:auto;padding:16px}article{background:white;padding:16px;margin:12px 0;border-radius:12px}img{display:block;width:auto;height:auto;max-width:100%;max-height:480px;margin:auto;border-radius:8px}h2{color:#b43c2c}.export-brand{background:#111111;color:#fff;padding:12px;border-radius:10px;font-weight:800;letter-spacing:.12em}.export-brand span{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:middle;background:#FF5F4A;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}@media(max-width:799px){body{padding:8px}article{padding:8px}img{max-height:48vh;max-height:48svh}}</style><div class="export-brand"><span aria-hidden="true"></span>MAKE YOU STOP</div><h1>'+esc(model.title)+'</h1>'+cards.map(({id,s,d})=>'<article><h2>'+esc(d.name)+' — '+esc(s.role||"Shot")+'</h2>'+(allowedData(images.get(id))?'<img alt="Filming reference" src="'+images.get(id)+'">':'<p>No reference image for this shot.</p>')+["beat","camera","words","guidance"].map(k=>'<p>'+esc(s[k])+'</p>').join("")+'<p>'+ (state.done[id]?"Filmed":"Not filmed")+'</p></article>').join("");
   const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));const a=el("a",null,root);a.href=url;a.download="my-storyboard.html";a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
  button(root,"Clear all local edits",()=>{if(!confirm("Remove all local photos and shot progress?"))return;state={photos:{},done:{}};try{localStorage.removeItem(key)}catch{}mountStoryboardEditor(root,model)});
