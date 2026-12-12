@@ -12,7 +12,7 @@ import { STORYBOARD_REFERENCE_CATALOGUE } from "./storyboard_reference_catalogue
 const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
-const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
+const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
 const recipient="hello@makeyoustop.com";
 async function input(request,env){
  if(env.NATIVE_HOOK_SANDBOX_ENABLED!=="true"||!hosts.has(new URL(request.url).hostname))return {error:json({success:false,error:"Sandbox delivery disabled for this origin"},503)};
@@ -144,7 +144,7 @@ export async function prepareNativeSandboxDelivery(request,env){
    const view=NATIVE_OUTPUT_ADAPTERS[b.product_key](approved,ctx,media);
    // Opt-in on the isolated native preview host only. Production stays unchanged.
    const origin=new URL(request.url).origin;
-   if(env.STORYBOARD_INTERACTIVE_PREVIEW==="true"&&origin==="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev"&&["storyboard","storyboard_showcase"].includes(b.product_key)){
+   if(env.STORYBOARD_INTERACTIVE_PREVIEW==="true"&&origin==="https://layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev"&&["storyboard","storyboard_showcase"].includes(b.product_key)){
     view.storyboard_editor=buildStoryboardEditorModel(b.product_key,approved,media,origin,b.job_id);
     const refs=await attachStoryboardReferences(view.storyboard_editor,STORYBOARD_REFERENCE_CATALOGUE,env,origin,ctx.niche);
     if(refs.missing!==0)throw Error("Required storyboard references unavailable");
