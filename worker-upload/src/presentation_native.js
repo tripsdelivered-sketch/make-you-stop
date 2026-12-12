@@ -1,7 +1,8 @@
 // Pure renderer: consumes the existing approved presentation contract, never generates creative.
 // No external network calls, storage writes, or customer delivery.
 import { PRESENTATION_TEMPLATES } from "./presentation_templates.js";
-import { storyboardEditorCSS,mountStoryboardEditor } from "./storyboard_local_editor.js";
+import { storyboardEditorCSS } from "./storyboard_local_editor.js";
+import { storyboardBrowserScript } from "./storyboard_browser_script.js";
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const text = v => typeof v === "string" ? v.trim() : "";
@@ -114,5 +115,5 @@ function renderLanePresentation(p,mediaOrigin){
  return ordinary.replace("</main>",editor+"</main>")
  .replace('<nav class="nav contents-nav">','<nav class="nav contents-nav"><a href="#interactive-storyboard">Open interactive storyboard</a>')
  .replace("</head>",()=>"<style>"+storyboardEditorCSS+"main:has(#interactive-storyboard:not([hidden])){max-width:1200px}</style></head>")
- .replace("</body>",()=>'<script>('+mountStoryboardEditor.toString()+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
+ .replace("</body>",()=>'<script>('+storyboardBrowserScript+')(document.getElementById("mys-storyboard-editor"),'+model+');</script></body>');
 }
