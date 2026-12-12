@@ -1,5 +1,5 @@
 import { STORYBOARD_REFERENCE_CATALOGUE } from "./storyboard_reference_catalogue.js";
-const origin="https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev";
+const origin="https://layer1-interactive-storyboard-20261213-make-you-stop-upload.make-you-stop.workers.dev";
 const missing=()=>new Response("Reference unavailable",{status:404,headers:{"Cache-Control":"no-store"}});
 export async function serveStoryboardReference(request,env){
  const u=new URL(request.url);
