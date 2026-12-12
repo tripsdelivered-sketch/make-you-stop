@@ -11,7 +11,7 @@ export const storyboardEditorCSS = `
 .sb .accent{background:#111111;color:#fff}.sb .status{min-height:1.5em}.sb .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .sb .file-label input{width:100%;max-width:220px;display:block}.sb .shot p{overflow-wrap:anywhere}.sb .shot>strong{display:block;margin-top:12px}.sb progress{width:100%;height:12px;accent-color:#c64935}.sb .filming-summary{font-weight:600;color:#8f3427;margin:12px 0 4px}.sb .shot-feedback{font-size:13px;color:#9b392b;margin:4px 0;min-height:1em}.sb .shot h4{color:#a83d2e}.sb .file-label{box-sizing:border-box;max-width:100%}
 @media(max-width:799px){.sb{padding:4px}.sb header{padding:12px}.sb .shot{padding:8px}.sb .shot h4{margin:6px 0 10px}.sb img{max-height:48vh;max-height:48svh}.sb .track{padding:8px 0}.sb .controls{gap:4px}.sb button,.sb .file-label{min-height:44px;box-sizing:border-box}.sb h2{margin:12px 0 8px}}
-@media(min-width:800px){.sb .shot{flex-basis:calc((100% - 24px)/3)}}
+.sb [hidden]{display:none!important}.sb .shot-menu-group{background:#111111;color:#fff;border-radius:14px;padding:16px;margin:12px 0}.sb .shot-menu-group h3{color:#FF5F4A;margin:0 0 8px}.sb .shot-link{display:block;color:#fff;text-decoration:none;border-top:1px solid #555;padding:12px 4px;min-height:44px;font-weight:600}.sb .shot-link:focus-visible{outline:3px solid #FF5F4A}.sb .menu-progress{color:#fff;font-size:14px;margin:8px 0 0}.sb .shot-panel .track{max-width:640px;margin:auto}.sb .shot-panel .shot{flex:0 0 100%}
 @media(prefers-reduced-motion:reduce){.sb *{scroll-behavior:auto!important}}
 `;
 export function mountStoryboardEditor(root,model){
@@ -23,7 +23,7 @@ export function mountStoryboardEditor(root,model){
  const allowedData=s=>typeof s==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
  root.replaceChildren();root.classList.add("sb");
  const head=el("header",null,root);const brand=el("div",null,head);brand.className="brand-mark";const mark=el("span",null,brand);mark.className="stop-mark";mark.setAttribute("aria-hidden","true");brand.append("MAKE YOU STOP");el("h2",(model.title||"Your storyboard").replace(/^Make You Stop — /i,""),head);
- el("p","Swipe through your shots. Your replacement photos stay on this device. Save or export before clearing browser data.",head);
+ el("p","Choose any shot from the menu, then swipe left or right. Your replacement photos stay on this device. Save or export before clearing browser data.",head);
  const status=el("p","",root);status.className="status";status.setAttribute("role","status");
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));status.textContent="Saved on this browser."}catch{status.textContent="Browser storage is full or unavailable. Download a copy before leaving."}};
  button(root,"Save on this device",save);
@@ -32,20 +32,27 @@ export function mountStoryboardEditor(root,model){
  const progressBar=el("progress",null,root);progressBar.setAttribute("aria-label","Overall filming progress");
  const updateFilmingProgress=()=>{const total=model.directions.reduce((n,d)=>n+(d.shots||[]).length,0);const count=model.directions.reduce((n,d,di)=>n+(d.shots||[]).filter((_,si)=>!!state.done[di+":"+si]).length,0);progressSummary.textContent=count+" of "+total+" shots filmed";progressBar.max=total||1;progressBar.value=count;};
  updateFilmingProgress();
+ const menu=el("nav",null,root);menu.className="shot-menu";menu.setAttribute("aria-label","Choose your creative direction and shot");
+ const panels=[];const menuLinks=[];let active=-1;
+ const showMenu=()=>{active=-1;menu.hidden=false;for(const p of panels)p.section.hidden=true;root.scrollIntoView({block:"start"});};
+ const openShot=(di,si)=>{if(!panels[di])return;active=di;menu.hidden=true;for(const [i,p] of panels.entries())p.section.hidden=i!==di;panels[di].go(si);root.scrollIntoView({block:"start"});};
  for(const [di,d] of model.directions.entries()){
-  const section=el("section",null,root);el("h2",d.name,section);el("p",d.hook,section);
+  const group=el("div",null,menu);group.className="shot-menu-group";el("h3",d.name,group);el("p",d.hook,group);
+  const section=el("section",null,root);section.className="shot-panel";section.hidden=true;button(section,"← All directions and shots",showMenu);el("h2",d.name,section);el("p",d.hook,section);
   if(d.emotionalAngle)el("p",d.emotionalAngle,section);if(d.payoff)el("p",d.payoff,section);
   const controls=el("div",null,section);controls.className="controls";
   const track=el("div",null,section);track.className="track";track.tabIndex=0;track.setAttribute("aria-label",d.name+" shots");
   const directionProgress=el("p","",section);directionProgress.className="filming-summary";directionProgress.setAttribute("role","status");
   const updateDirectionProgress=()=>{const shots=d.shots||[];directionProgress.textContent=shots.filter((_,si)=>!!state.done[di+":"+si]).length+" of "+shots.length+" shots filmed in this direction";};
+  const menuProgress=el("p","",group);menuProgress.className="menu-progress";const refreshMenu=()=>{menuProgress.textContent=(d.shots||[]).filter((_,si)=>!!state.done[di+":"+si]).length+" of "+(d.shots||[]).length+" shots filmed";};refreshMenu();
   updateDirectionProgress();
   const progress=el("span","",controls);let position=0;const children=[];
   function go(i){if(!children.length)return;position=Math.min(children.length-1,Math.max(0,i));track.scrollTo({left:children[position].offsetLeft-track.firstElementChild.offsetLeft,behavior:"auto"});progress.textContent=(position+1)+" / "+children.length}
+  panels.push({section,go});
   button(controls,"Previous",()=>go(position-1));button(controls,"Next",()=>go(position+1));
   track.addEventListener("scroll",()=>{if(!children.length)return;position=children.reduce((best,n,i)=>Math.abs(n.offsetLeft-children[0].offsetLeft-track.scrollLeft)<Math.abs(children[best].offsetLeft-children[0].offsetLeft-track.scrollLeft)?i:best,0);progress.textContent=(position+1)+" / "+children.length});
   for(const [si,s] of (d.shots||[]).entries()){
-   const id=di+":"+si;const card=el("article",null,track);card.className="shot";children.push(card);
+   const id=di+":"+si;const nav=el("a",null,group);nav.className="shot-link";nav.href="#storyboard-shot-"+di+"-"+si;const refreshLink=()=>{nav.textContent=(state.done[id]?"✓ ":"")+String(si+1).padStart(2,"0")+" — "+(s.role||"Shot")+" →";};refreshLink();nav.addEventListener("click",e=>{e.preventDefault();openShot(di,si)});const card=el("article",null,track);card.className="shot";children.push(card);
    el("h4","Shot "+(si+1)+(s.role?" — "+s.role:""),card);
    const img=el("img",null,card);img.alt=s.imageAlt||"Filming reference";img.loading="lazy";
    const original=typeof s.image==="string"?s.image:"";
@@ -60,9 +67,10 @@ export function mountStoryboardEditor(root,model){
    button(card,"Restore original",()=>{delete state.photos[id];for(const input of card.querySelectorAll('input[type="file"]'))input.value="";render();save();feedback.textContent="Original image restored."});
    for(const [label,value] of [["Story beat",s.beat],["Camera direction",s.camera],["On-screen wording",s.words],["Filming guidance",s.guidance]]){if(!value)continue;el("strong",label,card);el("p",value,card)}
    if(s.words)button(card,"Copy wording",async()=>{try{await navigator.clipboard.writeText(s.words);feedback.textContent="Wording copied — ready to paste."}catch{feedback.textContent="Select the wording and copy it manually."}});
-   const check=el("label",null,card);const cb=el("input",null,check);cb.type="checkbox";cb.checked=!!state.done[id];check.append(" Mark shot as filmed");cb.addEventListener("change",()=>{state.done[id]=cb.checked;updateFilmingProgress();updateDirectionProgress();save()});
+   const check=el("label",null,card);const cb=el("input",null,check);cb.type="checkbox";cb.checked=!!state.done[id];check.append(" Mark shot as filmed");cb.addEventListener("change",()=>{state.done[id]=cb.checked;updateFilmingProgress();updateDirectionProgress();refreshMenu();refreshLink();save()});
    cards.push({id,s,d});
   }
+  button(section,"← All directions and shots",showMenu);
   progress.textContent=children.length?"1 / "+children.length:"No shots";
  }
  button(root,"Download storyboard (HTML)",async()=>{
