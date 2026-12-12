@@ -1,0 +1,19 @@
+name: Storyboard controlled validation
+on:
+  push:
+    branches: [layer1-interactive-storyboard-20261213]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check staged source syntax
+        run: |
+          for f in worker-upload/src/storyboard*.js worker-upload/src/native_lane_access.js worker-upload/src/native_sandbox_delivery.js worker-upload/src/presentation_native.js worker-upload/src/index.js; do node --check "$f" || exit 1; done
+      - name: Test reference matching and model validation
+        run: node --experimental-default-type=module --test worker-upload/tests/storyboard-reference-pilot.test.mjs
