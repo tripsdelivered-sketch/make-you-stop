@@ -448,6 +448,43 @@ export const PREBUILT_OFFERS = Object.freeze([
       "tech_ai_tutorial_kit"
     ],
     "enabled": false
+  },
+  {
+    "key": "tiktok_ready_creator_ebook",
+    "stripe_product_id": "mys_tiktok_ready_creator_ebook_v1",
+    "stripe_price_id": "price_1UlFb9AnwF3j2X3xPvgaz9Vm",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "tiktok_ready_creator_ebook"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "tiktok_ready_business_ebook",
+    "stripe_product_id": "mys_tiktok_ready_business_ebook_v1",
+    "stripe_price_id": "price_1UlFb7AnwF3j2X3xOnmqOVQ4",
+    "layer": 3,
+    "amount": 3900,
+    "currency": "usd",
+    "resources": [
+      "tiktok_ready_business_ebook"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "tiktok_ready_complete_bundle",
+    "stripe_product_id": "mys_tiktok_ready_complete_bundle_v1",
+    "stripe_price_id": "price_1UlFbBAnwF3j2X3xO9BDW0R7",
+    "layer": 3,
+    "amount": 5900,
+    "currency": "usd",
+    "resources": [
+      "tiktok_ready_creator_ebook",
+      "tiktok_ready_business_ebook"
+    ],
+    "enabled": false
   }
 ].map(o=>Object.freeze({...o,resources:Object.freeze(o.resources)})));
 export function validatePrebuiltPurchase(session,lines,offer,manifest){
