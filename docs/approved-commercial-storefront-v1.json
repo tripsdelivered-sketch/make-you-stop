@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "status": "development_only",
+  "design": {
+    "order": [
+      "academies",
+      "digital-products",
+      "specialist-tiktok",
+      "specialist-brand",
+      "personalised-creative"
+    ],
+    "desktop": "one card per row",
+    "mobile": "horizontal swipe per category",
+    "brand": [
+      "#F4EEE5",
+      "#111111",
+      "#FF5F4A"
+    ],
+    "hero": "preserve existing approved hero and proofs",
+    "previews": "opt-in modal, real approved prerecorded content only, no autoplay; hide trigger until video and captions available"
+  },
+  "commerce": {
+    "layer1": "preserve existing Stripe links, Make routes, briefs and delivery",
+    "layer2": "reviewed specialist intake; existing premium checkout disabled",
+    "layer3": "verified prebuilt resource entitlement; no creative engine dispatch",
+    "layer4": "verified programme entitlement; self-paced; no coaching",
+    "etsy": "same prebuilt resource versions, Etsy checkout and packaging",
+    "release": "no live checkout until real deliverables, costs, access and payment validation pass"
+  },
+  "pending": [
+    "real product artwork",
+    "recorded previews and captions",
+    "premium showcase generation",
+    "digital kit content and packaging",
+    "academy lessons and entitlements",
+    "new Stripe mappings and verified fulfilment",
+    "Etsy listing and seller verification"
+  ]
+}
