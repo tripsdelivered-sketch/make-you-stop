@@ -3,6 +3,8 @@
 export const PREBUILT_OFFERS = Object.freeze([
   {
     "key": "ugc_creator_kit",
+    "stripe_product_id": "mys_ugc_creator_kit_v1",
+    "stripe_price_id": "price_1Um1OiAnwF3j2X3xL6Q7BOg4",
     "layer": 3,
     "amount": 2900,
     "currency": "usd",
@@ -13,6 +15,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "faceless_storytelling_kit",
+    "stripe_product_id": "mys_faceless_storytelling_kit_v1",
+    "stripe_price_id": "price_1Um1OjAnwF3j2X3xuzTu23P8",
     "layer": 3,
     "amount": 2900,
     "currency": "usd",
@@ -23,6 +27,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "live_creator_kit",
+    "stripe_product_id": "mys_live_creator_kit_v1",
+    "stripe_price_id": "price_1Um1OlAnwF3j2X3xBuikqc13",
     "layer": 3,
     "amount": 2900,
     "currency": "usd",
@@ -33,6 +39,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "academy_creator",
+    "stripe_product_id": "mys_academy_creator_v1",
+    "stripe_price_id": "price_1Um1OnAnwF3j2X3xY8XDIREu",
     "layer": 4,
     "amount": 19900,
     "currency": "usd",
@@ -58,6 +66,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "academy_ugc",
+    "stripe_product_id": "mys_academy_ugc_v1",
+    "stripe_price_id": "price_1Um1OpAnwF3j2X3xZzpYVxHz",
     "layer": 4,
     "amount": 14900,
     "currency": "usd",
@@ -76,6 +86,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "academy_live",
+    "stripe_product_id": "mys_academy_live_v1",
+    "stripe_price_id": "price_1Um1OrAnwF3j2X3xqSbuYh8r",
     "layer": 4,
     "amount": 9900,
     "currency": "usd",
@@ -91,6 +103,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "academy_small_business",
+    "stripe_product_id": "mys_academy_small_business_v1",
+    "stripe_price_id": "price_1Um1OtAnwF3j2X3xL7S5ZDmt",
     "layer": 4,
     "amount": 19900,
     "currency": "usd",
@@ -111,6 +125,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "academy_digital_business",
+    "stripe_product_id": "mys_academy_digital_business_v1",
+    "stripe_price_id": "price_1Um1OvAnwF3j2X3xwrveQNqO",
     "layer": 4,
     "amount": 19900,
     "currency": "usd",
@@ -128,6 +144,8 @@ export const PREBUILT_OFFERS = Object.freeze([
   },
   {
     "key": "academy_complete",
+    "stripe_product_id": "mys_academy_complete_v1",
+    "stripe_price_id": "price_1Um1OxAnwF3j2X3xupyWetwY",
     "layer": 4,
     "amount": 59900,
     "currency": "usd",

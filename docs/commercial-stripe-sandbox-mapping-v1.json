@@ -1,0 +1,79 @@
+{
+  "status": "staged_inactive_sandbox",
+  "livemode": false,
+  "account": "acct_1UifqMAnwF3j2X3x",
+  "products": [
+    {
+      "key": "ugc_creator_kit",
+      "product_id": "mys_ugc_creator_kit_v1",
+      "price_id": "price_1Um1OiAnwF3j2X3xL6Q7BOg4",
+      "checkout_enabled": false
+    },
+    {
+      "key": "faceless_storytelling_kit",
+      "product_id": "mys_faceless_storytelling_kit_v1",
+      "price_id": "price_1Um1OjAnwF3j2X3xuzTu23P8",
+      "checkout_enabled": false
+    },
+    {
+      "key": "live_creator_kit",
+      "product_id": "mys_live_creator_kit_v1",
+      "price_id": "price_1Um1OlAnwF3j2X3xBuikqc13",
+      "checkout_enabled": false
+    },
+    {
+      "key": "academy_creator",
+      "product_id": "mys_academy_creator_v1",
+      "price_id": "price_1Um1OnAnwF3j2X3xY8XDIREu",
+      "checkout_enabled": false
+    },
+    {
+      "key": "academy_ugc",
+      "product_id": "mys_academy_ugc_v1",
+      "price_id": "price_1Um1OpAnwF3j2X3xZzpYVxHz",
+      "checkout_enabled": false
+    },
+    {
+      "key": "academy_live",
+      "product_id": "mys_academy_live_v1",
+      "price_id": "price_1Um1OrAnwF3j2X3xqSbuYh8r",
+      "checkout_enabled": false
+    },
+    {
+      "key": "academy_small_business",
+      "product_id": "mys_academy_small_business_v1",
+      "price_id": "price_1Um1OtAnwF3j2X3xL7S5ZDmt",
+      "checkout_enabled": false
+    },
+    {
+      "key": "academy_digital_business",
+      "product_id": "mys_academy_digital_business_v1",
+      "price_id": "price_1Um1OvAnwF3j2X3xwrveQNqO",
+      "checkout_enabled": false
+    },
+    {
+      "key": "academy_complete",
+      "product_id": "mys_academy_complete_v1",
+      "price_id": "price_1Um1OxAnwF3j2X3xupyWetwY",
+      "checkout_enabled": false
+    }
+  ],
+  "previous_staged_tiktok_education": [
+    {
+      "key": "tiktok_ready_complete_bundle",
+      "product_id": "mys_tiktok_ready_complete_bundle_v1",
+      "price_id": "price_1UlFbBAnwF3j2X3xO9BDW0R7"
+    },
+    {
+      "key": "tiktok_ready_creator_ebook",
+      "product_id": "mys_tiktok_ready_creator_ebook_v1",
+      "price_id": "price_1UlFb9AnwF3j2X3xPvgaz9Vm"
+    },
+    {
+      "key": "tiktok_ready_business_ebook",
+      "product_id": "mys_tiktok_ready_business_ebook_v1",
+      "price_id": "price_1UlFb7AnwF3j2X3xOnmqOVQ4"
+    }
+  ],
+  "release_gate": "Resources, entitlements, email, ingress and automated sandbox proof required; no checkout links created."
+}
