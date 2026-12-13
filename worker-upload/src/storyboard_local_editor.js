@@ -15,6 +15,7 @@ export const storyboardEditorCSS = `
 .sb .shot-visual,.sb .shot-guidance{min-width:0}.sb .shot-guidance{background:#111111;color:#fff;padding:16px;border-radius:12px}.sb .shot-guidance strong{display:block;color:#FF5F4A;margin-top:12px}.sb .shot-guidance strong:first-child{margin-top:0}.sb .shot-guidance label{display:block;margin-top:12px}.sb .overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}.sb .overview-tile{display:flex;flex-direction:column;text-decoration:none;background:#111111;color:#fff;border-radius:10px;padding:10px;min-width:0}.sb .overview-tile img{height:clamp(100px,22vw,200px);max-width:100%;object-fit:contain}.sb .overview-tile strong{color:#FF5F4A}.sb .overview-tile span{font-size:13px}.sb .overview-tile:focus-visible{outline:3px solid #c64935}.sb .overview-group{margin:16px 0}.sb .overview-action{display:block;margin-top:8px;color:#fff;font-weight:700}.sb .overview-tile p{font-size:14px;margin:6px 0;overflow-wrap:anywhere}
 @media(min-width:800px){.sb .shot-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.sb .shot-panel .track{max-width:100%}.sb .shot-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}.sb .overview-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:799px){.sb .shot-guidance{margin-top:12px}.sb .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sb .storyboard-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.sb .storyboard-actions button{margin:0;background:#111111;color:#fff;border-color:#111111;font-weight:700;min-height:44px}.sb .storyboard-actions .overview-primary{background:#FF5F4A;color:#111111;border-color:#FF5F4A}.sb .storyboard-actions button:last-child{background:transparent;color:#a72d20;border-color:#a72d20}@media(max-width:799px){.sb .storyboard-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sb .storyboard-actions .overview-primary{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.sb *{scroll-behavior:auto!important}}
 `;
 export function mountStoryboardEditor(root,model){
@@ -29,7 +30,9 @@ export function mountStoryboardEditor(root,model){
  el("p","Choose any shot from the menu, then swipe left or right. Your replacement photos stay on this device. Save or export before clearing browser data.",head);
  const status=el("p","",root);status.className="status";status.setAttribute("role","status");
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));status.textContent="Saved on this browser."}catch{status.textContent="Browser storage is full or unavailable. Download a copy before leaving."}};
- button(root,"Save on this device",save);
+ const actions=el("nav",null,root);actions.className="storyboard-actions";actions.setAttribute("aria-label","Storyboard actions");
+ button(actions,"View Storyboard at a Glance",()=>showOverview()).className="overview-primary";
+ button(actions,"Save on this device",save);
  const cards=[];
  const progressSummary=el("p","",root);progressSummary.className="filming-summary";progressSummary.setAttribute("role","status");
  const progressBar=el("progress",null,root);progressBar.setAttribute("aria-label","Overall filming progress");
@@ -78,8 +81,7 @@ export function mountStoryboardEditor(root,model){
   button(section,"← All directions and shots",showMenu);button(section,"View Storyboard at a Glance",showOverview);
   progress.textContent=children.length?"1 / "+children.length:"No shots";
  }
- button(root,"View Storyboard at a Glance",showOverview);
- button(root,"Download storyboard (HTML)",async()=>{
+ button(actions,"Download storyboard (HTML)",async()=>{
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   // Only the original, verified reference URL is fetched; replacement data never enters a request.
   const images=new Map();
@@ -99,5 +101,5 @@ export function mountStoryboardEditor(root,model){
   const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(model.title)+'</title><style>body{font:16px system-ui;background:#F4EEE5;color:#111111;max-width:720px;margin:auto;padding:16px}article{background:white;padding:16px;margin:12px 0;border-radius:12px}img{display:block;width:auto;height:auto;max-width:100%;max-height:480px;margin:auto;border-radius:8px}h2{color:#b43c2c}.export-brand{background:#111111;color:#fff;padding:12px;border-radius:10px;font-weight:800;letter-spacing:.12em}.export-brand span{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:middle;background:#FF5F4A;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}@media(max-width:799px){body{padding:8px}article{padding:8px}img{max-height:48vh;max-height:48svh}}</style><div class="export-brand"><span aria-hidden="true"></span>MAKE YOU STOP</div><h1>'+esc(model.title)+'</h1>'+cards.map(({id,s,d})=>'<article><h2>'+esc(d.name)+' — '+esc(s.role||"Shot")+'</h2>'+(allowedData(images.get(id))?'<img alt="Filming reference" src="'+images.get(id)+'">':'<p>No reference image for this shot.</p>')+["beat","camera","words","guidance"].map(k=>'<p>'+esc(s[k])+'</p>').join("")+'<p>'+ (state.done[id]?"Filmed":"Not filmed")+'</p></article>').join("");
   const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));const a=el("a",null,root);a.href=url;a.download="my-storyboard.html";a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
- button(root,"Clear all local edits",()=>{if(!confirm("Remove all local photos and shot progress?"))return;state={photos:{},done:{}};try{localStorage.removeItem(key)}catch{}mountStoryboardEditor(root,model)});
+ button(actions,"Clear all local edits",()=>{if(!confirm("Remove all local photos and shot progress?"))return;state={photos:{},done:{}};try{localStorage.removeItem(key)}catch{}mountStoryboardEditor(root,model)});
 }
