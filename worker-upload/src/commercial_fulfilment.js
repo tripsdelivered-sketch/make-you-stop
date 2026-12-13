@@ -36,6 +36,27 @@ export async function commercialRoute(request,env,path){
    return new Response(bytes,{headers:{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="'+r.r2_key.split("/").pop()+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});}catch{return json({success:false,error:"Resource temporarily unavailable"},503);}}
   return new Response(commercialLibrary(p,resources,access[1],env.PREBUILT_HOSTED_LEARNING_ENABLED==="true"),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
  }
+ // Public Sandbox storefront adapter: explicit origin, Turnstile, fixed test recipient.
+ if(path==="/api/commercial/storefront-checkout"){
+  const origin=request.headers.get("Origin");
+  if(!origin||origin!==env.COMMERCIAL_SANDBOX_STOREFRONT_ORIGIN)return json({success:false,error:"Origin denied"},403);
+  const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store"};
+  const reply=(value,status)=>new Response(JSON.stringify(value),{status,headers:{...cors,"Content-Type":"application/json"}});
+  if(env.PREBUILT_CHECKOUT_SANDBOX_ENABLED!=="true"||env.PREBUILT_PUBLIC_SANDBOX_ENABLED!=="true"||!env.TURNSTILE_SECRET_KEY)return reply({success:false,error:"Checkout unavailable"},503);
+  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+  if(request.method!=="POST")return reply({success:false,error:"Method denied"},405);
+  try{
+   const raw=await request.text();if(raw.length>4096)return reply({success:false,error:"Request too large"},413);
+   const body=JSON.parse(raw);
+   if(typeof body.turnstile_token!=="string"||body.turnstile_token.length>2048||!body.turnstile_token)return reply({success:false,error:"Verification required"},400);
+   const check=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:body.turnstile_token})});
+   const verified=await check.json();
+   if(!check.ok||verified.success!==true||verified.hostname!==new URL(origin).hostname||verified.action!=="commercial_checkout")return reply({success:false,error:"Verification failed"},403);
+   const internal=new Request(new URL("/api/commercial/create-checkout",request.url),{method:"POST",headers:{Authorization:"Bearer "+env.UPLOAD_SECRET,"Content-Type":"application/json"},body:JSON.stringify({product_key:body.product_key,request_id:body.request_id})});
+   const result=await commercialRoute(internal,env,"/api/commercial/create-checkout");
+   return reply(await result.json(),result.status);
+  }catch{return reply({success:false,error:"Checkout unavailable"},409);}
+ }
  if(request.method!=="POST"||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,error:"Unauthorized"},401);
  let b;try{b=await request.json();}catch{return json({success:false,error:"Invalid JSON"},400);}
  await schema(env.DB);
