@@ -56,23 +56,180 @@
       "product_id": "mys_academy_complete_v1",
       "price_id": "price_1Um1OxAnwF3j2X3xupyWetwY",
       "checkout_enabled": false
-    }
-  ],
-  "previous_staged_tiktok_education": [
+    },
     {
-      "key": "tiktok_ready_complete_bundle",
-      "product_id": "mys_tiktok_ready_complete_bundle_v1",
-      "price_id": "price_1UlFbBAnwF3j2X3xO9BDW0R7"
+      "key": "beauty_grwm_kit",
+      "product_id": "mys_beauty_grwm_kit_v1",
+      "price_id": "price_1Um6dHAnwF3j2X3xj6cRZle0",
+      "checkout_enabled": false
+    },
+    {
+      "key": "comedy_pov_kit",
+      "product_id": "mys_comedy_pov_kit_v1",
+      "price_id": "price_1Um6dPAnwF3j2X3xfJokBMWo",
+      "checkout_enabled": false
+    },
+    {
+      "key": "fitness_transformation_kit",
+      "product_id": "mys_fitness_transformation_kit_v1",
+      "price_id": "price_1Um6dRAnwF3j2X3xefYScbIp",
+      "checkout_enabled": false
+    },
+    {
+      "key": "travel_lifestyle_kit",
+      "product_id": "mys_travel_lifestyle_kit_v1",
+      "price_id": "price_1Um6dSAnwF3j2X3xqTEc4Gpc",
+      "checkout_enabled": false
+    },
+    {
+      "key": "diy_crafts_kit",
+      "product_id": "mys_diy_crafts_kit_v1",
+      "price_id": "price_1Um6dUAnwF3j2X3xiQNP8WaR",
+      "checkout_enabled": false
+    },
+    {
+      "key": "small_business_toolkit",
+      "product_id": "mys_small_business_toolkit_v1",
+      "price_id": "price_1Um6dWAnwF3j2X3xiw9BezwV",
+      "checkout_enabled": false
+    },
+    {
+      "key": "food_recipe_kit",
+      "product_id": "mys_food_recipe_kit_v1",
+      "price_id": "price_1Um6dXAnwF3j2X3x6tGkkg39",
+      "checkout_enabled": false
+    },
+    {
+      "key": "finance_education_kit",
+      "product_id": "mys_finance_education_kit_v1",
+      "price_id": "price_1Um6dZAnwF3j2X3xqyvdAd6Y",
+      "checkout_enabled": false
+    },
+    {
+      "key": "fashion_styling_kit",
+      "product_id": "mys_fashion_styling_kit_v1",
+      "price_id": "price_1Um6daAnwF3j2X3x1GinAUpZ",
+      "checkout_enabled": false
+    },
+    {
+      "key": "tech_ai_tutorial_kit",
+      "product_id": "mys_tech_ai_tutorial_kit_v1",
+      "price_id": "price_1Um6dcAnwF3j2X3xXIgW8hbg",
+      "checkout_enabled": false
+    },
+    {
+      "key": "tiktok_shop_preparation",
+      "product_id": "mys_tiktok_shop_preparation_v1",
+      "price_id": "price_1Um6deAnwF3j2X3xiGPmxUAb",
+      "checkout_enabled": false
+    },
+    {
+      "key": "ugc_business",
+      "product_id": "mys_ugc_business_v1",
+      "price_id": "price_1Um6dfAnwF3j2X3xSwdjqpbd",
+      "checkout_enabled": false
+    },
+    {
+      "key": "analytics_tracker",
+      "product_id": "mys_analytics_tracker_v1",
+      "price_id": "price_1Um6dhAnwF3j2X3x0XIMI3hL",
+      "checkout_enabled": false
+    },
+    {
+      "key": "pricing_launch",
+      "product_id": "mys_pricing_launch_v1",
+      "price_id": "price_1Um6diAnwF3j2X3x02ianOjo",
+      "checkout_enabled": false
+    },
+    {
+      "key": "marketing_starter",
+      "product_id": "mys_marketing_starter_v1",
+      "price_id": "price_1Um6dkAnwF3j2X3xFsz9h1KH",
+      "checkout_enabled": false
+    },
+    {
+      "key": "social_setup",
+      "product_id": "mys_social_setup_v1",
+      "price_id": "price_1Um6dlAnwF3j2X3xMlRPzaVw",
+      "checkout_enabled": false
+    },
+    {
+      "key": "creator_toolbox",
+      "product_id": "mys_creator_toolbox_v1",
+      "price_id": "price_1Um6dnAnwF3j2X3x5n91dtmM",
+      "checkout_enabled": false
+    },
+    {
+      "key": "affiliate_starter",
+      "product_id": "mys_affiliate_starter_v1",
+      "price_id": "price_1Um6doAnwF3j2X3xBXse1b9G",
+      "checkout_enabled": false
+    },
+    {
+      "key": "creator_challenge",
+      "product_id": "mys_creator_challenge_v1",
+      "price_id": "price_1Um6dqAnwF3j2X3xAF3fS4NT",
+      "checkout_enabled": false
+    },
+    {
+      "key": "beginner_creator_starter_bundle",
+      "product_id": "mys_beginner_creator_starter_bundle_v1",
+      "price_id": "price_1Um6hRAnwF3j2X3xO15EGSYE",
+      "checkout_enabled": false
+    },
+    {
+      "key": "ugc_business_creator_bundle",
+      "product_id": "mys_ugc_business_creator_bundle_v1",
+      "price_id": "price_1Um6hTAnwF3j2X3xqoJQtWM2",
+      "checkout_enabled": false
+    },
+    {
+      "key": "faceless_creator_bundle",
+      "product_id": "mys_faceless_creator_bundle_v1",
+      "price_id": "price_1Um6hVAnwF3j2X3xuFVMXQEV",
+      "checkout_enabled": false
+    },
+    {
+      "key": "affiliate_social_selling_bundle",
+      "product_id": "mys_affiliate_social_selling_bundle_v1",
+      "price_id": "price_1Um6hXAnwF3j2X3xMOrDf1fy",
+      "checkout_enabled": false
+    },
+    {
+      "key": "small_business_marketing_bundle",
+      "product_id": "mys_small_business_marketing_bundle_v1",
+      "price_id": "price_1Um6hZAnwF3j2X3xR8itSyhx",
+      "checkout_enabled": false
+    },
+    {
+      "key": "digital_business_launch_bundle",
+      "product_id": "mys_digital_business_launch_bundle_v1",
+      "price_id": "price_1Um6haAnwF3j2X3xssQrf7gP",
+      "checkout_enabled": false
+    },
+    {
+      "key": "complete_visual_storyboard_library",
+      "product_id": "mys_complete_visual_storyboard_library_v1",
+      "price_id": "price_1Um6hcAnwF3j2X3xQNLehHiS",
+      "checkout_enabled": false
     },
     {
       "key": "tiktok_ready_creator_ebook",
       "product_id": "mys_tiktok_ready_creator_ebook_v1",
-      "price_id": "price_1UlFb9AnwF3j2X3xPvgaz9Vm"
+      "price_id": "price_1UlFb9AnwF3j2X3xPvgaz9Vm",
+      "checkout_enabled": false
     },
     {
       "key": "tiktok_ready_business_ebook",
       "product_id": "mys_tiktok_ready_business_ebook_v1",
-      "price_id": "price_1UlFb7AnwF3j2X3xOnmqOVQ4"
+      "price_id": "price_1UlFb7AnwF3j2X3xOnmqOVQ4",
+      "checkout_enabled": false
+    },
+    {
+      "key": "tiktok_ready_complete_bundle",
+      "product_id": "mys_tiktok_ready_complete_bundle_v1",
+      "price_id": "price_1UlFbBAnwF3j2X3xO9BDW0R7",
+      "checkout_enabled": false
     }
   ],
   "release_gate": "Resources, entitlements, email, ingress and automated sandbox proof required; no checkout links created."
