@@ -45,22 +45,7 @@ export const PREBUILT_OFFERS = Object.freeze([
     "amount": 19900,
     "currency": "usd",
     "resources": [
-      "lesson_audience",
-      "lesson_hooks",
-      "lesson_image_words",
-      "lesson_camera",
-      "lesson_storyboard",
-      "lesson_showcase",
-      "lesson_video",
-      "lesson_reveal",
-      "lesson_guides",
-      "lesson_live",
-      "lesson_selling",
-      "lesson_brand",
-      "lesson_planning",
-      "lesson_analytics",
-      "lesson_digital_products",
-      "lesson_automation"
+      "academy_creator_package"
     ],
     "enabled": false
   },
@@ -72,15 +57,7 @@ export const PREBUILT_OFFERS = Object.freeze([
     "amount": 14900,
     "currency": "usd",
     "resources": [
-      "lesson_audience",
-      "lesson_hooks",
-      "lesson_camera",
-      "lesson_storyboard",
-      "lesson_showcase",
-      "lesson_video",
-      "lesson_reveal",
-      "lesson_selling",
-      "lesson_ugc_business"
+      "academy_ugc_package"
     ],
     "enabled": false
   },
@@ -92,12 +69,7 @@ export const PREBUILT_OFFERS = Object.freeze([
     "amount": 9900,
     "currency": "usd",
     "resources": [
-      "lesson_audience",
-      "lesson_camera",
-      "lesson_live",
-      "lesson_selling",
-      "lesson_reveal",
-      "lesson_planning"
+      "academy_live_package"
     ],
     "enabled": false
   },
@@ -109,17 +81,7 @@ export const PREBUILT_OFFERS = Object.freeze([
     "amount": 19900,
     "currency": "usd",
     "resources": [
-      "lesson_audience",
-      "lesson_brand",
-      "lesson_hooks",
-      "lesson_image_words",
-      "lesson_camera",
-      "lesson_storyboard",
-      "lesson_video",
-      "lesson_reveal",
-      "lesson_selling",
-      "lesson_planning",
-      "lesson_analytics"
+      "academy_small_business_package"
     ],
     "enabled": false
   },
@@ -131,14 +93,7 @@ export const PREBUILT_OFFERS = Object.freeze([
     "amount": 19900,
     "currency": "usd",
     "resources": [
-      "lesson_audience",
-      "lesson_guides",
-      "lesson_digital_products",
-      "lesson_commerce",
-      "lesson_automation",
-      "lesson_brand",
-      "lesson_selling",
-      "lesson_analytics"
+      "academy_digital_business_package"
     ],
     "enabled": false
   },
@@ -150,24 +105,347 @@ export const PREBUILT_OFFERS = Object.freeze([
     "amount": 59900,
     "currency": "usd",
     "resources": [
-      "lesson_audience",
-      "lesson_hooks",
-      "lesson_image_words",
-      "lesson_camera",
-      "lesson_storyboard",
-      "lesson_showcase",
-      "lesson_video",
-      "lesson_reveal",
-      "lesson_guides",
-      "lesson_live",
-      "lesson_selling",
-      "lesson_brand",
-      "lesson_planning",
-      "lesson_analytics",
-      "lesson_digital_products",
-      "lesson_automation",
-      "lesson_ugc_business",
-      "lesson_commerce"
+      "academy_complete_package"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "beauty_grwm_kit",
+    "stripe_product_id": "mys_beauty_grwm_kit_v1",
+    "stripe_price_id": "price_1Um6dHAnwF3j2X3xj6cRZle0",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "beauty_grwm_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "comedy_pov_kit",
+    "stripe_product_id": "mys_comedy_pov_kit_v1",
+    "stripe_price_id": "price_1Um6dPAnwF3j2X3xfJokBMWo",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "comedy_pov_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "fitness_transformation_kit",
+    "stripe_product_id": "mys_fitness_transformation_kit_v1",
+    "stripe_price_id": "price_1Um6dRAnwF3j2X3xefYScbIp",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "fitness_transformation_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "travel_lifestyle_kit",
+    "stripe_product_id": "mys_travel_lifestyle_kit_v1",
+    "stripe_price_id": "price_1Um6dSAnwF3j2X3xqTEc4Gpc",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "travel_lifestyle_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "diy_crafts_kit",
+    "stripe_product_id": "mys_diy_crafts_kit_v1",
+    "stripe_price_id": "price_1Um6dUAnwF3j2X3xiQNP8WaR",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "diy_crafts_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "small_business_toolkit",
+    "stripe_product_id": "mys_small_business_toolkit_v1",
+    "stripe_price_id": "price_1Um6dWAnwF3j2X3xiw9BezwV",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "small_business_toolkit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "food_recipe_kit",
+    "stripe_product_id": "mys_food_recipe_kit_v1",
+    "stripe_price_id": "price_1Um6dXAnwF3j2X3x6tGkkg39",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "food_recipe_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "finance_education_kit",
+    "stripe_product_id": "mys_finance_education_kit_v1",
+    "stripe_price_id": "price_1Um6dZAnwF3j2X3xqyvdAd6Y",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "finance_education_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "fashion_styling_kit",
+    "stripe_product_id": "mys_fashion_styling_kit_v1",
+    "stripe_price_id": "price_1Um6daAnwF3j2X3x1GinAUpZ",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "fashion_styling_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "tech_ai_tutorial_kit",
+    "stripe_product_id": "mys_tech_ai_tutorial_kit_v1",
+    "stripe_price_id": "price_1Um6dcAnwF3j2X3xXIgW8hbg",
+    "layer": 3,
+    "amount": 2900,
+    "currency": "usd",
+    "resources": [
+      "tech_ai_tutorial_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "tiktok_shop_preparation",
+    "stripe_product_id": "mys_tiktok_shop_preparation_v1",
+    "stripe_price_id": "price_1Um6deAnwF3j2X3xiGPmxUAb",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "tiktok_shop_preparation"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "ugc_business",
+    "stripe_product_id": "mys_ugc_business_v1",
+    "stripe_price_id": "price_1Um6dfAnwF3j2X3xSwdjqpbd",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "ugc_business"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "analytics_tracker",
+    "stripe_product_id": "mys_analytics_tracker_v1",
+    "stripe_price_id": "price_1Um6dhAnwF3j2X3x0XIMI3hL",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "analytics_tracker"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "pricing_launch",
+    "stripe_product_id": "mys_pricing_launch_v1",
+    "stripe_price_id": "price_1Um6diAnwF3j2X3x02ianOjo",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "pricing_launch"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "marketing_starter",
+    "stripe_product_id": "mys_marketing_starter_v1",
+    "stripe_price_id": "price_1Um6dkAnwF3j2X3xFsz9h1KH",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "marketing_starter"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "social_setup",
+    "stripe_product_id": "mys_social_setup_v1",
+    "stripe_price_id": "price_1Um6dlAnwF3j2X3xMlRPzaVw",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "social_setup"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "creator_toolbox",
+    "stripe_product_id": "mys_creator_toolbox_v1",
+    "stripe_price_id": "price_1Um6dnAnwF3j2X3x5n91dtmM",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "creator_toolbox"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "affiliate_starter",
+    "stripe_product_id": "mys_affiliate_starter_v1",
+    "stripe_price_id": "price_1Um6doAnwF3j2X3xBXse1b9G",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "affiliate_starter"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "creator_challenge",
+    "stripe_product_id": "mys_creator_challenge_v1",
+    "stripe_price_id": "price_1Um6dqAnwF3j2X3xAF3fS4NT",
+    "layer": 3,
+    "amount": 1900,
+    "currency": "usd",
+    "resources": [
+      "creator_challenge"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "beginner_creator_starter_bundle",
+    "stripe_product_id": "mys_beginner_creator_starter_bundle_v1",
+    "stripe_price_id": "price_1Um6hRAnwF3j2X3xO15EGSYE",
+    "layer": 3,
+    "amount": 3900,
+    "currency": "usd",
+    "resources": [
+      "social_setup",
+      "creator_toolbox",
+      "creator_challenge"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "ugc_business_creator_bundle",
+    "stripe_product_id": "mys_ugc_business_creator_bundle_v1",
+    "stripe_price_id": "price_1Um6hTAnwF3j2X3xqoJQtWM2",
+    "layer": 3,
+    "amount": 5900,
+    "currency": "usd",
+    "resources": [
+      "ugc_creator_kit",
+      "ugc_business",
+      "beauty_grwm_kit"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "faceless_creator_bundle",
+    "stripe_product_id": "mys_faceless_creator_bundle_v1",
+    "stripe_price_id": "price_1Um6hVAnwF3j2X3xuFVMXQEV",
+    "layer": 3,
+    "amount": 4900,
+    "currency": "usd",
+    "resources": [
+      "faceless_storytelling_kit",
+      "marketing_starter",
+      "creator_toolbox"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "affiliate_social_selling_bundle",
+    "stripe_product_id": "mys_affiliate_social_selling_bundle_v1",
+    "stripe_price_id": "price_1Um6hXAnwF3j2X3xMOrDf1fy",
+    "layer": 3,
+    "amount": 5900,
+    "currency": "usd",
+    "resources": [
+      "affiliate_starter",
+      "tiktok_shop_preparation",
+      "live_creator_kit",
+      "marketing_starter"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "small_business_marketing_bundle",
+    "stripe_product_id": "mys_small_business_marketing_bundle_v1",
+    "stripe_price_id": "price_1Um6hZAnwF3j2X3xR8itSyhx",
+    "layer": 3,
+    "amount": 5900,
+    "currency": "usd",
+    "resources": [
+      "small_business_toolkit",
+      "marketing_starter",
+      "social_setup",
+      "analytics_tracker"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "digital_business_launch_bundle",
+    "stripe_product_id": "mys_digital_business_launch_bundle_v1",
+    "stripe_price_id": "price_1Um6haAnwF3j2X3xssQrf7gP",
+    "layer": 3,
+    "amount": 6900,
+    "currency": "usd",
+    "resources": [
+      "pricing_launch",
+      "marketing_starter",
+      "creator_toolbox",
+      "analytics_tracker",
+      "social_setup"
+    ],
+    "enabled": false
+  },
+  {
+    "key": "complete_visual_storyboard_library",
+    "stripe_product_id": "mys_complete_visual_storyboard_library_v1",
+    "stripe_price_id": "price_1Um6hcAnwF3j2X3xQNLehHiS",
+    "layer": 3,
+    "amount": 9900,
+    "currency": "usd",
+    "resources": [
+      "ugc_creator_kit",
+      "faceless_storytelling_kit",
+      "live_creator_kit",
+      "beauty_grwm_kit",
+      "comedy_pov_kit",
+      "fitness_transformation_kit",
+      "travel_lifestyle_kit",
+      "diy_crafts_kit",
+      "small_business_toolkit",
+      "food_recipe_kit",
+      "finance_education_kit",
+      "fashion_styling_kit",
+      "tech_ai_tutorial_kit"
     ],
     "enabled": false
   }
