@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "status": "development_only",
+  "markets": [
+    {
+      "key": "australia",
+      "currency": "aud",
+      "pricing_status": "provisional",
+      "packages": [
+        797,
+        1497,
+        2797
+      ],
+      "checkout_enabled": false
+    },
+    {
+      "key": "canada",
+      "currency": "usd",
+      "pricing_status": "quote_required",
+      "checkout_enabled": false
+    },
+    {
+      "key": "international",
+      "currency": "usd",
+      "pricing_status": "quote_required",
+      "checkout_enabled": false
+    }
+  ],
+  "expansion": "Add market only after official status verified; never assume seller approval or guarantee launch dates",
+  "upsells": [
+    [
+      "storyboard",
+      "storyboard_showcase"
+    ],
+    [
+      "hooks",
+      "storyboard"
+    ],
+    [
+      "image_words",
+      "video_reel"
+    ],
+    [
+      "ugc_creator_kit",
+      "ugc_toolkit_bundle"
+    ],
+    [
+      "ugc_toolkit_bundle",
+      "academy_ugc"
+    ],
+    [
+      "faceless_storytelling_kit",
+      "academy_creator"
+    ],
+    [
+      "live_creator_kit",
+      "academy_live"
+    ],
+    [
+      "academy_creator",
+      "academy_complete"
+    ],
+    [
+      "academy_ugc",
+      "academy_complete"
+    ],
+    [
+      "academy_live",
+      "academy_complete"
+    ],
+    [
+      "academy_small_business",
+      "academy_complete"
+    ],
+    [
+      "academy_digital_business",
+      "academy_complete"
+    ],
+    [
+      "readiness_sprint",
+      "launch_system"
+    ],
+    [
+      "launch_system",
+      "launch_partner"
+    ]
+  ],
+  "guard": "Only recommend active, verified and available offers. No automatic additions or charges. Preserve original customer selection. Market and currency must match verified server-side Stripe product/price mapping.",
+  "stripe": "Existing Layer 1 untouched. New specialist quotes and future digital product/academy payments disabled until canonical product mapping, exact amount and currency, paid checkout verification, idempotent order registration, correct fulfilment and customer access proven.",
+  "digital_candidates": [
+    "TikTok Shop Launch Preparation Checklist",
+    "TikTok Shop Content Planner",
+    "TikTok Shop Product Storyboard Kit",
+    "TikTok Shop Seller Starter Bundle"
+  ]
+}

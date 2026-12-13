@@ -52,6 +52,7 @@ body{background:#faf9f6}.navin{height:62px}.hero{display:block;padding:48px 0 22
 <h2 id="market-title">Where are you selling?</h2>
 <div class="market-grid">
 <button type="button" class="market-tile" data-market="australia" aria-pressed="false" aria-controls="packages"><span class="market-symbol" aria-hidden="true">🇦🇺</span><strong>Australia 2027</strong><span>Get ahead of the Australian launch with product stories, hooks and finished creative.</span><b>Get launch ready →</b></button>
+<button type="button" class="market-tile" data-market="canada" aria-pressed="false" aria-controls="packages"><span class="market-symbol" aria-hidden="true">🇨🇦</span><strong>Canada</strong><span>Prepare your product stories, filming plans and launch creative for your market.</span><b>Explore readiness services →</b></button>
 <button type="button" class="market-tile" data-market="international" aria-pressed="false" aria-controls="packages"><span class="market-symbol" aria-hidden="true">🌐</span><strong>International Brands &amp; Sellers</strong><span>Fresh product content, stronger hooks and new selling angles for supported markets.</span><b>Explore creative packages →</b></button>
 </div>
 <p class="notice">Marketplace availability and seller requirements vary by country. We provide creative services, not seller approval.</p>
@@ -160,13 +161,13 @@ body{background:#faf9f6}.navin{height:62px}.hero{display:block;padding:48px 0 22
 (function(){
 const buttons=[...document.querySelectorAll('[data-market]')];
 const links=[...document.querySelectorAll('#packages a[href*="package_interest="]')];
-const valid=['australia','international'];
+const markets={australia:{label:'AUSTRALIA',heading:'Prepare your creative for launch.',description:'Build your creative collection ahead of launch. Prices in Australian dollars.'},canada:{label:'CANADA',heading:'Prepare your Canadian launch creative.',description:'Plan product stories and content for your market. Quotes in US dollars; verify current TikTok seller eligibility independently.'},international:{label:'INTERNATIONAL BRANDS & SELLERS',heading:'Create more reasons to buy.',description:'Refresh product stories and test new creative angles in your target market. Quotes in US dollars.'}};const valid=Object.keys(markets);
 function selectMarket(market,scroll){
  if(!valid.includes(market))return;
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.market===market)));
- document.getElementById('marketContext').textContent=market==='australia'?'AUSTRALIA 2027':'INTERNATIONAL BRANDS & SELLERS';
- document.getElementById('marketHeading').textContent=market==='australia'?'Prepare for your launch.':'Create more reasons to buy.';
- document.getElementById('marketDescription').textContent=market==='australia'?'Build your creative collection ahead of launch. Prices in Australian dollars.':'Refresh product stories and test new creative angles in your target market. Quotes in US dollars.';
+ document.getElementById('marketContext').textContent=markets[market].label;
+ document.getElementById('marketHeading').textContent=markets[market].heading;
+ document.getElementById('marketDescription').textContent=markets[market].description;
  for(const price of document.querySelectorAll('[data-au-price]')){price.textContent=market==='australia'?price.dataset.auPrice+' ':'USD ';const term=document.createElement('small');term.textContent=market==='australia'?price.dataset.auTerm:'quote on enquiry';price.appendChild(term);}
  for(const link of links){const url=new URL(link.getAttribute('href'),window.location.href);url.searchParams.set('market',market);link.href='index.html'+url.search+url.hash;}
  if(scroll)document.getElementById('packages').scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
