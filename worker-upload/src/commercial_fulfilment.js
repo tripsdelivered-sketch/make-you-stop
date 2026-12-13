@@ -8,7 +8,8 @@ export function commercialEnabled(env){return env.PREBUILT_SANDBOX_ENABLED==="tr
 export function approvedOffer(key,env){const o=PREBUILT_OFFERS.find(x=>x.key===key);return o&&commercialEnabled(env)&&String(env.PREBUILT_SANDBOX_PRODUCTS||"").split(",").includes(key)?{...o,enabled:true}:null;}
 async function schema(db){await db.batch([
 db.prepare("CREATE TABLE IF NOT EXISTS commercial_purchases (session_id TEXT PRIMARY KEY, product_key TEXT NOT NULL, email TEXT NOT NULL, amount INTEGER NOT NULL, currency TEXT NOT NULL, resources_json TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, state TEXT NOT NULL, claim_id TEXT, provider_message_id TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), sent_at TEXT)"),
-db.prepare("CREATE TABLE IF NOT EXISTS commercial_resources (resource_key TEXT PRIMARY KEY, r2_key TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, owner TEXT NOT NULL, status TEXT NOT NULL)")] );}
+db.prepare("CREATE TABLE IF NOT EXISTS commercial_resources (resource_key TEXT PRIMARY KEY, r2_key TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, owner TEXT NOT NULL, status TEXT NOT NULL)"),
+db.prepare("CREATE TABLE IF NOT EXISTS commercial_ingress_tickets (ticket_hash TEXT PRIMARY KEY, session_id TEXT NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER)")] );}
 async function stripeGet(env,path){const r=await fetch("https://api.stripe.com/v1/"+path,{headers:{Authorization:"Bearer "+env.STRIPE_SANDBOX_SECRET}});if(!r.ok)throw Error("Stripe verification failed");return r.json();}
 async function verifyResource(env,r){if(!r||r.owner!=="make_you_stop"||r.status!=="verified"||!Number.isSafeInteger(r.size)||r.size<=0||r.size>20000000||!/^digital-library\/[a-z0-9_-]+\/v[1-9][0-9]*\/[a-z0-9_.-]+$/.test(r.r2_key)||! /^[a-f0-9]{64}$/.test(r.sha256))throw Error("Resource not approved");const obj=await env.BUCKET.get(r.r2_key);if(!obj||obj.size!==r.size)throw Error("Resource missing");const bytes=await obj.arrayBuffer();if(await hash(bytes)!==r.sha256)throw Error("Resource integrity mismatch");return bytes;}
 export async function commercialRoute(request,env,path){
@@ -24,8 +25,28 @@ export async function commercialRoute(request,env,path){
  if(request.method!=="POST"||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,error:"Unauthorized"},401);
  let b;try{b=await request.json();}catch{return json({success:false,error:"Invalid JSON"},400);}
  await schema(env.DB);
+ // Only the authenticated Stripe ingress may issue a ticket. The public Make webhook
+ // is not itself an authorization boundary. Tickets are short-lived, hashed at rest,
+ // bound to one paid session, and atomically consumed before preparation.
+ if(path==="/api/commercial/issue-ticket"){
+  if(!/^cs_test_[A-Za-z0-9_]{1,180}$/.test(b.session_id||""))return json({success:false,error:"Sandbox session required"},400);
+  try{
+   const s=await stripeGet(env,"checkout/sessions/"+b.session_id);
+   const list=await stripeGet(env,"checkout/sessions/"+b.session_id+"/line_items?limit=2");
+   if(s.id!==b.session_id||s.livemode!==false||s.status!=="complete"||s.payment_status!=="paid"||s.customer_details?.email?.toLowerCase()!==env.COMMERCIAL_TEST_EMAIL.toLowerCase()||list.has_more||!Array.isArray(list.data)||list.data.length!==1)throw Error("Sandbox payment mismatch");
+   const line=list.data[0],offer=approvedOffer(PREBUILT_OFFERS.find(o=>o.stripe_price_id===line.price?.id)?.key,env);
+   if(!offer||line.quantity!==1||line.price?.product!==offer.stripe_product_id||line.price?.unit_amount!==offer.amount||line.price?.currency!==offer.currency||s.amount_total!==offer.amount||s.currency!==offer.currency)throw Error("Offer mismatch");
+   const t=token(),expires=Math.floor(Date.now()/1000)+300;
+   await env.DB.prepare("INSERT INTO commercial_ingress_tickets(ticket_hash,session_id,expires_at) VALUES(?,?,?)").bind(await hash(t),s.id,expires).run();
+   return json({success:true,session_id:s.id,ingress_ticket:t,expires_at:expires,mode:"MYS_COMMERCIAL_SANDBOX_FULFILMENT_V1"});
+  }catch{return json({success:false,error:"Ticket authorization failed"},409);}
+ }
  if(path==="/api/commercial/prepare"){
   if(!/^cs_test_[A-Za-z0-9_]{1,180}$/.test(b.session_id||""))return json({success:false,error:"Sandbox session required"},400);
+  if(typeof b.ingress_ticket!=="string"||!/^[a-f0-9]{64}$/.test(b.ingress_ticket))return json({success:false,error:"Trusted ingress ticket required"},401);
+  const now=Math.floor(Date.now()/1000);
+  const consumed=await env.DB.prepare("UPDATE commercial_ingress_tickets SET consumed_at=? WHERE ticket_hash=? AND session_id=? AND expires_at>? AND consumed_at IS NULL").bind(now,await hash(b.ingress_ticket),b.session_id,now).run();
+  if(consumed.meta?.changes!==1)return json({success:false,error:"Invalid, expired or used ingress ticket"},401);
   try{
    const s=await stripeGet(env,"checkout/sessions/"+b.session_id);const list=await stripeGet(env,"checkout/sessions/"+b.session_id+"/line_items?limit=2");
    if(s.id!==b.session_id||list.has_more||!Array.isArray(list.data)||list.data.length!==1||s.customer_details?.email?.toLowerCase()!==env.COMMERCIAL_TEST_EMAIL.toLowerCase())throw Error("Sandbox test recipient or session mismatch");
