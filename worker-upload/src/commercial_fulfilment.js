@@ -1,5 +1,5 @@
 import {PREBUILT_OFFERS,validatePrebuiltPurchase} from "./prebuilt_commerce_contract.js";
-import {matchSandboxPrice} from "./christmas_prices.js";
+import {CHRISTMAS_OFFERS,matchSandboxPrice} from "./christmas_prices.js";
 // Separate, fail-closed Sandbox route. No creative dispatch. No automatic resend after ambiguous email result.
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",typeof v==="string"?new TextEncoder().encode(v):v)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -42,6 +42,28 @@ export async function commercialRoute(request,env,path){
  // Only the authenticated Stripe ingress may issue a ticket. The public Make webhook
  // is not itself an authorization boundary. Tickets are short-lived, hashed at rest,
  // bound to one paid session, and atomically consumed before preparation.
+ // Authenticated checkout preparation only. Never accept prices or redirect URLs from browser input.
+ if(path==="/api/commercial/create-checkout"){
+  if(env.PREBUILT_CHECKOUT_SANDBOX_ENABLED!=="true"||env.PREBUILT_CHRISTMAS_SANDBOX_ENABLED!=="true")return json({success:false,error:"Checkout disabled"},503);
+  if(typeof b.product_key!=="string"||typeof b.request_id!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(b.request_id))return json({success:false,error:"Invalid checkout request"},400);
+  const row=CHRISTMAS_OFFERS.find(o=>o.key===b.product_key);
+  const offer=row&&matchSandboxPrice(row.christmas.id,env);
+  if(!offer)return json({success:false,error:"Offer unavailable"},409);
+  try{
+   const success=new URL(env.COMMERCIAL_SANDBOX_SUCCESS_URL),cancel=new URL(env.COMMERCIAL_SANDBOX_CANCEL_URL);
+   if(success.protocol!=="https:"||cancel.protocol!=="https:"||success.username||success.password||cancel.username||cancel.password||success.origin!==cancel.origin||success.hash||cancel.hash)throw Error("Invalid configured returns");
+   for(const key of offer.resources){const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(key).first();await verifyResource(env,r);}
+   const price=await stripeGet(env,"prices/"+offer.stripe_price_id);
+   const product=await stripeGet(env,"products/"+offer.stripe_product_id);
+   if(price.livemode!==false||price.active!==true||price.product!==offer.stripe_product_id||price.unit_amount!==offer.amount||price.currency!==offer.currency||price.type!=="one_time"||product.livemode!==false||product.active!==true)throw Error("Stripe catalogue mismatch");
+   const fields=new URLSearchParams({mode:"payment","line_items[0][price]":offer.stripe_price_id,"line_items[0][quantity]":"1",customer_email:env.COMMERCIAL_TEST_EMAIL,success_url:success.href,cancel_url:cancel.href,"automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false","payment_method_types[0]":"card"});
+   const r=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+env.STRIPE_SANDBOX_SECRET,"Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"mys-commercial-sandbox-"+offer.key+"-"+b.request_id},body:fields});
+   if(!r.ok)throw Error("Stripe checkout creation failed");
+   const checkout=await r.json();
+   if(checkout.livemode!==false||!/^cs_test_[A-Za-z0-9_]+$/.test(checkout.id||"")||typeof checkout.url!=="string"||new URL(checkout.url).origin!=="https://checkout.stripe.com")throw Error("Unexpected checkout response");
+   return json({success:true,checkout_url:checkout.url,session_id:checkout.id,product_key:offer.key});
+  }catch{return json({success:false,error:"Checkout preparation failed; no payment requested"},409);}
+ }
  if(path==="/api/commercial/issue-ticket"){
   if(!/^cs_test_[A-Za-z0-9_]{1,180}$/.test(b.session_id||""))return json({success:false,error:"Sandbox session required"},400);
   try{
