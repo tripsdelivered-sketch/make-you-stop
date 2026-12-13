@@ -15,7 +15,7 @@ export async function storyboardBrowserPreview(request,env){
  shot("Action","Demonstrate one step","Close-up","One step at a time","Film hands demonstrating the texture."),
  shot("Payoff","Show the finished routine","Medium shot","Make it yours","Keep the framing steady."),
  shot("CTA","Invite a response","Direct to camera","What would you keep?","Finish with eye contact.")]},
- {name:"Use what you reach for",hook:"Which step do you always come back to?",shots:[
+ {name:"Your everyday skincare favourites",hook:"Which skincare product do you always reach for first?",shots:[
  shot("Hook","Ask the viewer a question","Direct to camera","Your everyday favourite?","Look straight into the lens."),
  shot("Setup","Show everyday context","Overhead shot","Start with what you have","Frame the tabletop."),
  shot("Action","Demonstrate application","Close-up","Show the real routine","Film one simple action."),
