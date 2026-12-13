@@ -83,6 +83,38 @@
     [
       "launch_system",
       "launch_partner"
+    ],
+    [
+      "business_ready_starter",
+      "business_ready_growth"
+    ],
+    [
+      "business_ready_growth",
+      "business_ready_complete"
+    ],
+    [
+      "business_ready_complete",
+      "academy_small_business"
+    ],
+    [
+      "business_ready_complete",
+      "small_business_toolkit"
+    ],
+    [
+      "creator_ready_starter",
+      "creator_ready_growth"
+    ],
+    [
+      "creator_ready_growth",
+      "creator_ready_complete"
+    ],
+    [
+      "creator_ready_complete",
+      "academy_creator"
+    ],
+    [
+      "creator_ready_complete",
+      "academy_ugc"
     ]
   ],
   "guard": "Only recommend active, verified and available offers. No automatic additions or charges. Preserve original customer selection. Market and currency must match verified server-side Stripe product/price mapping.",
@@ -92,5 +124,59 @@
     "TikTok Shop Content Planner",
     "TikTok Shop Product Storyboard Kit",
     "TikTok Shop Seller Starter Bundle"
+  ],
+  "specialist_offers": [
+    {
+      "key": "business_ready",
+      "layer": 2,
+      "currency": "usd",
+      "audience": "Small businesses",
+      "pricing_status": "quote_required",
+      "checkout_enabled": false,
+      "packages": [
+        {
+          "key": "business_ready_starter",
+          "description": "Messaging, content direction and personalised hooks.",
+          "checkout_enabled": false
+        },
+        {
+          "key": "business_ready_growth",
+          "description": "Visual storyboards, finished creative and content planning.",
+          "checkout_enabled": false
+        },
+        {
+          "key": "business_ready_complete",
+          "description": "A reviewed, customised creative package.",
+          "checkout_enabled": false
+        }
+      ],
+      "fulfilment": "reviewed_specialist"
+    },
+    {
+      "key": "creator_ready",
+      "layer": 2,
+      "currency": "usd",
+      "audience": "Creators and personal brands",
+      "pricing_status": "quote_required",
+      "checkout_enabled": false,
+      "packages": [
+        {
+          "key": "creator_ready_starter",
+          "description": "Creative direction, hooks and filming guidance.",
+          "checkout_enabled": false
+        },
+        {
+          "key": "creator_ready_growth",
+          "description": "Storyboards, finished creative and content planning.",
+          "checkout_enabled": false
+        },
+        {
+          "key": "creator_ready_complete",
+          "description": "A reviewed, customised creator content package.",
+          "checkout_enabled": false
+        }
+      ],
+      "fulfilment": "reviewed_specialist"
+    }
   ]
 }

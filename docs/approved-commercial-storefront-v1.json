@@ -6,6 +6,8 @@
       "academies",
       "digital-products",
       "specialist-tiktok",
+      "specialist-business",
+      "specialist-creator",
       "specialist-brand",
       "personalised-creative"
     ],
@@ -21,7 +23,7 @@
   },
   "commerce": {
     "layer1": "preserve existing Stripe links, Make routes, briefs and delivery",
-    "layer2": "reviewed specialist intake; existing premium checkout disabled",
+    "layer2": "TikTok Shop Ready, Business Ready, Creator Ready, Brand & UGC; reviewed specialist intake; checkout disabled until verified",
     "layer3": "verified prebuilt resource entitlement; no creative engine dispatch",
     "layer4": "verified programme entitlement; self-paced; no coaching",
     "etsy": "same prebuilt resource versions, Etsy checkout and packaging",
