@@ -26,3 +26,7 @@ test("standard model retains approved text and rejects incomplete directions",()
  assert.throws(()=>buildStoryboardEditorModel("storyboard",{directions:[d]},[],"https://example.invalid",id));
  assert.throws(()=>buildStoryboardEditorModel("storyboard_showcase",{directions:[d,d]},[],"https://example.invalid",id));
 });
+
+import {storyboardBrowserScript} from "../src/storyboard_browser_script.js";
+import {mountStoryboardEditor} from "../src/storyboard_local_editor.js";
+test("standalone browser script is synchronized and syntactically valid",()=>{assert.equal(storyboardBrowserScript,mountStoryboardEditor.toString());assert.equal(typeof new Function("return ("+storyboardBrowserScript+")")(),"function");});

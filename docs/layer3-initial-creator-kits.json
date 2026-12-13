@@ -1,0 +1,141 @@
+{
+  "status": "development_only",
+  "currency": "USD",
+  "template": "existing approved Make You Stop master presentation",
+  "commercial_layer": 3,
+  "products": [
+    {
+      "key": "ugc_creator_kit",
+      "title": "UGC & Product Review Creator Kit",
+      "proposed_price": 29,
+      "formats": [
+        "problem-solution",
+        "unboxing",
+        "demonstration",
+        "review"
+      ],
+      "example": {
+        "title": "Show the problem before the product",
+        "shots": [
+          [
+            "Hook",
+            "Show the annoying everyday problem",
+            "Would this annoy you too?"
+          ],
+          [
+            "Setup",
+            "Show the situation without exaggeration",
+            "Here is what happens"
+          ],
+          [
+            "Action",
+            "Demonstrate the actual product",
+            "Watch how I use it"
+          ],
+          [
+            "Payoff",
+            "Show the observed outcome",
+            "Here is what changed"
+          ],
+          [
+            "CTA",
+            "Invite an informed next step",
+            "See if it suits your routine"
+          ]
+        ]
+      },
+      "academy": "UGC Creator Academy"
+    },
+    {
+      "key": "faceless_storytelling_kit",
+      "title": "Faceless Storytelling Creator Kit",
+      "proposed_price": 29,
+      "formats": [
+        "cliffhanger",
+        "visual reveal",
+        "narrated story",
+        "text-led drama"
+      ],
+      "example": {
+        "title": "The unexpected detail",
+        "shots": [
+          [
+            "Hook",
+            "Show an unusual object or detail",
+            "Something didn't add up"
+          ],
+          [
+            "Setup",
+            "Establish the context using props",
+            "It started normally"
+          ],
+          [
+            "Action",
+            "Reveal a meaningful clue",
+            "Then I noticed this"
+          ],
+          [
+            "Payoff",
+            "Resolve the question honestly",
+            "Now it makes sense"
+          ],
+          [
+            "CTA",
+            "Invite interpretation",
+            "What did you notice first?"
+          ]
+        ]
+      },
+      "academy": "Creator Academy"
+    },
+    {
+      "key": "live_creator_kit",
+      "title": "TikTok LIVE Creator Toolkit",
+      "proposed_price": 29,
+      "formats": [
+        "flexible opening",
+        "demonstration",
+        "interaction",
+        "recap"
+      ],
+      "example": {
+        "title": "Flexible hosting plan",
+        "shots": [
+          [
+            "Welcome",
+            "Introduce the session and benefit",
+            "Here is what we are trying today"
+          ],
+          [
+            "Demo",
+            "Show the product or topic",
+            "Let me show you how"
+          ],
+          [
+            "Engagement",
+            "Answer a real audience question",
+            "What would you like to see?"
+          ],
+          [
+            "Recap",
+            "Summarize useful information",
+            "Here is the main takeaway"
+          ],
+          [
+            "CTA",
+            "Offer a relevant next step",
+            "Check the details if it suits you"
+          ]
+        ]
+      },
+      "academy": "TikTok LIVE Academy"
+    }
+  ],
+  "rules": [
+    "No new AI generation per standard sale",
+    "No customer assets reused",
+    "No one-to-one coaching",
+    "No proprietary engine disclosure",
+    "Not purchasable until content, fulfilment, platform compliance and costs verified"
+  ]
+}

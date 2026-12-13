@@ -11,13 +11,13 @@ export async function storyboardBrowserPreview(request,env){
  const model={title:"Make You Stop — interactive Storyboard demo",localKey:"synthetic-preview-v1",directions:[
  {name:"The smaller routine",hook:"What if your routine needed less?",shots:[
  shot("Hook","Recognise the frustration","Direct to camera","Too many steps?","Open with an expressive look into the lens."),
- shot("Setup","Show the routine","Overhead shot","Keep it simple","Arrange unbranded props in natural light."),
+ shot("Setup","Show the skincare products","Close-up","Keep it simple","Arrange unbranded skincare products in natural light."),
  shot("Action","Demonstrate one step","Close-up","One step at a time","Film hands demonstrating the texture."),
  shot("Payoff","Show the finished routine","Medium shot","Make it yours","Keep the framing steady."),
  shot("CTA","Invite a response","Direct to camera","What would you keep?","Finish with eye contact.")]},
  {name:"Your everyday skincare favourites",hook:"Which skincare product do you always reach for first?",shots:[
  shot("Hook","Ask the viewer a question","Direct to camera","Your everyday favourite?","Look straight into the lens."),
- shot("Setup","Show everyday context","Overhead shot","Start with what you have","Frame the tabletop."),
+ shot("Setup","Show your skincare product","Close-up","Start with what you have","Frame the product clearly."),
  shot("Action","Demonstrate application","Close-up","Show the real routine","Film one simple action."),
  shot("Payoff","Show the completed step","Medium shot","Keep it realistic","Avoid claims or before-and-after comparisons."),
  shot("CTA","Invite a comment","Direct to camera","Tell us your favourite step","Leave a short pause.")]}]};
