@@ -1,3 +1,4 @@
+import { commercialRoute } from "./commercial_fulfilment.js";
 import { registerPresentationCompletion } from "./presentation_completion.js";
 import { authorizeProductionExecution } from "./production_execution_gate.js";
 import { verifiedImageManifest } from "./image_manifest.js";
@@ -844,6 +845,10 @@ export default {
 
       if (request.method === "POST" && path === "/api/rework/events") {
         return recordRework(request, env);
+      }
+
+      if (path.startsWith("/api/commercial/") || path.startsWith("/commercial-access/")) {
+        return commercialRoute(request, env, path);
       }
 
       if (request.method === "POST" && path === "/api/checkouts/register") {

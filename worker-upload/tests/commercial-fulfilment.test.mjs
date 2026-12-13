@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {commercialRoute,commercialEnabled,approvedOffer} from "../src/commercial_fulfilment.js";
+test("default disabled before database or external access",async()=>{const r=await commercialRoute(new Request("https://example.com/api/commercial/prepare",{method:"POST"}),{},"/api/commercial/prepare");assert.equal(r.status,503);});
+const env={PREBUILT_SANDBOX_ENABLED:"true",UPLOAD_SECRET:"fixture",STRIPE_SANDBOX_SECRET:"fixture",COMMERCIAL_TEST_EMAIL:"test@example.com",DB:{},BUCKET:{},PREBUILT_SANDBOX_PRODUCTS:"ugc_creator_kit"};
+test("only explicitly enrolled offers",()=>{assert.equal(commercialEnabled(env),true);assert.equal(approvedOffer("ugc_creator_kit",env).enabled,true);assert.equal(approvedOffer("academy_complete",env),null);assert.equal(approvedOffer("hooks",env),null);});
+test("unauthenticated request never reaches database",async()=>{const r=await commercialRoute(new Request("https://example.com/api/commercial/prepare",{method:"POST"}),env,"/api/commercial/prepare");assert.equal(r.status,401);});

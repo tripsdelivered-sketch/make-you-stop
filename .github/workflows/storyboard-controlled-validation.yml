@@ -14,6 +14,6 @@ jobs:
           node-version: '22'
       - name: Check staged source syntax
         run: |
-          for f in worker-upload/src/storyboard*.js worker-upload/src/native_lane_access.js worker-upload/src/native_sandbox_delivery.js worker-upload/src/presentation_native.js worker-upload/src/index.js; do node --check "$f" || exit 1; done
+          for f in worker-upload/src/storyboard*.js worker-upload/src/native_lane_access.js worker-upload/src/native_sandbox_delivery.js worker-upload/src/presentation_native.js worker-upload/src/commercial_fulfilment.js worker-upload/src/index.js; do node --check "$f" || exit 1; done
       - name: Test reference matching and model validation
-        run: node --experimental-default-type=module --test worker-upload/tests/storyboard-reference-pilot.test.mjs worker-upload/tests/prebuilt-commerce-contract.test.mjs
+        run: node --experimental-default-type=module --test worker-upload/tests/storyboard-reference-pilot.test.mjs worker-upload/tests/prebuilt-commerce-contract.test.mjs worker-upload/tests/commercial-fulfilment.test.mjs
