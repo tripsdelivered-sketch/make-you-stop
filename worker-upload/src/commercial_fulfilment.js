@@ -142,6 +142,15 @@ function checkedLiveSnapshot(snapshot,offer){
  if(!Array.isArray(manifest)||manifest.length!==offer.resources.length||new Set(manifest.map(r=>r.key)).size!==manifest.length||offer.resources.some(k=>!manifest.some(r=>r.key===k)))throw Error("Checkout entitlement mismatch");
  return manifest;
 }
+// Reconcile only a paid session with the original durable checkout reference.
+function liveIntentBinding(intent,session,offer){
+ if(!intent||intent.request_id!==session.client_reference_id||intent.product_key!==offer.key||intent.price_id!==offer.stripe_price_id||session.metadata?.mys_release!=="commercial_live_v1"||session.metadata?.mys_product_key!==offer.key)throw Error("Checkout reference mismatch");
+ if(intent.session_id&&intent.session_id!==session.id)throw Error("Conflicting checkout session");
+ const fields=new URLSearchParams(intent.payload);
+ if(fields.get("client_reference_id")!==intent.request_id||fields.get("line_items[0][price]")!==offer.stripe_price_id||fields.get("line_items[0][quantity]")!=="1"||fields.get("metadata[mys_release]")!=="commercial_live_v1"||fields.get("metadata[mys_product_key]")!==offer.key||fields.get("mode")!=="payment")throw Error("Checkout payload mismatch");
+ if(!Number.isSafeInteger(intent.created_at)||!Number.isSafeInteger(session.created)||session.created<intent.created_at-60||session.created>intent.created_at+23*3600)throw Error("Checkout creation window mismatch");
+ return intent.session_id?"bound":"recover";
+}
 async function commercialLiveRoute(request,env,path){
  const action=path.slice("/api/commercial/live/".length);
  if(!env.DB||!env.BUCKET||!env.COMMERCIAL_LIVE_INGRESS_SECRET||!env.STRIPE_LIVE_SECRET||env.PREBUILT_LIVE_ENABLED!=="true")return json({success:false,error:"Live commercial disabled"},503);
@@ -157,6 +166,10 @@ async function commercialLiveRoute(request,env,path){
   const p=await env.DB.prepare("SELECT state,provider_message_id,claim_id FROM commercial_purchases WHERE session_id=?").bind(b.session_id).first();
   return p?.state==="sent"&&p.claim_id===b.claim_id&&p.provider_message_id===b.provider_message_id?json({success:true,confirmed:true}):json({success:false,error:"Confirmation mismatch"},409);
  }
+ if(action==="delivery-status"){
+  const p=await env.DB.prepare("SELECT state,provider_message_id FROM commercial_purchases WHERE session_id=?").bind(b.session_id).first();
+  return json({success:true,status:!p?"not_registered":p.state==="sent"&&p.provider_message_id?"confirmed":"manual_review_required",automatic_resend:false});
+ }
  if(!["issue-ticket","prepare"].includes(action))return json({success:false,error:"Not found"},404);
  try{
   const session=await stripe("checkout/sessions/"+b.session_id);
@@ -168,9 +181,14 @@ async function commercialLiveRoute(request,env,path){
   const requestId=session.client_reference_id;
   if(typeof requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)||session.metadata?.mys_release!=="commercial_live_v1"||session.metadata?.mys_product_key!==offer.key)throw Error("Checkout reference mismatch");
   const intent=await env.DB.prepare("SELECT * FROM commercial_live_checkout_intents WHERE request_id=?").bind(requestId).first();
-  if(!intent||intent.session_id!==session.id||intent.product_key!==offer.key||intent.price_id!==offer.stripe_price_id)throw Error("Paid session not bound to checkout");
+  const binding=liveIntentBinding(intent,session,offer);
   const snapshot=await env.DB.prepare("SELECT * FROM commercial_live_checkout_snapshots WHERE request_id=?").bind(requestId).first();
   const manifest=checkedLiveSnapshot(snapshot,offer);
+  if(binding==="recover"){
+   await env.DB.prepare("UPDATE commercial_live_checkout_intents SET session_id=? WHERE request_id=? AND session_id IS NULL").bind(session.id,requestId).run();
+   const recovered=await env.DB.prepare("SELECT * FROM commercial_live_checkout_intents WHERE request_id=?").bind(requestId).first();
+   if(liveIntentBinding(recovered,session,offer)!=="bound")throw Error("Checkout reconciliation conflict");
+  }
   if(action==="issue-ticket"){
    const t=token(),expires=Math.floor(Date.now()/1000)+300;
    await env.DB.prepare("INSERT INTO commercial_ingress_tickets(ticket_hash,session_id,expires_at) VALUES(?,?,?)").bind(await hash(t),session.id,expires).run();
@@ -233,6 +251,7 @@ async function commercialLiveCheckout(b,env,stripe){
   await env.DB.prepare("INSERT INTO commercial_live_checkout_intents(request_id,product_key,price_id,payload,created_at) VALUES(?,?,?,?,?) ON CONFLICT(request_id) DO NOTHING").bind(b.request_id,offer.key,offer.stripe_price_id,payload,Math.floor(Date.now()/1000)).run();
   const intent=await env.DB.prepare("SELECT * FROM commercial_live_checkout_intents WHERE request_id=?").bind(b.request_id).first();
   if(!intent||intent.payload!==payload||intent.product_key!==offer.key||intent.price_id!==offer.stripe_price_id)throw Error("Checkout request conflict");
+  if(intent.session_id&&!intent.checkout_url)throw Error("Checkout already reconciled; do not create another session");
   if(intent.session_id&&intent.checkout_url){checkedLiveSnapshot(await env.DB.prepare("SELECT * FROM commercial_live_checkout_snapshots WHERE request_id=?").bind(b.request_id).first(),offer);const prior=await stripe("checkout/sessions/"+intent.session_id);if(prior.livemode!==true||prior.status!=="open"||prior.url!==intent.checkout_url)throw Error("Checkout no longer open");return json({success:true,checkout_url:prior.url,session_id:prior.id,product_key:offer.key});}
   // Do not retry unknown outcomes beyond Stripe's minimum idempotency retention.
   if(Math.floor(Date.now()/1000)-intent.created_at>23*3600)throw Error("Checkout intent requires reconciliation");
