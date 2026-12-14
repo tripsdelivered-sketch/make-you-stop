@@ -14,6 +14,9 @@ MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u
 PREBUILT_LIVE_ENABLED = "false"
 PREBUILT_CHECKOUT_LIVE_ENABLED = "false"
 PREBUILT_PUBLIC_LIVE_ENABLED = "false"
+PREBUILT_HOSTED_LEARNING_ENABLED = "false"
+COMMERCIAL_LIVE_PRICE_TIER = "christmas"
+PREBUILT_LIVE_PRODUCTS = "ugc_creator_kit,faceless_storytelling_kit,live_creator_kit,academy_creator,academy_ugc,academy_live,academy_small_business,academy_digital_business,academy_complete,beauty_grwm_kit,comedy_pov_kit,fitness_transformation_kit,travel_lifestyle_kit,diy_crafts_kit,small_business_toolkit,food_recipe_kit,finance_education_kit,fashion_styling_kit,tech_ai_tutorial_kit,tiktok_shop_preparation,ugc_business,analytics_tracker,pricing_launch,marketing_starter,social_setup,creator_toolbox,affiliate_starter,creator_challenge,beginner_creator_starter_bundle,ugc_business_creator_bundle,faceless_creator_bundle,affiliate_social_selling_bundle,small_business_marketing_bundle,digital_business_launch_bundle,complete_visual_storyboard_library,tiktok_ready_creator_ebook,tiktok_ready_business_ebook,tiktok_ready_complete_bundle,2027_creative_vault"
 # Restricted commercial Sandbox proof; preview only. No live checkout.
 PREBUILT_SANDBOX_ENABLED = "true"
 COMMERCIAL_TEST_EMAIL = "hello@makeyoustop.com"
