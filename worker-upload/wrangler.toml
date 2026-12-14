@@ -10,6 +10,10 @@ NATIVE_HOOK_SANDBOX_ENABLED = "true"
 MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u1gj2f2rju"
 
 [previews.vars]
+# Explicit fail-closed commercial live staging controls.
+PREBUILT_LIVE_ENABLED = "false"
+PREBUILT_CHECKOUT_LIVE_ENABLED = "false"
+PREBUILT_PUBLIC_LIVE_ENABLED = "false"
 # Restricted commercial Sandbox proof; preview only. No live checkout.
 PREBUILT_SANDBOX_ENABLED = "true"
 COMMERCIAL_TEST_EMAIL = "hello@makeyoustop.com"
