@@ -1,6 +1,6 @@
 import {PREBUILT_OFFERS,validatePrebuiltPurchase} from "./prebuilt_commerce_contract.js";
 import {CHRISTMAS_OFFERS,matchSandboxPrice} from "./christmas_prices.js";
-import {matchLiveCommercialPrice,validateLiveCommercialPayment} from "./live_commercial_prices.js";
+import {LIVE_COMMERCIAL_PRICES,matchLiveCommercialPrice,validateLiveCommercialPayment} from "./live_commercial_prices.js";
 // Separate, fail-closed Sandbox route. No creative dispatch. No automatic resend after ambiguous email result.
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",typeof v==="string"?new TextEncoder().encode(v):v)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -37,6 +37,7 @@ export async function commercialRoute(request,env,path){
    return new Response(bytes,{headers:{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="'+r.r2_key.split("/").pop()+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});}catch{return json({success:false,error:"Resource temporarily unavailable"},503);}}
   return new Response(commercialLibrary(p,resources,access[1],env.PREBUILT_HOSTED_LEARNING_ENABLED==="true"),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
  }
+ if(path==="/api/commercial/live/storefront-checkout")return commercialLiveStorefront(request,env);
  if(path.startsWith("/api/commercial/live/"))return commercialLiveRoute(request,env,path);
  if(!commercialEnabled(env))return json({success:false,error:"Commercial Sandbox disabled"},503);
  // Public Sandbox storefront adapter: explicit origin, Turnstile, fixed test recipient.
@@ -135,6 +136,7 @@ async function commercialLiveRoute(request,env,path){
  let b;try{b=await request.json();}catch{return json({success:false,error:"Invalid JSON"},400);}
  await schema(env.DB);
  const stripe=async path=>{const r=await fetch("https://api.stripe.com/v1/"+path,{headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET}});if(!r.ok)throw Error("Stripe verification failed");return r.json();};
+ if(action==="create-checkout")return commercialLiveCheckout(b,env,stripe);
  if(!/^cs_live_[A-Za-z0-9_]{1,180}$/.test(b.session_id||""))return json({success:false,error:"Live session required"},400);
  if(action==="confirm"){
   if(!/^[a-f0-9]{64}$/.test(b.claim_id||"")||typeof b.provider_message_id!=="string"||!b.provider_message_id.trim()||b.provider_message_id.length>250)return json({success:false,error:"Invalid confirmation"},400);
@@ -167,4 +169,61 @@ async function commercialLiveRoute(request,env,path){
   const url=origin.origin+"/commercial-access/"+t;
   return json({success:true,send_email:true,session_id:session.id,claim_id:claim,to:session.customer_details.email,subject:"Your "+commercialName(offer.key)+" is ready",html_body:commercialEmail(offer.key,url,manifest.length),dispatch_personalised_engine:false});
  }catch{return json({success:false,error:"Live payment or resource verification failed; no delivery authorized"},409);}
+}
+
+async function commercialLiveStorefront(request,env){
+ const origin=request.headers.get("Origin");
+ if(!origin||origin!==env.COMMERCIAL_LIVE_STOREFRONT_ORIGIN)return json({success:false,error:"Origin denied"},403);
+ const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin","Cache-Control":"no-store"};
+ const reply=(v,status)=>new Response(JSON.stringify(v),{status,headers:{...cors,"Content-Type":"application/json"}});
+ if(env.PREBUILT_LIVE_ENABLED!=="true"||env.PREBUILT_CHECKOUT_LIVE_ENABLED!=="true"||env.PREBUILT_PUBLIC_LIVE_ENABLED!=="true"||!env.TURNSTILE_SECRET_KEY||!env.COMMERCIAL_LIVE_INGRESS_SECRET)return reply({success:false,error:"Checkout unavailable"},503);
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ if(request.method!=="POST")return reply({success:false,error:"Method denied"},405);
+ try{
+  const raw=await request.text();if(raw.length>4096)return reply({success:false,error:"Request too large"},413);
+  const b=JSON.parse(raw);
+  if(typeof b.turnstile_token!=="string"||!b.turnstile_token||b.turnstile_token.length>2048)return reply({success:false,error:"Verification required"},400);
+  const check=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:b.turnstile_token})});
+  const v=await check.json();
+  if(!check.ok||v.success!==true||v.hostname!==new URL(origin).hostname||v.action!=="commercial_checkout")return reply({success:false,error:"Verification failed"},403);
+  const path="/api/commercial/live/create-checkout";
+  const internal=new Request(new URL(path,request.url),{method:"POST",headers:{Authorization:"Bearer "+env.COMMERCIAL_LIVE_INGRESS_SECRET,"Content-Type":"application/json"},body:JSON.stringify({product_key:b.product_key,request_id:b.request_id,expected_amount:b.expected_amount})});
+  const result=await commercialLiveRoute(internal,env,path);return reply(await result.json(),result.status);
+ }catch{return reply({success:false,error:"Checkout unavailable"},409);}
+}
+async function commercialLiveCheckout(b,env,stripe){
+ if(env.PREBUILT_CHECKOUT_LIVE_ENABLED!=="true")return json({success:false,error:"Checkout disabled"},503);
+ if(typeof b.product_key!=="string"||typeof b.request_id!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(b.request_id)||!Number.isSafeInteger(b.expected_amount))return json({success:false,error:"Invalid checkout request"},400);
+ // Explicit server tier; no date or pricing policy inferred from browser input.
+ const tier=env.COMMERCIAL_LIVE_PRICE_TIER;
+ if(!["christmas","standard"].includes(tier))return json({success:false,error:"Price configuration missing"},503);
+ const row=LIVE_COMMERCIAL_PRICES.find(o=>o.key===b.product_key&&o.tier===tier);
+ const offer=row&&matchLiveCommercialPrice(row.id,env);
+ if(!offer||offer.amount!==b.expected_amount)return json({success:false,error:"Offer unavailable or price changed"},409);
+ try{
+  const origin=new URL(env.COMMERCIAL_LIVE_STOREFRONT_ORIGIN),success=new URL(env.COMMERCIAL_LIVE_SUCCESS_URL),cancel=new URL(env.COMMERCIAL_LIVE_CANCEL_URL);
+  if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash||[success,cancel].some(u=>u.origin!==origin.origin||u.username||u.password||u.hash))throw Error("Invalid configured return URLs");
+  // Block until the merchant has explicitly reviewed the current tax configuration.
+  if(env.COMMERCIAL_LIVE_TAX_MODE!=="no_automatic_tax")throw Error("Tax configuration not approved");
+  const fields=new URLSearchParams({mode:"payment","line_items[0][price]":offer.stripe_price_id,"line_items[0][quantity]":"1",success_url:success.href,cancel_url:cancel.href,"automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false","allowed_payment_method_types[0]":"card",client_reference_id:b.request_id,"metadata[mys_release]":"commercial_live_v1","metadata[mys_product_key]":offer.key});
+  const payload=fields.toString();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS commercial_live_checkout_intents (request_id TEXT PRIMARY KEY, product_key TEXT NOT NULL, price_id TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL, session_id TEXT UNIQUE, checkout_url TEXT)").run();
+  await env.DB.prepare("INSERT INTO commercial_live_checkout_intents(request_id,product_key,price_id,payload,created_at) VALUES(?,?,?,?,?) ON CONFLICT(request_id) DO NOTHING").bind(b.request_id,offer.key,offer.stripe_price_id,payload,Math.floor(Date.now()/1000)).run();
+  const intent=await env.DB.prepare("SELECT * FROM commercial_live_checkout_intents WHERE request_id=?").bind(b.request_id).first();
+  if(!intent||intent.payload!==payload||intent.product_key!==offer.key||intent.price_id!==offer.stripe_price_id)throw Error("Checkout request conflict");
+  if(intent.session_id&&intent.checkout_url){const prior=await stripe("checkout/sessions/"+intent.session_id);if(prior.livemode!==true||prior.status!=="open"||prior.url!==intent.checkout_url)throw Error("Checkout no longer open");return json({success:true,checkout_url:prior.url,session_id:prior.id,product_key:offer.key});}
+  // Do not retry unknown outcomes beyond Stripe's minimum idempotency retention.
+  if(Math.floor(Date.now()/1000)-intent.created_at>23*3600)throw Error("Checkout intent requires reconciliation");
+  for(const key of offer.resources){const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(key).first();await verifyResource(env,r);}
+  const price=await stripe("prices/"+offer.stripe_price_id),product=await stripe("products/"+offer.stripe_product_id);
+  if(price.livemode!==true||price.active!==true||price.product!==offer.stripe_product_id||price.unit_amount!==offer.amount||price.currency!=="usd"||price.type!=="one_time"||product.livemode!==true||product.active!==true)throw Error("Stripe catalogue mismatch");
+  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET,"Stripe-Version":"2026-09-30.preview","Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"mys-commercial-live-"+b.request_id},body:intent.payload});
+  if(!response.ok)throw Error("Stripe checkout creation failed");
+  const checkout=await response.json();
+  if(checkout.livemode!==true||!/^cs_live_[A-Za-z0-9_]+$/.test(checkout.id||"")||checkout.status!=="open"||checkout.amount_total!==offer.amount||checkout.currency!=="usd"||typeof checkout.url!=="string"||new URL(checkout.url).origin!=="https://checkout.stripe.com")throw Error("Unexpected checkout response");
+  await env.DB.prepare("UPDATE commercial_live_checkout_intents SET session_id=?,checkout_url=? WHERE request_id=? AND (session_id IS NULL OR session_id=?)").bind(checkout.id,checkout.url,b.request_id,checkout.id).run();
+  const saved=await env.DB.prepare("SELECT session_id,checkout_url FROM commercial_live_checkout_intents WHERE request_id=?").bind(b.request_id).first();
+  if(saved?.session_id!==checkout.id||saved.checkout_url!==checkout.url)throw Error("Checkout persistence failed");
+  return json({success:true,checkout_url:checkout.url,session_id:checkout.id,product_key:offer.key});
+ }catch{return json({success:false,error:"Checkout preparation unavailable; retry the same request or contact support"},409);}
 }
