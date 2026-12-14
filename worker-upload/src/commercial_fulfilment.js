@@ -1,5 +1,6 @@
 import {PREBUILT_OFFERS,validatePrebuiltPurchase} from "./prebuilt_commerce_contract.js";
 import {CHRISTMAS_OFFERS,matchSandboxPrice} from "./christmas_prices.js";
+import {matchLiveCommercialPrice,validateLiveCommercialPayment} from "./live_commercial_prices.js";
 // Separate, fail-closed Sandbox route. No creative dispatch. No automatic resend after ambiguous email result.
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",typeof v==="string"?new TextEncoder().encode(v):v)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -21,9 +22,9 @@ db.prepare("CREATE TABLE IF NOT EXISTS commercial_ingress_tickets (ticket_hash T
 async function stripeGet(env,path){const r=await fetch("https://api.stripe.com/v1/"+path,{headers:{Authorization:"Bearer "+env.STRIPE_SANDBOX_SECRET}});if(!r.ok)throw Error("Stripe verification failed");return r.json();}
 async function verifyResource(env,r){if(!r||r.owner!=="make_you_stop"||r.status!=="verified"||!Number.isSafeInteger(r.size)||r.size<=0||r.size>20000000||!/^digital-library\/[a-z0-9_-]+\/v[1-9][0-9]*\/[a-z0-9_.-]+$/.test(r.r2_key)||! /^[a-f0-9]{64}$/.test(r.sha256))throw Error("Resource not approved");const obj=await env.BUCKET.get(r.r2_key);if(!obj||obj.size!==r.size)throw Error("Resource missing");const bytes=await obj.arrayBuffer();if(await hash(bytes)!==r.sha256)throw Error("Resource integrity mismatch");return bytes;}
 export async function commercialRoute(request,env,path){
- if(!commercialEnabled(env))return json({success:false,error:"Commercial Sandbox disabled"},503);
  const access=path.match(/^\/commercial-access\/([a-f0-9]{64})(?:\/([a-z0-9_]+))?$/);
  if(access&&request.method==="GET"){
+  if(!env.DB||!env.BUCKET)return json({success:false,error:"Library temporarily unavailable"},503);
   await schema(env.DB);const p=await env.DB.prepare("SELECT * FROM commercial_purchases WHERE token_hash=? AND state IN ('claimed','sent')").bind(await hash(access[1])).first();
   if(!p)return json({success:false,error:"Access not found"},404);
   const resources=JSON.parse(p.resources_json);
@@ -36,6 +37,8 @@ export async function commercialRoute(request,env,path){
    return new Response(bytes,{headers:{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="'+r.r2_key.split("/").pop()+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});}catch{return json({success:false,error:"Resource temporarily unavailable"},503);}}
   return new Response(commercialLibrary(p,resources,access[1],env.PREBUILT_HOSTED_LEARNING_ENABLED==="true"),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
  }
+ if(path.startsWith("/api/commercial/live/"))return commercialLiveRoute(request,env,path);
+ if(!commercialEnabled(env))return json({success:false,error:"Commercial Sandbox disabled"},503);
  // Public Sandbox storefront adapter: explicit origin, Turnstile, fixed test recipient.
  if(path==="/api/commercial/storefront-checkout"){
   const origin=request.headers.get("Origin");
@@ -123,4 +126,45 @@ export async function commercialRoute(request,env,path){
   return p?.state==="sent"&&p.claim_id===b.claim_id&&p.provider_message_id===b.provider_message_id?json({success:true,confirmed:true}):json({success:false,error:"Confirmation mismatch"},409);
  }
  return json({success:false,error:"Not found"},404);
+}
+
+async function commercialLiveRoute(request,env,path){
+ const action=path.slice("/api/commercial/live/".length);
+ if(!env.DB||!env.BUCKET||!env.COMMERCIAL_LIVE_INGRESS_SECRET||!env.STRIPE_LIVE_SECRET||env.PREBUILT_LIVE_ENABLED!=="true")return json({success:false,error:"Live commercial disabled"},503);
+ if(request.method!=="POST"||request.headers.get("Authorization")!=="Bearer "+env.COMMERCIAL_LIVE_INGRESS_SECRET)return json({success:false,error:"Unauthorized"},401);
+ let b;try{b=await request.json();}catch{return json({success:false,error:"Invalid JSON"},400);}
+ await schema(env.DB);
+ const stripe=async path=>{const r=await fetch("https://api.stripe.com/v1/"+path,{headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET}});if(!r.ok)throw Error("Stripe verification failed");return r.json();};
+ if(!/^cs_live_[A-Za-z0-9_]{1,180}$/.test(b.session_id||""))return json({success:false,error:"Live session required"},400);
+ if(action==="confirm"){
+  if(!/^[a-f0-9]{64}$/.test(b.claim_id||"")||typeof b.provider_message_id!=="string"||!b.provider_message_id.trim()||b.provider_message_id.length>250)return json({success:false,error:"Invalid confirmation"},400);
+  await env.DB.prepare("UPDATE commercial_purchases SET state='sent',provider_message_id=?,sent_at=datetime('now') WHERE session_id=? AND claim_id=? AND state='claimed'").bind(b.provider_message_id,b.session_id,b.claim_id).run();
+  const p=await env.DB.prepare("SELECT state,provider_message_id,claim_id FROM commercial_purchases WHERE session_id=?").bind(b.session_id).first();
+  return p?.state==="sent"&&p.claim_id===b.claim_id&&p.provider_message_id===b.provider_message_id?json({success:true,confirmed:true}):json({success:false,error:"Confirmation mismatch"},409);
+ }
+ if(!["issue-ticket","prepare"].includes(action))return json({success:false,error:"Not found"},404);
+ try{
+  const session=await stripe("checkout/sessions/"+b.session_id);
+  const list=await stripe("checkout/sessions/"+b.session_id+"/line_items?limit=2");
+  const offer=matchLiveCommercialPrice(list?.data?.[0]?.price?.id,env);
+  if(session.id!==b.session_id)throw Error("Session mismatch");
+  validateLiveCommercialPayment(session,list,offer);
+  if(action==="issue-ticket"){
+   const t=token(),expires=Math.floor(Date.now()/1000)+300;
+   await env.DB.prepare("INSERT INTO commercial_ingress_tickets(ticket_hash,session_id,expires_at) VALUES(?,?,?)").bind(await hash(t),session.id,expires).run();
+   return json({success:true,session_id:session.id,ingress_ticket:t,expires_at:expires,mode:"MYS_COMMERCIAL_LIVE_FULFILMENT_V1"});
+  }
+  if(typeof b.ingress_ticket!=="string"||!/^[a-f0-9]{64}$/.test(b.ingress_ticket))return json({success:false,error:"Trusted ingress ticket required"},401);
+  const now=Math.floor(Date.now()/1000);
+  const consumed=await env.DB.prepare("UPDATE commercial_ingress_tickets SET consumed_at=? WHERE ticket_hash=? AND session_id=? AND expires_at>? AND consumed_at IS NULL").bind(now,await hash(b.ingress_ticket),session.id,now).run();
+  if(consumed.meta?.changes!==1)return json({success:false,error:"Invalid, expired or used ingress ticket"},401);
+  const manifest=[];for(const key of offer.resources){const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(key).first();if(!r)throw Error("Resource missing");const item={...r,key};await verifyResource(env,item);manifest.push(item);}
+  const origin=new URL(env.COMMERCIAL_LIVE_LIBRARY_ORIGIN);
+  if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash)throw Error("Invalid library origin");
+  const t=token(),claim=token();
+  const inserted=await env.DB.prepare("INSERT INTO commercial_purchases(session_id,product_key,email,amount,currency,resources_json,token_hash,state,claim_id) VALUES(?,?,?,?,?,?,?,'claimed',?) ON CONFLICT(session_id) DO NOTHING").bind(session.id,offer.key,session.customer_details.email,offer.amount,offer.currency,JSON.stringify(manifest),await hash(t),claim).run();
+  if(inserted.meta?.changes!==1)return json({success:true,send_email:false,status:"already_registered_review_if_unconfirmed"});
+  const url=origin.origin+"/commercial-access/"+t;
+  return json({success:true,send_email:true,session_id:session.id,claim_id:claim,to:session.customer_details.email,subject:"Your "+commercialName(offer.key)+" is ready",html_body:commercialEmail(offer.key,url,manifest.length),dispatch_personalised_engine:false});
+ }catch{return json({success:false,error:"Live payment or resource verification failed; no delivery authorized"},409);}
 }
