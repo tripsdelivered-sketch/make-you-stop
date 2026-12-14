@@ -129,13 +129,26 @@ export async function commercialRoute(request,env,path){
  return json({success:false,error:"Not found"},404);
 }
 
+// Live-only additive schema; immutable checkout snapshots do not alter historical purchases.
+async function liveIntentSchema(db){
+ await db.batch([
+ db.prepare("CREATE TABLE IF NOT EXISTS commercial_live_checkout_intents (request_id TEXT PRIMARY KEY, product_key TEXT NOT NULL, price_id TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL, session_id TEXT UNIQUE, checkout_url TEXT)"),
+ db.prepare("CREATE TABLE IF NOT EXISTS commercial_live_checkout_snapshots (request_id TEXT PRIMARY KEY, resources_json TEXT NOT NULL, amount INTEGER NOT NULL, currency TEXT NOT NULL, product_key TEXT NOT NULL, price_id TEXT NOT NULL)")
+ ]);
+}
+function checkedLiveSnapshot(snapshot,offer){
+ if(!snapshot||snapshot.amount!==offer.amount||snapshot.currency!=="usd"||snapshot.product_key!==offer.key||snapshot.price_id!==offer.stripe_price_id)throw Error("Checkout snapshot mismatch");
+ const manifest=JSON.parse(snapshot.resources_json);
+ if(!Array.isArray(manifest)||manifest.length!==offer.resources.length||new Set(manifest.map(r=>r.key)).size!==manifest.length||offer.resources.some(k=>!manifest.some(r=>r.key===k)))throw Error("Checkout entitlement mismatch");
+ return manifest;
+}
 async function commercialLiveRoute(request,env,path){
  const action=path.slice("/api/commercial/live/".length);
  if(!env.DB||!env.BUCKET||!env.COMMERCIAL_LIVE_INGRESS_SECRET||!env.STRIPE_LIVE_SECRET||env.PREBUILT_LIVE_ENABLED!=="true")return json({success:false,error:"Live commercial disabled"},503);
  if(request.method!=="POST"||request.headers.get("Authorization")!=="Bearer "+env.COMMERCIAL_LIVE_INGRESS_SECRET)return json({success:false,error:"Unauthorized"},401);
  let b;try{b=await request.json();}catch{return json({success:false,error:"Invalid JSON"},400);}
  await schema(env.DB);
- const stripe=async path=>{const r=await fetch("https://api.stripe.com/v1/"+path,{headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET}});if(!r.ok)throw Error("Stripe verification failed");return r.json();};
+ const stripe=async path=>{const r=await fetch("https://api.stripe.com/v1/"+path,{headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET,"Stripe-Version":"2026-09-30.preview"}});if(!r.ok)throw Error("Stripe verification failed");return r.json();};
  if(action==="create-checkout")return commercialLiveCheckout(b,env,stripe);
  if(!/^cs_live_[A-Za-z0-9_]{1,180}$/.test(b.session_id||""))return json({success:false,error:"Live session required"},400);
  if(action==="confirm"){
@@ -151,6 +164,13 @@ async function commercialLiveRoute(request,env,path){
   const offer=matchLiveCommercialPrice(list?.data?.[0]?.price?.id,env);
   if(session.id!==b.session_id)throw Error("Session mismatch");
   validateLiveCommercialPayment(session,list,offer);
+  await liveIntentSchema(env.DB);
+  const requestId=session.client_reference_id;
+  if(typeof requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)||session.metadata?.mys_release!=="commercial_live_v1"||session.metadata?.mys_product_key!==offer.key)throw Error("Checkout reference mismatch");
+  const intent=await env.DB.prepare("SELECT * FROM commercial_live_checkout_intents WHERE request_id=?").bind(requestId).first();
+  if(!intent||intent.session_id!==session.id||intent.product_key!==offer.key||intent.price_id!==offer.stripe_price_id)throw Error("Paid session not bound to checkout");
+  const snapshot=await env.DB.prepare("SELECT * FROM commercial_live_checkout_snapshots WHERE request_id=?").bind(requestId).first();
+  const manifest=checkedLiveSnapshot(snapshot,offer);
   if(action==="issue-ticket"){
    const t=token(),expires=Math.floor(Date.now()/1000)+300;
    await env.DB.prepare("INSERT INTO commercial_ingress_tickets(ticket_hash,session_id,expires_at) VALUES(?,?,?)").bind(await hash(t),session.id,expires).run();
@@ -160,7 +180,9 @@ async function commercialLiveRoute(request,env,path){
   const now=Math.floor(Date.now()/1000);
   const consumed=await env.DB.prepare("UPDATE commercial_ingress_tickets SET consumed_at=? WHERE ticket_hash=? AND session_id=? AND expires_at>? AND consumed_at IS NULL").bind(now,await hash(b.ingress_ticket),session.id,now).run();
   if(consumed.meta?.changes!==1)return json({success:false,error:"Invalid, expired or used ingress ticket"},401);
-  const manifest=[];for(const key of offer.resources){const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(key).first();if(!r)throw Error("Resource missing");const item={...r,key};await verifyResource(env,item);manifest.push(item);}
+  const existing=await env.DB.prepare("SELECT state,provider_message_id FROM commercial_purchases WHERE session_id=?").bind(session.id).first();
+  if(existing)return json({success:true,send_email:false,status:existing.state==="sent"&&existing.provider_message_id?"already_confirmed":"already_registered_review_if_unconfirmed"});
+  for(const item of manifest)await verifyResource(env,item);
   const origin=new URL(env.COMMERCIAL_LIVE_LIBRARY_ORIGIN);
   if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash)throw Error("Invalid library origin");
   const t=token(),claim=token();
@@ -207,14 +229,21 @@ async function commercialLiveCheckout(b,env,stripe){
   if(env.COMMERCIAL_LIVE_TAX_MODE!=="no_automatic_tax")throw Error("Tax configuration not approved");
   const fields=new URLSearchParams({mode:"payment","line_items[0][price]":offer.stripe_price_id,"line_items[0][quantity]":"1",success_url:success.href,cancel_url:cancel.href,"automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false","allowed_payment_method_types[0]":"card",client_reference_id:b.request_id,"metadata[mys_release]":"commercial_live_v1","metadata[mys_product_key]":offer.key});
   const payload=fields.toString();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS commercial_live_checkout_intents (request_id TEXT PRIMARY KEY, product_key TEXT NOT NULL, price_id TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL, session_id TEXT UNIQUE, checkout_url TEXT)").run();
+  await liveIntentSchema(env.DB);
   await env.DB.prepare("INSERT INTO commercial_live_checkout_intents(request_id,product_key,price_id,payload,created_at) VALUES(?,?,?,?,?) ON CONFLICT(request_id) DO NOTHING").bind(b.request_id,offer.key,offer.stripe_price_id,payload,Math.floor(Date.now()/1000)).run();
   const intent=await env.DB.prepare("SELECT * FROM commercial_live_checkout_intents WHERE request_id=?").bind(b.request_id).first();
   if(!intent||intent.payload!==payload||intent.product_key!==offer.key||intent.price_id!==offer.stripe_price_id)throw Error("Checkout request conflict");
-  if(intent.session_id&&intent.checkout_url){const prior=await stripe("checkout/sessions/"+intent.session_id);if(prior.livemode!==true||prior.status!=="open"||prior.url!==intent.checkout_url)throw Error("Checkout no longer open");return json({success:true,checkout_url:prior.url,session_id:prior.id,product_key:offer.key});}
+  if(intent.session_id&&intent.checkout_url){checkedLiveSnapshot(await env.DB.prepare("SELECT * FROM commercial_live_checkout_snapshots WHERE request_id=?").bind(b.request_id).first(),offer);const prior=await stripe("checkout/sessions/"+intent.session_id);if(prior.livemode!==true||prior.status!=="open"||prior.url!==intent.checkout_url)throw Error("Checkout no longer open");return json({success:true,checkout_url:prior.url,session_id:prior.id,product_key:offer.key});}
   // Do not retry unknown outcomes beyond Stripe's minimum idempotency retention.
   if(Math.floor(Date.now()/1000)-intent.created_at>23*3600)throw Error("Checkout intent requires reconciliation");
-  for(const key of offer.resources){const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(key).first();await verifyResource(env,r);}
+  let snapshot=await env.DB.prepare("SELECT * FROM commercial_live_checkout_snapshots WHERE request_id=?").bind(b.request_id).first();
+  if(!snapshot){
+   const manifest=[];
+   for(const key of offer.resources){const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(key).first();await verifyResource(env,r);manifest.push({...r,key});}
+   await env.DB.prepare("INSERT INTO commercial_live_checkout_snapshots(request_id,resources_json,amount,currency,product_key,price_id) VALUES(?,?,?,?,?,?) ON CONFLICT(request_id) DO NOTHING").bind(b.request_id,JSON.stringify(manifest),offer.amount,"usd",offer.key,offer.stripe_price_id).run();
+   snapshot=await env.DB.prepare("SELECT * FROM commercial_live_checkout_snapshots WHERE request_id=?").bind(b.request_id).first();
+  }
+  for(const item of checkedLiveSnapshot(snapshot,offer))await verifyResource(env,item);
   const price=await stripe("prices/"+offer.stripe_price_id),product=await stripe("products/"+offer.stripe_product_id);
   if(price.livemode!==true||price.active!==true||price.product!==offer.stripe_product_id||price.unit_amount!==offer.amount||price.currency!=="usd"||price.type!=="one_time"||product.livemode!==true||product.active!==true)throw Error("Stripe catalogue mismatch");
   const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET,"Stripe-Version":"2026-09-30.preview","Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"mys-commercial-live-"+b.request_id},body:intent.payload});
