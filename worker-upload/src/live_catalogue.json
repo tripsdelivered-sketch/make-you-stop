@@ -16,7 +16,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4SGZQVWpdUHRApbqYkaj",
+        "amount": 2900
+      }
     },
     {
       "key": "faceless_storytelling_kit",
@@ -31,7 +35,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4UGZQVWpdUHRJ7ofaMBD",
+        "amount": 2900
+      }
     },
     {
       "key": "live_creator_kit",
@@ -46,7 +54,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4WGZQVWpdUHRQxu78LCp",
+        "amount": 2900
+      }
     },
     {
       "key": "academy_creator",
@@ -61,7 +73,11 @@
         "amount": 9900
       },
       "standard_amount": 14900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4YGZQVWpdUHRKpIYqXdL",
+        "amount": 14900
+      }
     },
     {
       "key": "academy_ugc",
@@ -76,7 +92,11 @@
         "amount": 7900
       },
       "standard_amount": 11900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4aGZQVWpdUHRjkm2D8Ux",
+        "amount": 11900
+      }
     },
     {
       "key": "academy_live",
@@ -91,7 +111,11 @@
         "amount": 4900
       },
       "standard_amount": 7900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4cGZQVWpdUHREnkfXhzL",
+        "amount": 7900
+      }
     },
     {
       "key": "academy_small_business",
@@ -106,7 +130,11 @@
         "amount": 9900
       },
       "standard_amount": 14900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4dGZQVWpdUHROcUQWXVQ",
+        "amount": 14900
+      }
     },
     {
       "key": "academy_digital_business",
@@ -121,7 +149,11 @@
         "amount": 9900
       },
       "standard_amount": 14900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4fGZQVWpdUHRE0g5yR6j",
+        "amount": 14900
+      }
     },
     {
       "key": "academy_complete",
@@ -136,7 +168,11 @@
         "amount": 19900
       },
       "standard_amount": 29900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4hGZQVWpdUHRDmrTlgst",
+        "amount": 29900
+      }
     },
     {
       "key": "beauty_grwm_kit",
@@ -151,7 +187,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4jGZQVWpdUHRy5sujbM4",
+        "amount": 2900
+      }
     },
     {
       "key": "comedy_pov_kit",
@@ -166,7 +206,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4lGZQVWpdUHR2xakMys9",
+        "amount": 2900
+      }
     },
     {
       "key": "fitness_transformation_kit",
@@ -181,7 +225,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4nGZQVWpdUHR4J6p64Sx",
+        "amount": 2900
+      }
     },
     {
       "key": "travel_lifestyle_kit",
@@ -196,7 +244,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4pGZQVWpdUHRAeRd7p1X",
+        "amount": 2900
+      }
     },
     {
       "key": "diy_crafts_kit",
@@ -211,7 +263,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4rGZQVWpdUHR5pqySsel",
+        "amount": 2900
+      }
     },
     {
       "key": "small_business_toolkit",
@@ -226,7 +282,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4tGZQVWpdUHRKlWiBiCa",
+        "amount": 2900
+      }
     },
     {
       "key": "food_recipe_kit",
@@ -241,7 +301,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4vGZQVWpdUHRwfavmoI3",
+        "amount": 2900
+      }
     },
     {
       "key": "finance_education_kit",
@@ -256,7 +320,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4wGZQVWpdUHRjrabBQ9M",
+        "amount": 2900
+      }
     },
     {
       "key": "fashion_styling_kit",
@@ -271,7 +339,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU4yGZQVWpdUHRjKAmbSsM",
+        "amount": 2900
+      }
     },
     {
       "key": "tech_ai_tutorial_kit",
@@ -286,7 +358,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9kGZQVWpdUHRfE5lCNwr",
+        "amount": 2900
+      }
     },
     {
       "key": "tiktok_shop_preparation",
@@ -301,7 +377,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9mGZQVWpdUHRNGuL87LK",
+        "amount": 1900
+      }
     },
     {
       "key": "ugc_business",
@@ -316,7 +396,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9oGZQVWpdUHRjroul8oy",
+        "amount": 1900
+      }
     },
     {
       "key": "analytics_tracker",
@@ -331,7 +415,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9qGZQVWpdUHRg4SNwWB5",
+        "amount": 1900
+      }
     },
     {
       "key": "pricing_launch",
@@ -346,7 +434,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9sGZQVWpdUHRDtZ7eer5",
+        "amount": 1900
+      }
     },
     {
       "key": "marketing_starter",
@@ -361,7 +453,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9tGZQVWpdUHR6MZKt7z2",
+        "amount": 1900
+      }
     },
     {
       "key": "social_setup",
@@ -376,7 +472,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9vGZQVWpdUHRQBBRQooK",
+        "amount": 1900
+      }
     },
     {
       "key": "creator_toolbox",
@@ -391,7 +491,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9xGZQVWpdUHREvquvqBI",
+        "amount": 1900
+      }
     },
     {
       "key": "affiliate_starter",
@@ -406,7 +510,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmU9zGZQVWpdUHRTV9ZS8M4",
+        "amount": 1900
+      }
     },
     {
       "key": "creator_challenge",
@@ -421,7 +529,11 @@
         "amount": 1200
       },
       "standard_amount": 1900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUA1GZQVWpdUHR6ZGPVcGH",
+        "amount": 1900
+      }
     },
     {
       "key": "beginner_creator_starter_bundle",
@@ -438,7 +550,11 @@
         "amount": 2900
       },
       "standard_amount": 3900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUADGZQVWpdUHRExfehR9r",
+        "amount": 3900
+      }
     },
     {
       "key": "ugc_business_creator_bundle",
@@ -455,7 +571,11 @@
         "amount": 3900
       },
       "standard_amount": 5900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAFGZQVWpdUHRhs7cMIOK",
+        "amount": 5900
+      }
     },
     {
       "key": "faceless_creator_bundle",
@@ -472,7 +592,11 @@
         "amount": 2900
       },
       "standard_amount": 4900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAHGZQVWpdUHRCH4CKaqA",
+        "amount": 4900
+      }
     },
     {
       "key": "affiliate_social_selling_bundle",
@@ -490,7 +614,11 @@
         "amount": 3900
       },
       "standard_amount": 5900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAKGZQVWpdUHRLFxWABV6",
+        "amount": 5900
+      }
     },
     {
       "key": "small_business_marketing_bundle",
@@ -508,7 +636,11 @@
         "amount": 3900
       },
       "standard_amount": 5900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAMGZQVWpdUHRq3x07NgE",
+        "amount": 5900
+      }
     },
     {
       "key": "digital_business_launch_bundle",
@@ -527,7 +659,11 @@
         "amount": 3900
       },
       "standard_amount": 6900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAOGZQVWpdUHREj5DJ1Uv",
+        "amount": 6900
+      }
     },
     {
       "key": "complete_visual_storyboard_library",
@@ -554,7 +690,11 @@
         "amount": 5900
       },
       "standard_amount": 9900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAQGZQVWpdUHR8zsA7n3A",
+        "amount": 9900
+      }
     },
     {
       "key": "tiktok_ready_creator_ebook",
@@ -569,7 +709,11 @@
         "amount": 1900
       },
       "standard_amount": 2900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUASGZQVWpdUHR47IjeOeR",
+        "amount": 2900
+      }
     },
     {
       "key": "tiktok_ready_business_ebook",
@@ -584,7 +728,11 @@
         "amount": 2900
       },
       "standard_amount": 3900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAUGZQVWpdUHRxcXMk476",
+        "amount": 3900
+      }
     },
     {
       "key": "tiktok_ready_complete_bundle",
@@ -600,7 +748,11 @@
         "amount": 3900
       },
       "standard_amount": 5900,
-      "enabled": false
+      "enabled": false,
+      "standard": {
+        "id": "price_1UmUAWGZQVWpdUHRze1uj0ll",
+        "amount": 5900
+      }
     },
     {
       "key": "2027_creative_vault",
@@ -638,6 +790,97 @@
         "amount": 9700
       },
       "standard_amount": null,
+      "enabled": false,
+      "standard": null
+    }
+  ],
+  "personalised_offers": [
+    {
+      "key": "hooks",
+      "layer": 1,
+      "stripe_product_id": "mys_hooks_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU3xGZQVWpdUHRJUwDUIga",
+        "amount": 1900
+      },
+      "enabled": false
+    },
+    {
+      "key": "image_words",
+      "layer": 1,
+      "stripe_product_id": "mys_image_words_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU3zGZQVWpdUHRYUtThhOz",
+        "amount": 900
+      },
+      "enabled": false
+    },
+    {
+      "key": "what_to_say_guide",
+      "layer": 1,
+      "stripe_product_id": "mys_what_to_say_guide_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU41GZQVWpdUHRuaAXiZMs",
+        "amount": 900
+      },
+      "enabled": false
+    },
+    {
+      "key": "storyboard",
+      "layer": 1,
+      "stripe_product_id": "mys_storyboard_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU43GZQVWpdUHRTSRrgNMk",
+        "amount": 1200
+      },
+      "enabled": false
+    },
+    {
+      "key": "storyboard_showcase",
+      "layer": 1,
+      "stripe_product_id": "mys_storyboard_showcase_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU45GZQVWpdUHRLfbqomME",
+        "amount": 2200
+      },
+      "enabled": false
+    },
+    {
+      "key": "unboxing_product_reveal",
+      "layer": 1,
+      "stripe_product_id": "mys_unboxing_product_reveal_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU46GZQVWpdUHRiHDVeW2F",
+        "amount": 1900
+      },
+      "enabled": false
+    },
+    {
+      "key": "guide_ebook",
+      "layer": 1,
+      "stripe_product_id": "mys_guide_ebook_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU49GZQVWpdUHRzaoScDXo",
+        "amount": 2900
+      },
+      "enabled": false
+    },
+    {
+      "key": "video_reel",
+      "layer": 1,
+      "stripe_product_id": "mys_video_reel_v1",
+      "currency": "usd",
+      "price": {
+        "id": "price_1UmU4AGZQVWpdUHRPkwzsjCr",
+        "amount": 3900
+      },
       "enabled": false
     }
   ]
