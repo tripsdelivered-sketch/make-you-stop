@@ -234,10 +234,15 @@ async function commercialLiveStorefront(request,env){
 async function commercialLiveCheckout(b,env,stripe){
  if(env.PREBUILT_CHECKOUT_LIVE_ENABLED!=="true")return json({success:false,error:"Checkout disabled"},503);
  if(typeof b.product_key!=="string"||typeof b.request_id!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(b.request_id)||!Number.isSafeInteger(b.expected_amount))return json({success:false,error:"Invalid checkout request"},400);
- // Explicit server tier; no date or pricing policy inferred from browser input.
- const tier=env.COMMERCIAL_LIVE_PRICE_TIER;
- if(!["christmas","standard"].includes(tier))return json({success:false,error:"Price configuration missing"},503);
- const row=LIVE_COMMERCIAL_PRICES.find(o=>o.key===b.product_key&&o.tier===tier);
+ // Focused launch: exact server-owned price selection for new checkouts only.
+ // Historical paid-session matching and resource snapshots remain unchanged.
+ const focusedPrices=Object.freeze({
+  academy_complete:"price_1UmU0dGZQVWpdUHR7MtKLgzj",
+  tiktok_ready_business_ebook:"price_1UmUAUGZQVWpdUHRxcXMk476",
+  tiktok_ready_creator_ebook:"price_1UmUASGZQVWpdUHR47IjeOeR"
+ });
+ const priceId=Object.hasOwn(focusedPrices,b.product_key)?focusedPrices[b.product_key]:null;
+ const row=priceId?LIVE_COMMERCIAL_PRICES.find(o=>o.key===b.product_key&&o.id===priceId):null;
  const offer=row&&matchLiveCommercialPrice(row.id,env);
  if(!offer||offer.amount!==b.expected_amount)return json({success:false,error:"Offer unavailable or price changed"},409);
  try{
