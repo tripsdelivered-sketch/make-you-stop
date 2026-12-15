@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "status": "candidate_not_approved_not_connected_to_runtime",
+  "generated_date": "2026-12-16",
+  "scope": "11 approved launch offers only; preserve all prior resources and accepted-purchase entitlements",
+  "source_archive": {
+    "name": "MYS_Layer1_Teaching_Review.zip",
+    "library_file_id": "libfile_dee4ca0f19ac8191a090e78eac0a9fd1",
+    "sha256": "57c876e72f7c2390f4bcce61e0f5541d08f1c5b4aae124b15325d963fea32166"
+  },
+  "qa": {
+    "module_checks_passed": 184,
+    "learning_page_checks_passed": 844,
+    "visual_slots_per_review_width": 233,
+    "runtime_errors": 0,
+    "horizontal_overflow": 0,
+    "backup_restore_customer_products_passed": 3,
+    "wrong_product_backups_rejected": 3,
+    "normal_origin_local_storage": "unverified",
+    "touch_on_real_device": "unverified",
+    "final_pedagogical_review": "outstanding"
+  },
+  "products": [
+    {
+      "key": "academy_complete",
+      "layer": 4,
+      "stripe_product_id": "mys_academy_complete_v1",
+      "stripe_price_id": "price_1UmU0dGZQVWpdUHR7MtKLgzj",
+      "amount": 19900,
+      "registry_tier": "christmas",
+      "resource": {
+        "key": "academy_complete_package",
+        "file": "customer/academy_complete_package.html",
+        "size": 12671590,
+        "sha256": "15ffded601154b0ea4b6764551efcbbf2f18863222d77afd659f7c696ae2e2eb"
+      },
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "tiktok_ready_business_ebook",
+      "layer": 3,
+      "stripe_product_id": "mys_tiktok_ready_business_ebook_v1",
+      "stripe_price_id": "price_1UmUAUGZQVWpdUHRxcXMk476",
+      "amount": 3900,
+      "registry_tier": "standard",
+      "resource": {
+        "key": "tiktok_ready_business_ebook",
+        "file": "customer/tiktok_ready_business_ebook.html",
+        "size": 6692199,
+        "sha256": "1aa01ea58b2e55ceb6bcc847193ccb3ac456dd0218e95b435e6ea450758675ef"
+      },
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "tiktok_ready_creator_ebook",
+      "layer": 3,
+      "stripe_product_id": "mys_tiktok_ready_creator_ebook_v1",
+      "stripe_price_id": "price_1UmUASGZQVWpdUHR47IjeOeR",
+      "amount": 2900,
+      "registry_tier": "standard",
+      "resource": {
+        "key": "tiktok_ready_creator_ebook",
+        "file": "customer/tiktok_ready_creator_ebook.html",
+        "size": 6608535,
+        "sha256": "180cb59548f79d40dd712904ac56e828d1854c9bf519ed68d0a2c4c8ae37e784"
+      },
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "hooks",
+      "layer": 1,
+      "stripe_product_id": "mys_hooks_v1",
+      "stripe_price_id": "price_1UmU3xGZQVWpdUHRJUwDUIga",
+      "amount": 1900,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "image_words",
+      "layer": 1,
+      "stripe_product_id": "mys_image_words_v1",
+      "stripe_price_id": "price_1UmU3zGZQVWpdUHRYUtThhOz",
+      "amount": 900,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "what_to_say_guide",
+      "layer": 1,
+      "stripe_product_id": "mys_what_to_say_guide_v1",
+      "stripe_price_id": "price_1UmU41GZQVWpdUHRuaAXiZMs",
+      "amount": 900,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "storyboard",
+      "layer": 1,
+      "stripe_product_id": "mys_storyboard_v1",
+      "stripe_price_id": "price_1UmU43GZQVWpdUHRTSRrgNMk",
+      "amount": 1200,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "storyboard_showcase",
+      "layer": 1,
+      "stripe_product_id": "mys_storyboard_showcase_v1",
+      "stripe_price_id": "price_1UmU45GZQVWpdUHRLfbqomME",
+      "amount": 2200,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "unboxing_product_reveal",
+      "layer": 1,
+      "stripe_product_id": "mys_unboxing_product_reveal_v1",
+      "stripe_price_id": "price_1UmU46GZQVWpdUHRiHDVeW2F",
+      "amount": 1900,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "guide_ebook",
+      "layer": 1,
+      "stripe_product_id": "mys_guide_ebook_v1",
+      "stripe_price_id": "price_1UmU49GZQVWpdUHRzaoScDXo",
+      "amount": 2900,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    },
+    {
+      "key": "video_reel",
+      "layer": 1,
+      "stripe_product_id": "mys_video_reel_v1",
+      "stripe_price_id": "price_1UmU4AGZQVWpdUHRPkwzsjCr",
+      "amount": 3900,
+      "fulfilment": "existing_personalised_production",
+      "currency": "usd",
+      "enabled": false
+    }
+  ],
+  "installation_rules": [
+    "Read-only verified against existing GitHub live catalogue; no fresh Stripe account query in this pass.",
+    "Use exact existing price ID per key for NEW checkout; do not infer a global price tier or modify historical purchase entitlement mappings.",
+    "Only customer files are installable; never install review editions.",
+    "All three customer files meet existing per-resource size limit of 20,000,000 bytes; verify bytes and SHA256 again after R2 staging.",
+    "Read current R2 objects and resource registry first; choose unused immutable version keys; verify integrity before guarded D1 registration; preserve previous versions and purchase snapshots.",
+    "Do not activate or deploy before final owner approval; all flags remain off."
+  ]
+}
