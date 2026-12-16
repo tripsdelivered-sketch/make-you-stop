@@ -10,6 +10,7 @@ NATIVE_HOOK_SANDBOX_ENABLED = "true"
 MAKE_PRODUCTION_INGRESS_URL = "https://hook.us2.make.com/vxxhx9yxa17esgwidwcvn8u1gj2f2rju"
 
 [previews.vars]
+COMMERCIAL_LIVE_TAX_MODE = "no_automatic_tax"
 COMMERCIAL_LIVE_STOREFRONT_ORIGIN = "https://makeyoustop.com"
 COMMERCIAL_LIVE_SUCCESS_URL = "https://makeyoustop.com/commercial-success.html"
 COMMERCIAL_LIVE_CANCEL_URL = "https://makeyoustop.com/commercial-cancel.html"
