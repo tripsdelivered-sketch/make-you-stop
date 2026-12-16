@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "approved_content_revision_pending_installation_not_connected_to_runtime",
+  "status": "approved_content_uploaded_and_registered_pending_backend_verification_not_connected_to_runtime",
   "generated_date": "2026-12-16",
   "scope": "11 approved launch offers only; preserve all prior resources and accepted-purchase entitlements",
   "source_archive": {
@@ -37,7 +37,8 @@
         "file": "customer/academy_complete_package.html",
         "size": 12716271,
         "sha256": "6e953e1c280ffa89e1a797a1568dcdaa43d1aa034408010cf7208f2f32354df9",
-        "installation_status": "pending_r2_and_d1_registration"
+        "installation_status": "r2_uploaded_d1_registered_user_confirmed_pending_stored_sha256_verification",
+        "r2_key": "digital-library/academy_complete/v11/academy_complete_v11.html"
       },
       "currency": "usd",
       "enabled": false
@@ -54,7 +55,8 @@
         "file": "customer/tiktok_ready_business_ebook.html",
         "size": 6716516,
         "sha256": "ca7a1fa903b7ffb9a72e10c1e093e966fc81e0c1d52e5be1932fe26328e27154",
-        "installation_status": "pending_r2_and_d1_registration"
+        "installation_status": "r2_uploaded_d1_registered_user_confirmed_pending_stored_sha256_verification",
+        "r2_key": "digital-library/tiktok_ready_business_ebook/v16/tiktok_ready_business_v16.html"
       },
       "currency": "usd",
       "enabled": false
@@ -71,7 +73,8 @@
         "file": "customer/tiktok_ready_creator_ebook.html",
         "size": 6630151,
         "sha256": "14ab71d8821ae5f7da9ad9e075d8b6a066a396868ccba25c4a1b3bb366ac1e71",
-        "installation_status": "pending_r2_and_d1_registration"
+        "installation_status": "r2_uploaded_d1_registered_user_confirmed_pending_stored_sha256_verification",
+        "r2_key": "digital-library/tiktok_ready_creator_ebook/v16/tiktok_ready_creator_v16.html"
       },
       "currency": "usd",
       "enabled": false
@@ -164,5 +167,11 @@
     "All three customer files meet existing per-resource size limit of 20,000,000 bytes; verify bytes and SHA256 again after R2 staging.",
     "Read current R2 objects and resource registry first; choose unused immutable version keys; verify integrity before guarded D1 registration; preserve previous versions and purchase snapshots.",
     "Do not activate or deploy before final owner approval; all flags remain off."
-  ]
+  ],
+  "installation_evidence": {
+    "date": "2026-12-16",
+    "source": "User supplied D1 UPDATE RETURNING output confirmed three exact resource keys, new paths and sizes",
+    "stored_r2_sha256": "pending",
+    "live_activation": "not_authorised"
+  }
 }
