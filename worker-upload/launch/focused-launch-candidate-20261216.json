@@ -1,24 +1,28 @@
 {
   "schema_version": 1,
-  "status": "candidate_not_approved_not_connected_to_runtime",
+  "status": "approved_content_revision_pending_installation_not_connected_to_runtime",
   "generated_date": "2026-12-16",
   "scope": "11 approved launch offers only; preserve all prior resources and accepted-purchase entitlements",
   "source_archive": {
-    "name": "MYS_Layer1_Teaching_Review.zip",
-    "library_file_id": "libfile_dee4ca0f19ac8191a090e78eac0a9fd1",
-    "sha256": "57c876e72f7c2390f4bcce61e0f5541d08f1c5b4aae124b15325d963fea32166"
+    "name": "MYS_Lane_Demonstrations_Review.zip",
+    "library_file_id": "libfile_76964d5386ac8191a289807d2589b024",
+    "sha256": "6473d5abc4c65db25f7086fb0cd0e34f9b688da46476f1ed70c1ddbf2bc452e5"
   },
   "qa": {
     "module_checks_passed": 184,
-    "learning_page_checks_passed": 844,
-    "visual_slots_per_review_width": 233,
+    "learning_page_checks_passed": 972,
+    "demonstration_checks_passed": 72,
+    "visual_slots_per_review_width": 268,
     "runtime_errors": 0,
     "horizontal_overflow": 0,
     "backup_restore_customer_products_passed": 3,
     "wrong_product_backups_rejected": 3,
     "normal_origin_local_storage": "unverified",
     "touch_on_real_device": "unverified",
-    "final_pedagogical_review": "outstanding"
+    "external_link_availability": "unverified",
+    "content_revision": "frozen_for_installation",
+    "qa_source": "project-memory checkpoint e3f25a0a460cbab810d251425a856d86fabfd62e",
+    "file_integrity": "independently_verified_2026-12-16"
   },
   "products": [
     {
@@ -31,8 +35,9 @@
       "resource": {
         "key": "academy_complete_package",
         "file": "customer/academy_complete_package.html",
-        "size": 12671590,
-        "sha256": "15ffded601154b0ea4b6764551efcbbf2f18863222d77afd659f7c696ae2e2eb"
+        "size": 12716271,
+        "sha256": "6e953e1c280ffa89e1a797a1568dcdaa43d1aa034408010cf7208f2f32354df9",
+        "installation_status": "pending_r2_and_d1_registration"
       },
       "currency": "usd",
       "enabled": false
@@ -47,8 +52,9 @@
       "resource": {
         "key": "tiktok_ready_business_ebook",
         "file": "customer/tiktok_ready_business_ebook.html",
-        "size": 6692199,
-        "sha256": "1aa01ea58b2e55ceb6bcc847193ccb3ac456dd0218e95b435e6ea450758675ef"
+        "size": 6716516,
+        "sha256": "ca7a1fa903b7ffb9a72e10c1e093e966fc81e0c1d52e5be1932fe26328e27154",
+        "installation_status": "pending_r2_and_d1_registration"
       },
       "currency": "usd",
       "enabled": false
@@ -63,8 +69,9 @@
       "resource": {
         "key": "tiktok_ready_creator_ebook",
         "file": "customer/tiktok_ready_creator_ebook.html",
-        "size": 6608535,
-        "sha256": "180cb59548f79d40dd712904ac56e828d1854c9bf519ed68d0a2c4c8ae37e784"
+        "size": 6630151,
+        "sha256": "14ab71d8821ae5f7da9ad9e075d8b6a066a396868ccba25c4a1b3bb366ac1e71",
+        "installation_status": "pending_r2_and_d1_registration"
       },
       "currency": "usd",
       "enabled": false
