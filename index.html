@@ -909,7 +909,7 @@ applyCreativeProductPage();
 (()=> {
  // Explicitly disabled until a validated preview deployment supplies public configuration.
  // Never embed a Worker bearer secret or a Stripe secret key here.
- const config=Object.freeze({enabled:false,mode:"sandbox",endpoint:"",siteKey:""});
+ const config=Object.freeze({enabled:false,mode:"live",endpoint:"https://make-you-stop-upload.make-you-stop.workers.dev/api/commercial/live/storefront-checkout",siteKey:"0x4AAAAAAGyBne7Um0_b79jH"});
  if(!config.enabled||!["sandbox","live"].includes(config.mode)||!config.endpoint||!config.siteKey)return;
  const live=config.mode==="live";
  let endpoint;try{endpoint=new URL(config.endpoint);if(endpoint.protocol!=="https:"||endpoint.pathname!==(live?"/api/commercial/live/storefront-checkout":"/api/commercial/storefront-checkout")||endpoint.username||endpoint.password||endpoint.search||endpoint.hash)return}catch{return}
