@@ -38,6 +38,7 @@ export async function commercialRoute(request,env,path){
   return new Response(commercialLibrary(p,resources,access[1],env.PREBUILT_HOSTED_LEARNING_ENABLED==="true"),{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
  }
  if(path==="/api/commercial/live/storefront-checkout")return commercialLiveStorefront(request,env);
+ if(path==="/api/commercial/live/preview-readiness")return commercialPreviewReadiness(request,env);
  if(path.startsWith("/api/commercial/live/"))return commercialLiveRoute(request,env,path);
  if(!commercialEnabled(env))return json({success:false,error:"Commercial Sandbox disabled"},503);
  // Public Sandbox storefront adapter: explicit origin, Turnstile, fixed test recipient.
@@ -151,6 +152,49 @@ function liveIntentBinding(intent,session,offer){
  if(!Number.isSafeInteger(intent.created_at)||!Number.isSafeInteger(session.created)||session.created<intent.created_at-60||session.created>intent.created_at+23*3600)throw Error("Checkout creation window mismatch");
  return intent.session_id?"bound":"recover";
 }
+const focusedPrices=Object.freeze({
+  academy_complete:"price_1UmU0dGZQVWpdUHR7MtKLgzj",
+  tiktok_ready_business_ebook:"price_1UmUAUGZQVWpdUHRxcXMk476",
+  tiktok_ready_creator_ebook:"price_1UmUASGZQVWpdUHR47IjeOeR"
+ });
+
+// Restricted preview-only diagnostic. No checkout, email, database writes or token creation.
+async function commercialPreviewReadiness(request,env){
+ const hostname="christmas-launch-integration-20261214-make-you-stop-upload.make-you-stop.workers.dev";
+ if(new URL(request.url).hostname!==hostname)return json({success:false,error:"Not found"},404);
+ if(request.method!=="POST"||!env.COMMERCIAL_LIVE_INGRESS_SECRET||request.headers.get("Authorization")!=="Bearer "+env.COMMERCIAL_LIVE_INGRESS_SECRET)return json({success:false,error:"Unauthorized"},401);
+ const gates=["PREBUILT_LIVE_ENABLED","PREBUILT_CHECKOUT_LIVE_ENABLED","PREBUILT_PUBLIC_LIVE_ENABLED","PREBUILT_HOSTED_LEARNING_ENABLED"];
+ if(gates.some(k=>env[k]!=="false")||!env.DB||!env.BUCKET||!env.STRIPE_LIVE_SECRET)return json({success:false,error:"Preview readiness preconditions not met"},409);
+ const allowed=String(env.PREBUILT_LIVE_PRODUCTS||"").split(",").map(x=>x.trim());
+ const stripe=async path=>{
+  const response=await fetch("https://api.stripe.com/v1/"+path,{method:"GET",headers:{Authorization:"Bearer "+env.STRIPE_LIVE_SECRET,"Stripe-Version":"2026-09-30.preview"}});
+  if(!response.ok)throw Error("Stripe read failed");
+  return response.json();
+ };
+ const results=[];
+ for(const [key,id] of Object.entries(focusedPrices)){
+  const row=LIVE_COMMERCIAL_PRICES.find(o=>o.key===key&&o.id===id);
+  const result={product_key:key,resource_integrity:false,stripe_metadata:false,stripe_active:false,allowlisted:allowed.includes(key)};
+  if(row){
+   try{
+    for(const resource of row.resources){
+     const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(resource).first();
+     await verifyResource(env,r);
+    }
+    result.resource_integrity=true;
+   }catch{}
+   try{
+    const price=await stripe("prices/"+row.id),product=await stripe("products/"+row.product);
+    result.stripe_metadata=price.id===row.id&&price.livemode===true&&price.product===row.product&&price.unit_amount===row.amount&&price.currency==="usd"&&price.type==="one_time"&&product.id===row.product&&product.livemode===true;
+    result.stripe_active=price.active===true&&product.active===true;
+   }catch{}
+  }
+  results.push(result);
+ }
+ const passed=results.every(r=>r.resource_integrity&&r.stripe_metadata&&r.allowlisted);
+ return json({success:passed,all_live_gates_closed:true,products:results,activation_ready:passed&&results.every(r=>r.stripe_active),registry_integrity_only:true},passed?200:409);
+}
+
 async function commercialLiveRoute(request,env,path){
  const action=path.slice("/api/commercial/live/".length);
  if(!env.DB||!env.BUCKET||!env.COMMERCIAL_LIVE_INGRESS_SECRET||!env.STRIPE_LIVE_SECRET||env.PREBUILT_LIVE_ENABLED!=="true")return json({success:false,error:"Live commercial disabled"},503);
@@ -236,11 +280,7 @@ async function commercialLiveCheckout(b,env,stripe){
  if(typeof b.product_key!=="string"||typeof b.request_id!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(b.request_id)||!Number.isSafeInteger(b.expected_amount))return json({success:false,error:"Invalid checkout request"},400);
  // Focused launch: exact server-owned price selection for new checkouts only.
  // Historical paid-session matching and resource snapshots remain unchanged.
- const focusedPrices=Object.freeze({
-  academy_complete:"price_1UmU0dGZQVWpdUHR7MtKLgzj",
-  tiktok_ready_business_ebook:"price_1UmUAUGZQVWpdUHRxcXMk476",
-  tiktok_ready_creator_ebook:"price_1UmUASGZQVWpdUHR47IjeOeR"
- });
+
  const priceId=Object.hasOwn(focusedPrices,b.product_key)?focusedPrices[b.product_key]:null;
  const row=priceId?LIVE_COMMERCIAL_PRICES.find(o=>o.key===b.product_key&&o.id===priceId):null;
  const offer=row&&matchLiveCommercialPrice(row.id,env);
