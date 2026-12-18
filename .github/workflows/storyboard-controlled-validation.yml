@@ -1,7 +1,7 @@
 name: Storyboard controlled validation
 on:
   push:
-    branches: [layer1-interactive-storyboard-20261213]
+    branches: [layer1-interactive-storyboard-20261213, christmas-launch-integration-20261214]
 permissions:
   contents: read
 jobs:
@@ -17,3 +17,7 @@ jobs:
           for f in worker-upload/src/storyboard*.js worker-upload/src/native_lane_access.js worker-upload/src/native_sandbox_delivery.js worker-upload/src/presentation_native.js worker-upload/src/commercial_fulfilment.js worker-upload/src/index.js; do node --check "$f" || exit 1; done
       - name: Test reference matching and model validation
         run: node --experimental-default-type=module --test worker-upload/tests/storyboard-reference-pilot.test.mjs worker-upload/tests/prebuilt-commerce-contract.test.mjs worker-upload/tests/commercial-fulfilment.test.mjs
+
+      - name: Test commercial payment and recovery contracts
+        if: github.ref_name == 'christmas-launch-integration-20261214'
+        run: node --experimental-default-type=module --test worker-upload/launch/christmas-contract.test.mjs worker-upload/launch/live-commercial-contract.test.mjs worker-upload/launch/live-checkout-snapshot.test.mjs worker-upload/launch/live-recovery.test.mjs
