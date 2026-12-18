@@ -7,8 +7,8 @@ const {LIVE_COMMERCIAL_PRICES:rows,matchLiveCommercialPrice:match,validateLiveCo
 const cat=JSON.parse(await readFile(new URL("../src/live_catalogue.json",import.meta.url),"utf8"));
 const env={PREBUILT_LIVE_ENABLED:"true",PREBUILT_LIVE_PRODUCTS:cat.offers.map(o=>o.key).join(",")};
 test("exact commercial catalogue; no Layer 1 leakage",()=>{
- const expected=cat.offers.flatMap(o=>["christmas","standard"].filter(t=>o[t]).map(t=>({key:o.key,tier:t,id:o[t].id,product:o.stripe_product_id,amount:o[t].amount,resources:o.resources,layer:o.layer})));
- assert.deepEqual(rows,expected);assert.equal(rows.length,77);assert.equal(new Set(rows.map(o=>o.id)).size,77);
+ const expected=cat.offers.flatMap(o=>["christmas","standard","launch"].filter(t=>o[t]).map(t=>({key:o.key,tier:t,id:o[t].id,product:o.stripe_product_id,amount:o[t].amount,resources:o.resources,layer:o.layer})));
+ assert.deepEqual(rows,expected);assert.equal(rows.length,78);assert.equal(new Set(rows.map(o=>o.id)).size,78);
  for(const p of cat.personalised_offers)assert.equal(match(p.price.id,env),null);
 });
 for(const row of rows)test(row.key+" "+row.tier+" payment contract",()=>{

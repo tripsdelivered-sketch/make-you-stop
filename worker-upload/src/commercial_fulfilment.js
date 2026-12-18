@@ -153,8 +153,8 @@ function liveIntentBinding(intent,session,offer){
  return intent.session_id?"bound":"recover";
 }
 const focusedPrices=Object.freeze({
-  academy_complete:"price_1UmU0dGZQVWpdUHR7MtKLgzj",
-  tiktok_ready_business_ebook:"price_1UmUAUGZQVWpdUHRxcXMk476",
+  academy_complete:"price_1UoAZwGZQVWpdUHRPnWmpXTG",
+  tiktok_ready_business_ebook:"price_1UmU1yGZQVWpdUHRgVinxbGt",
   tiktok_ready_creator_ebook:"price_1UmUASGZQVWpdUHR47IjeOeR"
  });
 

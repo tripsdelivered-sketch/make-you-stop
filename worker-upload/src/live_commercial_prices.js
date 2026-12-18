@@ -199,6 +199,17 @@ export const LIVE_COMMERCIAL_PRICES=Object.freeze([
     "layer": 4
   },
   {
+    "key": "academy_complete",
+    "tier": "launch",
+    "id": "price_1UoAZwGZQVWpdUHRPnWmpXTG",
+    "product": "mys_academy_complete_v1",
+    "amount": 9900,
+    "resources": [
+      "academy_complete_package"
+    ],
+    "layer": 4
+  },
+  {
     "key": "beauty_grwm_kit",
     "tier": "christmas",
     "id": "price_1UmU0fGZQVWpdUHRQtPs6DRn",
