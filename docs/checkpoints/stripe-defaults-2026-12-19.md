@@ -1,0 +1,3 @@
+# Live Stripe defaults — verified update 19 December 2026
+
+Academy mys_academy_complete_v1 default updated to price_1UoAZwGZQVWpdUHRPnWmpXTG (USD 9900). Creator mys_tiktok_ready_creator_ebook_v1 default updated to price_1UmUASGZQVWpdUHR47IjeOeR (USD 2900). Both update responses confirmed active=false. Business mys_tiktok_ready_business_ebook_v1 existing default price_1UmU1yGZQVWpdUHRgVinxbGt (USD 2900) retained. No activation or payments. Historical prices retained. Next inspect actual storefront branch and backend allowlist, synchronize amounts and price IDs, inspect Make dependencies, verify checkout and delivery. No public deployment without approval. Product QA remains outstanding as described in commercial checkpoint.
