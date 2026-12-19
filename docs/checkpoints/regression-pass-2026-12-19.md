@@ -1,0 +1,9 @@
+# Safe stopping checkpoint — 19 December 2026
+
+Supersedes regression status in master-launch-handover-2026-12-19.md (e4d5f80). GitHub run 50415351193, run #40, job 155551823400, commit 9a471a1e4233399426851f0a9ef6f26e2b26cc73 completed successfully. Actual logs: 13/13 reference/model/fulfilment tests and 210/210 commercial contract tests passed; zero failures, skips or cancellations. Syntax checks passed. Prior two failures were stale Sandbox assertions (Academy now one standalone package; legacy staged catalogue 38 offers). Only test assertions changed; no runtime validation or security gates weakened.
+
+Approved launch prices Academy USD99, Business guide USD29, Creator guide USD29. Storefront 2bab4757, backend 57bde7ff, workflow 121e6ff. Historical payment mappings preserved. Production branch layer1-canva-completion-fix-20261210 remains unchanged; no public activation authorised.
+
+RESUME HERE: final packaging of three newly built digital products, including all approved new images, 30 Academy modules, 13 Business modules, 12 Creator modules, workbook/tools and contextual Layer 1 links. Verify actual final assets and visual quality; smaller candidate is not yet proven equivalent to approved visuals. Recovery ZIP already backed up privately in R2; do not repeat backup. Existing Academy v10/v11 untouched; propose v12, guides v17 only after confirming unused paths. Install individual final HTML files in private R2, verify stored bytes and SHA256, guarded D1 registration preserving previous resources and purchase snapshots. Then verify preview/runtime, normal browser persistence, checkout/Stripe/Turnstile, existing Make ingress and fulfilment, Zoho exact messageId and secure delivery. Offline tests are not runtime proof. No production promotion, real payments, email or activation without explicit approval. Reuse existing infrastructure; no unnecessary redesign or rework.
+
+Owner taking a break; no manual action needed now. No secrets stored.
