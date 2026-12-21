@@ -462,7 +462,11 @@ async function upsertComponent(request, env) {
     typeof body.display_name === "string" ? body.display_name.slice(0, 300) : null
   ).run();
 
-  await markNormalizedJobComplete(env, body.job_id || null);
+  // Showcase frames are non-counting intermediate assets. Native presentation
+  // completion verifies the full frame set before completing the paid job.
+  if (body.component_type !== "showcase_frame") {
+    await markNormalizedJobComplete(env, body.job_id || null);
+  }
 
   return json({
     success: true,
