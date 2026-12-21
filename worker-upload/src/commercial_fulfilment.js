@@ -176,13 +176,30 @@ async function commercialPreviewReadiness(request,env){
   const row=LIVE_COMMERCIAL_PRICES.find(o=>o.key===key&&o.id===id);
   const result={product_key:key,resource_integrity:false,stripe_metadata:false,stripe_active:false,allowlisted:allowed.includes(key)};
   if(row){
-   try{
-    for(const resource of row.resources){
+   result.resource_checks=[];
+   for(const resource of row.resources){
+    const check={resource_key:resource,ok:false};
+    try{
      const r=await env.DB.prepare("SELECT * FROM commercial_resources WHERE resource_key=?").bind(resource).first();
-     await verifyResource(env,r);
-    }
-    result.resource_integrity=true;
-   }catch{}
+     if(!r){check.reason="registry_missing";}
+     else{
+      check.registered_size=r.size;
+      check.registered_sha256=r.sha256;
+      check.r2_key=r.r2_key;
+      try{await verifyResource(env,r);check.ok=true;}
+      catch(e){
+       check.reason=["Resource not approved","Resource missing","Resource integrity mismatch"].includes(e.message)?e.message:"verification_error";
+       if(check.reason!=="Resource not approved"){
+        const obj=await env.BUCKET.get(r.r2_key);
+        check.object_exists=!!obj;
+        if(obj){check.actual_size=obj.size;if(obj.size<=20000000)check.actual_sha256=await hash(await obj.arrayBuffer());}
+       }
+      }
+     }
+    }catch{check.reason="diagnostic_read_failed";}
+    result.resource_checks.push(check);
+   }
+   result.resource_integrity=result.resource_checks.length>0&&result.resource_checks.every(c=>c.ok);
    try{
     const price=await stripe("prices/"+row.id),product=await stripe("products/"+row.product);
     result.stripe_metadata=price.id===row.id&&price.livemode===true&&price.product===row.product&&price.unit_amount===row.amount&&price.currency==="usd"&&price.type==="one_time"&&product.id===row.product&&product.livemode===true;
