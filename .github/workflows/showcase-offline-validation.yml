@@ -1,0 +1,17 @@
+name: Showcase offline validation
+on:
+  push:
+    branches: [showcase-isolated-safeguard-20261222]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --check worker-upload/src/index.js
+      - run: node --experimental-default-type=module --test worker-upload/tests/*.test.mjs
