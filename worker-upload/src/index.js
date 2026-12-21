@@ -263,9 +263,14 @@ async function uploadObject(request, env) {
   }
 
   try {
-    await env.BUCKET.put(objectKey, request.body, {
-      httpMetadata: { contentType: mimeType }
+    const immutableShowcaseFrame = /^showcases\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\/showcase-frame-[1-5]\.png$/.test(objectKey);
+    const stored = await env.BUCKET.put(objectKey, request.body, {
+      httpMetadata: { contentType: mimeType },
+      ...(immutableShowcaseFrame ? { onlyIf: { etagDoesNotMatch: "*" } } : {})
     });
+    if (immutableShowcaseFrame && !stored) {
+      return json({ success: false, error: "Showcase frame already exists; reconcile before reuse", r2_key: objectKey }, 409);
+    }
   } catch (error) {
     return json({
       success: false,
