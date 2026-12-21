@@ -425,6 +425,39 @@ async function upsertComponent(request, env) {
     return json({ success: false, error: "Invalid r2_key" }, 400);
   }
 
+  if (body.component_type === "showcase_frame") {
+    let frame;
+    try { frame = JSON.parse(contentJson || "null")?.frame_number; } catch {}
+    if (!Number.isInteger(frame) || frame < 1 || frame > 5 ||
+        body.mime_type !== "image/png" ||
+        body.component_id !== body.deliverable_id + "_showcase_frame_" + frame ||
+        r2Key !== "showcases/" + body.order_id + "/" + body.job_id + "/showcase-frame-" + frame + ".png") {
+      return json({success:false,error:"Invalid Showcase frame identity"},400);
+    }
+    const eligible = await env.DB.prepare(`SELECT j.job_id FROM job_context j
+      JOIN production_execution_permits p ON p.job_id=j.job_id AND p.order_id=j.order_id AND p.deliverable_id=j.deliverable_id AND p.product_key=j.product_key
+      JOIN orders o ON o.order_id=j.order_id
+      WHERE j.job_id=? AND j.order_id=? AND j.deliverable_id=? AND j.product_key='storyboard_showcase'
+      AND j.status='production_claimed' AND o.payment_status='paid' AND o.delivery_email_sent_at IS NULL`)
+      .bind(body.job_id,body.order_id,body.deliverable_id).first();
+    if (!eligible) return json({success:false,error:"Showcase job not eligible"},409);
+    const object = await env.BUCKET.head(r2Key);
+    if (!object || object.size <= 0 || object.httpMetadata?.contentType !== "image/png")
+      return json({success:false,error:"Showcase PNG not verified"},409);
+    await env.DB.prepare(`INSERT OR IGNORE INTO deliverable_components
+      (component_id,deliverable_id,order_id,job_id,component_type,status,content_json,r2_key,mime_type,created_at,completed_at)
+      SELECT ?,?,?,?,'showcase_frame','completed',?,?,'image/png',datetime('now'),datetime('now')
+      WHERE EXISTS (SELECT 1 FROM job_context WHERE job_id=? AND status='production_claimed')`)
+      .bind(body.component_id,body.deliverable_id,body.order_id,body.job_id,JSON.stringify({frame_number:frame}),r2Key,body.job_id).run();
+    const saved = await env.DB.prepare("SELECT * FROM deliverable_components WHERE component_id=?").bind(body.component_id).first();
+    if (!saved || saved.job_id !== body.job_id || saved.order_id !== body.order_id ||
+        saved.deliverable_id !== body.deliverable_id || saved.component_type !== "showcase_frame" ||
+        saved.status !== "completed" || saved.r2_key !== r2Key || saved.mime_type !== "image/png" ||
+        saved.content_json !== JSON.stringify({frame_number:frame}))
+      return json({success:false,error:"Showcase component conflict; reconcile before reuse"},409);
+    return json({success:true,component_id:body.component_id,counting:false});
+  }
+
   await env.DB.prepare(`
     INSERT INTO deliverable_components (
       component_id,
