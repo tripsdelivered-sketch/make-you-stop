@@ -64,6 +64,14 @@ export async function registerPresentationCompletion(request,env){
    media=[{kind:"document"}];
   }else if(b.product_key==="storyboard_showcase"){
    const verified=await verifiedFiles(env,b);
+   // New Showcase completions require exactly three canonical frames.
+   // Existing completed presentations retain their historical media contract.
+   if(!old||row.job_status!=="complete"){
+    if(verified.files.length!==3||c.showcase?.showcase_frames?.length!==3||
+       verified.files.some((f,i)=>f.component_id!==b.deliverable_id+"_showcase_frame_"+(i+1)||
+        f.r2_key!=="showcases/"+b.order_id+"/"+b.job_id+"/showcase-frame-"+(i+1)+".png"))
+     return fail("Exactly three canonical Showcase frames required",422);
+   }
    media=verified.files.map(()=>({kind:"image"}));
   }
   // Reuse pure existing product validators, without generating presentation or media.
