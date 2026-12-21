@@ -60,7 +60,12 @@ for(const sql of ["DELETE FROM production_execution_permits","UPDATE checkout_pa
 {const f=fixture('what_to_say_guide');assert.equal((await f.run(f.payload,'wrong')).status,401);assert.equal((await f.run({...f.payload,test_mode:false})).status,400);assert.equal((await f.run({...f.payload,structured_content:{title:'Incomplete'}})).status,422);assert.equal(f.count(),0);}
 for(const key of ['hooks','image_words','video_reel']){const f=fixture(key);assert.equal((await (await f.run()).json()).registration,'existing_completion_path');assert.equal(f.count(),0);}
 {const f=fixture('storyboard_showcase');assert.equal((await f.run()).status,422);assert.equal(f.count(),0);
- for(let i=1;i<=3;i++){const key='showcases/ord/job/frame'+i+'.png';f.db.prepare("INSERT INTO deliverable_components VALUES (?,'ord','job','del','showcase_frame','completed',?,'image/png',?)").run('frame'+i,key,JSON.stringify({frame_number:i}));f.files.set(key,{size:20,httpMetadata:{contentType:'image/png'}})}
+ for(let i=1;i<=3;i++){const key='showcases/ord/job/showcase-frame-'+i+'.png';f.db.prepare("INSERT INTO deliverable_components VALUES (?,'ord','job','del','showcase_frame','completed',?,'image/png',?)").run('del_showcase_frame_'+i,key,JSON.stringify({frame_number:i}));f.files.set(key,{size:20,httpMetadata:{contentType:'image/png'}})}
+ f.db.exec("UPDATE deliverable_components SET component_id='wrong' WHERE component_id='del_showcase_frame_1'");
+ assert.equal((await f.run()).status,422);assert.equal(f.count(),0);
+ f.db.exec("UPDATE deliverable_components SET component_id='del_showcase_frame_1' WHERE component_id='wrong'");
+ const four=structuredClone(f.payload);four.structured_content.showcase.showcase_frames.push({...four.structured_content.showcase.showcase_frames[2],frame_number:4});
+ assert.equal((await f.run(four)).status,422);assert.equal(f.count(),0);
  assert.equal((await f.run()).status,200);assert.equal(f.status(),'complete');}
 {const f=fixture('guide_ebook');assert.equal((await f.run()).status,422);assert.equal(f.count(),0);
  f.db.prepare("INSERT INTO deliverables(deliverable_id,order_id,job_id,deliverable_type,status,delivery_order,content_json,r2_key,mime_type) VALUES ('del','ord','job','guide_ebook','completed',1,?,'guides/ord/job/del.pdf','application/pdf')").run(JSON.stringify(guide));
