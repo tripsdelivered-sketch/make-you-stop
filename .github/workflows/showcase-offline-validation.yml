@@ -1,7 +1,7 @@
 name: Showcase offline validation
 on:
   push:
-    branches: [showcase-isolated-safeguard-20261222]
+    branches: [showcase-isolated-safeguard-20261222, mobile-native-presentation-20261222]
   workflow_dispatch:
 permissions:
   contents: read
