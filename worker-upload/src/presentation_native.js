@@ -113,8 +113,19 @@ function renderLanePresentation(p,mediaOrigin){
  };
  const drawMedia=(m,i)=>'<div class="card"><h3>'+esc(m.label)+'</h3>'+(m.kind==="image"?'<img class="hero" alt="'+esc(m.label)+'" src="'+esc(mediaOrigin+m.view_path)+'">':m.kind==="video"?'<video class="hero" controls playsinline preload="metadata" src="'+esc(mediaOrigin+m.view_path)+'"></video>':'')+'<a class="media-download" href="'+esc(mediaOrigin+m.download_path)+'" target="_blank" rel="noopener noreferrer">Download '+esc(m.label)+' ↓</a>'+frameGuide(i)+'</div>';
  const home=()=>'<nav class="nav">'+link("contents","← Your creative")+'</nav>';
- let out=page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+(media.length>1&&media.every(m=>m.kind==="image")?'<p class="media-hint">Swipe to see all '+media.length+' frames</p><div class="media-strip" aria-label="Visual frames">'+media.map(drawMedia).join("")+'</div>':media.map(drawMedia).join(""))+v.primary.map(draw).join(""));
+ let out=page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+(media.length>1&&media.every(m=>m.kind==="image")?'<p class="media-hint">Swipe to see all '+media.length+' '+(key==="image_words"?"images":"frames")+'</p><div class="media-strip" aria-label="Visual frames">'+media.map(drawMedia).join("")+'</div>':media.map(drawMedia).join(""))+v.primary.map(draw).join(""));
  out+=page("brief",'<h2>Built for your content</h2>'+v.brief.map(draw).join("")+home());
- for(const [i,[id,label]] of spec.nav.entries())out+=page(id,'<h2>'+esc(label)+'</h2>'+v.sections[i].blocks.map(draw).join("")+home());
+ const drawSection=(section)=>{
+  const grouped=(["storyboard","storyboard_showcase"].includes(key)&&["story","directions"].includes(section.id))||(["unboxing_product_reveal","video_reel"].includes(key)&&["shots","story"].includes(section.id));
+  if(!grouped)return section.blocks.map(draw).join("");
+  const groups=[];
+  for(const b of section.blocks){
+   if(/ — stage [0-9]+$|^Scene [0-9]+ — /.test(b.title))groups.push({scene:true,blocks:[]});
+   else if(!groups.length||(!groups[groups.length-1].scene))groups.push({scene:false,blocks:[]});
+   groups[groups.length-1].blocks.push(b);
+  }
+  return groups.map(g=>g.scene?'<details class="frame-guide"><summary>'+esc(g.blocks[0].title)+'</summary>'+g.blocks.map(draw).join("")+'</details>':g.blocks.map(draw).join("")).join("");
+ };
+ for(const [i,[id,label]] of spec.nav.entries())out+=page(id,'<h2>'+esc(label)+'</h2>'+drawSection(v.sections[i])+home());
  return shell("Make You Stop — "+PRESENTATION_TEMPLATES[key].display_name,out);
 }
