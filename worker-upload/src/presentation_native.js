@@ -99,7 +99,7 @@ function renderLanePresentation(p,mediaOrigin){
  if(!spec.media&&!v.primary.length)throw Error("Purchased content missing");
  if(key==="guide_ebook"&&!v.primary.length)throw Error("Guide contents required");
  let n=0;
- const draw=b=>{const cid="copy-lane-"+(++n);return '<div class="card"><h3>'+esc(b.title)+'</h3><p>'+esc(b.body)+'</p>'+(b.copyable?'<div class="copy-tools"><label for="'+cid+'">Copy-ready wording</label><textarea readonly id="'+cid+'">'+esc(b.body)+'</textarea><button type="button" data-copy="'+cid+'">Copy wording</button><span class="copy-status" role="status" aria-live="polite"></span></div>':'')+'</div>'};
+ const draw=b=>{const cid="copy-lane-"+(++n);return '<div class="card"><h3>'+esc(b.title)+'</h3>'+(b.copyable?'':'<p>'+esc(b.body)+'</p>')+(b.copyable?'<div class="copy-tools"><label for="'+cid+'">Copy-ready wording</label><textarea readonly id="'+cid+'">'+esc(b.body)+'</textarea><button type="button" data-copy="'+cid+'">Copy wording</button><span class="copy-status" role="status" aria-live="polite"></span></div>':'')+'</div>'};
  if(!["https://layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","https://make-you-stop-upload.make-you-stop.workers.dev"].includes(mediaOrigin))throw Error("Unapproved media origin");
  const frameGuide=i=>{
   if(key!=="storyboard_showcase")return "";
