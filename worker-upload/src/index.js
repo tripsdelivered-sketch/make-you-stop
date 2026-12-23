@@ -1,3 +1,4 @@
+import * as FR from "./finished_reel_pilot.mjs";
 import { registerPresentationCompletion } from "./presentation_completion.js";
 import { authorizeProductionExecution } from "./production_execution_gate.js";
 import { uploadUnboxingVisualFrame } from "./unboxing_visual_runtime.mjs";
@@ -10,7 +11,7 @@ import { submitDeliveryReview, reviewNotifications } from "./delivery_review.js"
 import { recordRework } from "./rework_tracking.js";
 import { registerPaidCheckout } from "./checkout_registration.js";
 import { ensureCoreSchema } from "./core_schema.js";
-import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, previewReviewedProductionContext, redispatchProductionJob, readyJobs, commerceStatus, sweepReadyProductionJobs } from "./commerce_orchestration.js";
+import { resolveProduct, upsertStripeProductMapping, createShoppingIntent, expandOrder, startIntakeFromCheckout, createIntakeToken, resolveIntakeToken, submitIntake, jobContext, claimProductionJob, productionContext, previewReviewedProductionContext, redispatchProductionJob, readyJobs, commerceStatus, sweepReadyProductionJobs, ensureDispatchTracking } from "./commerce_orchestration.js";
 import { canvaStatus, canvaAuthStart, canvaCallback, canvaCreateDesign, canvaBrandTemplates, canvaTemplateDataset, canvaAutofill, canvaExport, canvaExportStatus, canvaExportWait, canvaExportStore } from "./canva_bridge.js";
 import { registerVisual, markVisualUsed, visualCandidates, recentVisualUsage } from "./visual_memory.js";
 import { createUploadSession, uploadPage, uploadFile, orderAssets, finishUpload, claimUploadInvitation, confirmUploadInvitation, approveUploadedMaterials, reviewedAssetContext } from "./customer_uploads.js";
@@ -324,6 +325,13 @@ async function completeDeliverable(request, env) {
     return json({ success: false, error: "Invalid r2_key" }, 400);
   }
 
+  if(body.product_key===FR.KEY||body.deliverable_type===FR.KEY){
+    if(!await FR.verifyFinishedFile(env,body))return json({success:false,error:"Finished Unboxing canonical MP4 or permit not verified"},409);
+    let c;try{c=JSON.parse(contentJson||"null")}catch{}
+    if(!c||c.render_status!=="succeeded"||c.audio_mode!=="no_audio"||c.width!==1080||c.height!==1920)return json({success:false,error:"Finished Unboxing render metadata invalid"},409);
+    // Never persist a temporary external download URL for a purchased private MP4.
+    contentJson=JSON.stringify({render_status:"succeeded",audio_mode:"no_audio",width:1080,height:1920});
+  }
   // Scope to the existing paid Sandbox Image / Words storefront flow.
   // Never infer order identity from filenames or repair other product lanes.
   if (body.deliverable_type === "image_words") {
@@ -1226,6 +1234,10 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
         });
       }
 
+      if (request.method === "GET" && path === "/api/finished-unboxing/availability") {
+        return FR.checkoutAvailability(request,env);
+      }
+
       if (request.method === "POST" && path === "/api/shop-intents") {
         return createShoppingIntent(request, env);
       }
@@ -1239,6 +1251,12 @@ document.querySelector('#imageWordsCheckoutForm').addEventListener('submit',()=>
         return expandOrder(request, env, expandOrderMatch[1], executionContext);
       }
 
+      if (request.method === "POST" && path === "/finished-unboxing-intake") {
+        return FR.submitBrief(request,env,createUploadSession);
+      }
+      if (request.method === "POST" && path === "/api/finished-unboxing/release") {
+        return FR.releaseReviewed(request,env,reviewedAssetContext,ensureDispatchTracking);
+      }
       if (request.method === "GET" && path === "/intake-start") {
         return startIntakeFromCheckout(request, env, "https://tally.so/r/aQX80q");
       }

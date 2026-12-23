@@ -1,6 +1,7 @@
+import * as FR from "./finished_reel_pilot.mjs";
 // Receiver-side permission for the existing paid Sandbox production dispatcher.
 // A successful dispatch is not an execution permit; one atomic insert grants that permit.
-const prices={hooks:1900,image_words:900,what_to_say_guide:900,storyboard:1200,storyboard_showcase:2200,unboxing_product_reveal:1900,guide_ebook:2900,video_reel:3900};
+const prices={hooks:1900,image_words:900,what_to_say_guide:900,storyboard:1200,storyboard_showcase:2200,unboxing_product_reveal:1900,guide_ebook:2900,video_reel:3900,[FR.KEY]:3900};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const deny=reason=>json({success:true,execution_allowed:false,reason});
 const valid=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
@@ -9,6 +10,9 @@ export async function authorizeProductionExecution(request,env){
  if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return json({success:false,execution_allowed:false,reason:"unauthorized"},401);
  let b;try{b=await request.json()}catch{return json({success:false,execution_allowed:false,reason:"invalid_json"},400)}
  if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(valid)||!Object.hasOwn(prices,b.product_key))return deny("invalid_canonical_request");
+ if(b.product_key===FR.KEY){
+  if(!await FR.paidProof(env,b)||!await FR.released(env,b))return deny("finished_unboxing_release_not_authorised");
+ }
  try{
  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS production_execution_permits (
  job_id TEXT PRIMARY KEY,order_id TEXT NOT NULL,deliverable_id TEXT NOT NULL,product_key TEXT NOT NULL,

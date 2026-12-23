@@ -96,4 +96,4 @@ export function guideView(c,ctx,media){
  {id:"chapters",blocks:chapters},{id:"takeaways",blocks:takeaways},{id:"actions",blocks:[...actions,...checks,...optional("CTA",c.cta,true)]}
  ],media);
 }
-export const NATIVE_OUTPUT_ADAPTERS=Object.freeze({storyboard:storyboardView,what_to_say_guide:whatToSayView,unboxing_product_reveal:unboxingView,image_words:imageWordsView,video_reel:videoReelView,storyboard_showcase:showcaseView,guide_ebook:guideView});
+export const NATIVE_OUTPUT_ADAPTERS=Object.freeze({storyboard:storyboardView,what_to_say_guide:whatToSayView,unboxing_product_reveal:unboxingView,image_words:imageWordsView,video_reel:videoReelView,unboxing_finished_reel:videoReelView,storyboard_showcase:showcaseView,guide_ebook:guideView});

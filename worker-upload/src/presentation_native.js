@@ -72,6 +72,7 @@ export function renderApprovedPresentation(contract, mediaOrigin = "https://laye
 // media paths and exact approved text; never render raw engine JSON or caller URLs.
 const laneViews = {
  image_words:{nav:[["thinking","Creative thinking"],["usage","How to use"],["platform","Platform tips"]],media:"image",required:[]},
+ unboxing_finished_reel:{nav:[["thinking","Creative thinking"],["story","Story flow"],["usage","How to use"]],media:"video",required:[]},
  video_reel:{nav:[["thinking","Creative thinking"],["story","Story flow"],["usage","How to use"]],media:"video",required:[]},
  storyboard:{nav:[["directions","Creative directions"],["story","Story flow"],["filming","Filming tips"]],required:[]},
  storyboard_showcase:{nav:[["directions","Creative directions"],["showcase","Showcase"],["filming","Filming tips"]],media:"image",required:[]},
@@ -94,7 +95,7 @@ function renderLanePresentation(p,mediaOrigin){
  if(!Array.isArray(media)||media.length>20||media.some(m=>!m||!exact(m.label)||!verifiedPath(m.download_path)||!["image","video","document"].includes(m.kind)||!verifiedPath(m.view_path)||m.view_path!==m.download_path.replace(/download$/,"view")))throw Error("Verified media references required");
  if(spec.media&&!media.some(m=>m.kind===spec.media))throw Error("Purchased file missing");
  if(key==="image_words"&&(![2,3].includes(media.length)||media.some(m=>m.kind!=="image")||spec.required.some(title=>![...v.primary,...v.sections.flatMap(s=>s.blocks)].some(b=>b.title===title))))throw Error("Image / Words deliverable incomplete");
- if(key==="video_reel"&&(media.length!==1||media[0].kind!=="video"))throw Error("Expected one video");
+ if(["video_reel","unboxing_finished_reel"].includes(key)&&(media.length!==1||media[0].kind!=="video"))throw Error("Expected one video");
  if(key==="storyboard_showcase"&&(media.filter(m=>m.kind==="image").length<3||media.filter(m=>m.kind==="image").length>5))throw Error("Expected 3–5 showcase frames");
  if(key==="unboxing_product_reveal"&&(v.unboxing_visual_v1===true?(media.length!==3||media.some((m,i)=>m.kind!=="image"||!exact(m.caption)||!exact(m.filming_note)||!exact(m.alt_text)||!Number.isInteger(m.scene_number)||(i>0&&m.scene_number<=media[i-1].scene_number))):media.length!==0))throw Error("Unboxing visual contract incomplete");
  if(!spec.media&&!v.primary.length)throw Error("Purchased content missing");
@@ -130,7 +131,7 @@ function renderLanePresentation(p,mediaOrigin){
  let out=visualUnboxing?page("contents",visualUnboxingContents()):page("contents",'<p class="eyebrow">Your personalised creative</p><h1>Your '+esc(PRESENTATION_TEMPLATES[key].display_name)+'</h1><p class="context-line">'+esc(v.niche)+'</p><p class="context-line">'+esc(v.platform)+'</p><p>Explore your finished creative and supporting guidance below.</p><nav class="nav contents-nav">'+link("brief","Your brief")+spec.nav.map(([id,label])=>link(id,label)).join("")+'</nav>'+(media.length>1&&media.every(m=>m.kind==="image")?'<p class="media-hint">Swipe to see all '+media.length+' '+(key==="image_words"?"images":"frames")+'</p><div class="media-strip" aria-label="Visual frames">'+media.map(drawMedia).join("")+'</div>':media.map(drawMedia).join(""))+v.primary.map(draw).join(""));
  out+=page("brief",'<h2>Built for your content</h2>'+v.brief.map(draw).join("")+home());
  const drawSection=(section)=>{
-  const grouped=(["storyboard","storyboard_showcase"].includes(key)&&["story","directions"].includes(section.id))||(["unboxing_product_reveal","video_reel"].includes(key)&&["shots","story"].includes(section.id));
+  const grouped=(["storyboard","storyboard_showcase"].includes(key)&&["story","directions"].includes(section.id))||(["unboxing_product_reveal","video_reel","unboxing_finished_reel"].includes(key)&&["shots","story"].includes(section.id));
   if(!grouped)return section.blocks.map(draw).join("");
   const groups=[];
   for(const b of section.blocks){

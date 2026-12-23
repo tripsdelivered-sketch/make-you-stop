@@ -1,3 +1,4 @@
+import * as FR from "./finished_reel_pilot.mjs";
 import { ensureCoreSchema } from "./core_schema.js";
 
 // Trusted Make ingress only. Live mode deliberately disabled until independently verified.
@@ -12,10 +13,14 @@ export async function registerPaidCheckout(request,env){
     !safeId(s.id) || !s.id.startsWith("cs_test_") || !safeId(b.product_key) ||
     !Number.isSafeInteger(s.amount_total) || s.amount_total<0 ||
     !/^[a-z]{3}$/.test(s.currency||"")) return json({success:false,error:"Verified paid Sandbox checkout required"},409);
-  // Stage A: only the eight approved one-unit USD storefront offers.
+  // New offer must match exact trusted Stripe line items, not simply USD 39.
+  const isFinished=b.product_key===FR.KEY;
+  if(isFinished&&(!FR.checkoutAvailable(env)||!FR.exactPayment(b)||s.payment_link!==FR.sandboxPaymentLink(env).id))return json({success:false,error:"Finished Unboxing Sandbox product identity not verified"},409);
+  if(!isFinished&&FR.mentionsFinishedPurchase(b))return json({success:false,error:"Finished Unboxing purchase cannot be registered as another product"},409);
+  // Existing eight offers retain their original checks.
   const LAYER_ONE_SANDBOX_AMOUNTS = Object.freeze({
     hooks:1900, image_words:900, what_to_say_guide:900, storyboard:1200,
-    storyboard_showcase:2200, unboxing_product_reveal:1900, guide_ebook:2900, video_reel:3900
+    storyboard_showcase:2200, unboxing_product_reveal:1900, guide_ebook:2900, video_reel:3900, [FR.KEY]:3900
   });
   if (!Object.hasOwn(LAYER_ONE_SANDBOX_AMOUNTS,b.product_key) ||
       s.currency !== "usd" || s.amount_total !== LAYER_ONE_SANDBOX_AMOUNTS[b.product_key]) {
@@ -46,16 +51,19 @@ export async function registerPaidCheckout(request,env){
   const requestedBrand=s.metadata?.brand_id || null;
   if(requestedBrand && !safeId(requestedBrand)) return json({success:false,error:"Invalid brand reference"},400);
   if(existing?.brand_id && requestedBrand && existing.brand_id!==requestedBrand) return json({success:false,error:"Existing order brand conflict"},409);
-  const brandId=existing?.brand_id || requestedBrand || null;
-  if(brandId){
+  const newBrand=isFinished&&!existing?.brand_id&&!requestedBrand;
+  const brandId=existing?.brand_id || requestedBrand || (newBrand?"brand_"+await hash("finished_unboxing|"+orderId):null);
+  if(brandId&&!newBrand){
     const owned=await env.DB.prepare("SELECT brand_id FROM brands WHERE brand_id=? AND customer_id=?").bind(brandId,customerId).first();
     if(!owned) return json({success:false,error:"Brand ownership requires review"},409);
   }
   const previous=await env.DB.prepare("SELECT * FROM checkout_payment_records WHERE checkout_session_id=?").bind(s.id).first();
   if(previous && (previous.order_id!==orderId || previous.customer_id!==customerId || previous.livemode!==0 || previous.amount_total!==s.amount_total || previous.currency!==s.currency)) return json({success:false,error:"Payment record conflict"},409);
+  if(isFinished)await env.DB.prepare("CREATE TABLE IF NOT EXISTS finished_unboxing_payments(order_id TEXT PRIMARY KEY,checkout_session_id TEXT NOT NULL UNIQUE,stripe_product_id TEXT NOT NULL,stripe_price_id TEXT NOT NULL)").run();
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO customers(customer_id,email,customer_email,name,stripe_customer_id,source)
       VALUES(?,?,?,?,?,'stripe_sandbox') ON CONFLICT(customer_id) DO NOTHING`).bind(customerId,email,email,name,stripeCustomer),
+    ...(newBrand?[env.DB.prepare("INSERT INTO brands(brand_id,customer_id,brand_name,source) VALUES(?,?,?,'finished_unboxing_sandbox') ON CONFLICT(brand_id) DO NOTHING").bind(brandId,customerId,name||"Customer brand")]:[]),
     env.DB.prepare(`INSERT INTO orders(order_id,customer_id,brand_id,customer_email,checkout_session_id,stripe_checkout_session_id,
       stripe_payment_intent_id,stripe_customer_id,payment_status,amount_total,currency,product_key,product_selected,source)
       VALUES(?,?,?,?,?,?,?,?,'paid',?,?,?,?,'stripe_sandbox')
@@ -66,7 +74,8 @@ export async function registerPaidCheckout(request,env){
       .bind(orderId,customerId,brandId,email,s.id,s.id,paymentIntent,stripeCustomer,s.amount_total,s.currency,b.product_key,b.product_key),
     env.DB.prepare(`INSERT INTO checkout_payment_records(checkout_session_id,order_id,customer_id,livemode,payment_status,amount_total,currency,stripe_customer_id,stripe_payment_intent_id,source)
       VALUES(?,?,?,0,'paid',?,?,?,?, 'trusted_make_sandbox') ON CONFLICT(checkout_session_id) DO NOTHING`)
-      .bind(s.id,orderId,customerId,s.amount_total,s.currency,stripeCustomer,paymentIntent)
+      .bind(s.id,orderId,customerId,s.amount_total,s.currency,stripeCustomer,paymentIntent),
+    ...(isFinished?[env.DB.prepare("INSERT OR IGNORE INTO finished_unboxing_payments(order_id,checkout_session_id,stripe_product_id,stripe_price_id) VALUES(?,?,?,?)").bind(orderId,s.id,FR.PRODUCT,FR.PRICE)]:[])
   ]);
   const saved=await env.DB.prepare("SELECT customer_id,brand_id,product_key FROM orders WHERE order_id=?").bind(orderId).first();
   if(!saved || saved.customer_id!==customerId || saved.product_key!==b.product_key || (saved.brand_id||null)!==brandId) return json({success:false,error:"Order registration conflict"},409);

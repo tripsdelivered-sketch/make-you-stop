@@ -1,3 +1,4 @@
+import * as FR from "./finished_reel_pilot.mjs";
 // Sandbox-only registration of already generated outputs, before read-only classification.
 // Existing Hooks, Image / Words and Video / Reel completion paths are not changed.
 import { productionContext } from "./commerce_orchestration.js";
@@ -32,7 +33,12 @@ export async function registerPresentationCompletion(request,env){
  if(env.NATIVE_HOOK_SANDBOX_ENABLED!=="true"||new URL(request.url).hostname!=="make-you-stop-upload.make-you-stop.workers.dev")return fail("Sandbox registration disabled",503);
  if(!env.UPLOAD_SECRET||request.headers.get("Authorization")!=="Bearer "+env.UPLOAD_SECRET)return fail("Unauthorized",401);
  let b;try{b=await request.json()}catch{return fail("Invalid JSON",400)}
- if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(safe)||(!existing.has(b.product_key)&&!Object.hasOwn(prices,b.product_key)))return fail("Invalid canonical Sandbox request",400);
+ if(!b||b.test_mode!==true||![b.order_id,b.job_id,b.deliverable_id].every(safe)||(!existing.has(b.product_key)&&b.product_key!==FR.KEY&&!Object.hasOwn(prices,b.product_key)))return fail("Invalid canonical Sandbox request",400);
+ if(b.product_key===FR.KEY){
+  const paid=await canonicalPaidRow(env,b);
+  if(!paid||paid.job_status!=="complete"||b.deliverable_type!==FR.KEY)return fail("Canonical completed Finished Unboxing MP4 required");
+  return json({success:true,registration_allowed:true,registration:"existing_completion_path"});
+ }
  if(existing.has(b.product_key))return json({success:true,registration_allowed:true,registration:"existing_completion_path"});
  try{
   const args=[b.job_id,b.order_id,b.deliverable_id,b.product_key,prices[b.product_key]];

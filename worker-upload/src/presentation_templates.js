@@ -49,6 +49,13 @@ export const PRESENTATION_TEMPLATES = {
     value_pages: ["your_brief","opening_frame","story_progression","timing_pacing","on_screen_text","platform_notes","how_to_use"],
     customer_promise: ["Finished short-form Video / Reel","Text/caption-led visual story","No included voiceover, music or platform audio"]
   },
+  unboxing_finished_reel: {
+    canva_master_design_id:null,canva_brand_template_id:null,canva_automation_ready:false,
+    canva_source_type:"none",template_key:"unboxing_finished_reel_native_v1",display_name:"Finished Unboxing Reel",
+    hero_media:"finished_vertical_video_or_motion_preview",delivery_format:"mp4",
+    value_pages:["your_brief","opening_frame","story_progression","timing_pacing","on_screen_text","platform_notes","how_to_use"],
+    customer_promise:["Finished unboxing reel using verified customer material","Silent 1080 × 1920 MP4"]
+  },
   what_to_say_guide: {
     canva_master_design_id: "DAHa1q-3GBI",
     canva_brand_template_id: null,

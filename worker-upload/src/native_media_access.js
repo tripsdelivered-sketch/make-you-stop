@@ -1,3 +1,4 @@
+import * as FR from "./finished_reel_pilot.mjs";
 // Private canonical finished-file access for the Sandbox native renderer.
 // Tokens are scoped to one completed paid job; raw R2 keys never reach the browser.
 import { inspectFinishedFiles } from "./delivery_experience.js";
@@ -12,7 +13,7 @@ const table=env=>env.DB.prepare(`CREATE TABLE IF NOT EXISTS native_media_access 
  token_hash TEXT PRIMARY KEY, order_id TEXT NOT NULL, job_id TEXT NOT NULL, deliverable_id TEXT NOT NULL,
  product_key TEXT NOT NULL, files_json TEXT NOT NULL, expires_at TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
 )`).run();
-const kinds={image_words:"image",video_reel:"video",guide_ebook:"document",storyboard_showcase:"image",unboxing_product_reveal:"image"};
+const kinds={image_words:"image",video_reel:"video",[FR.KEY]:"video",guide_ebook:"document",storyboard_showcase:"image",unboxing_product_reveal:"image"};
 // Showcase uses completed, numbered PNG components in the existing R2 showcase namespace.
 // Do not interpret text frame descriptions or presentation PDFs as visual assets.
 export async function verifiedFiles(env,b){
@@ -48,7 +49,7 @@ export async function createNativeMedia(request,env,b){
  await env.DB.prepare("INSERT INTO native_media_access(token_hash,order_id,job_id,deliverable_id,product_key,files_json,expires_at) VALUES(?,?,?,?,?,?,?)").bind(await digest(token),b.order_id,b.job_id,b.deliverable_id,b.product_key,JSON.stringify(snapshot),expires).run();
  return snapshot.map((_,i)=>{
   const path="/native-media/"+token+"/"+i+"/";
-  return {kind:kinds[b.product_key],label:b.product_key==="unboxing_product_reveal"?"Unboxing mockup "+(i+1):b.product_key==="storyboard_showcase"?"showcase frame "+(i+1):b.product_key==="image_words"?"finished image "+(i+1):b.product_key==="video_reel"?"finished video":"finished guide",view_path:path+"view",download_path:path+"download"};
+  return {kind:kinds[b.product_key],label:b.product_key==="unboxing_product_reveal"?"Unboxing mockup "+(i+1):b.product_key==="storyboard_showcase"?"showcase frame "+(i+1):b.product_key==="image_words"?"finished image "+(i+1):[FR.KEY,"video_reel"].includes(b.product_key)?"finished video":"finished guide",view_path:path+"view",download_path:path+"download"};
  });
 }
 export function parseSingleRange(value,size){

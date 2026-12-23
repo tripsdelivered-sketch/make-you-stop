@@ -1,3 +1,4 @@
+import * as FR from "./finished_reel_pilot.mjs";
 import { verifiedImageManifest } from "./image_manifest.js";
 // Shared paid-Sandbox delivery gate. No live payment or email sender is enabled.
 import { inspectFinishedFiles, buildDeliveryEmail, recordDeliveryEvent } from "./delivery_experience.js";
@@ -7,7 +8,7 @@ import { storeNativeLane } from "./native_lane_access.js";
 import { createNativeMedia } from "./native_media_access.js";
 import { NATIVE_OUTPUT_ADAPTERS } from "./native_output_adapters.js";
 import { requireUnboxingVisualCompletion } from "./unboxing_visual_runtime.mjs";
-const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900};
+const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900,[FR.KEY]:3900};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
 const hosts=new Set(["layer1-native-presentation-preview-2026121-make-you-stop-upload.make-you-stop.workers.dev","make-you-stop-upload.make-you-stop.workers.dev"]);
@@ -23,6 +24,7 @@ async function input(request,env){
 }
 export async function canonicalPaidRow(env,b){
  if(!b||![b.order_id,b.job_id,b.deliverable_id].every(safe)||!Object.hasOwn(prices,b.product_key))return null;
+ if(b.product_key===FR.KEY&&!await FR.paidProof(env,b))return null;
  const row=await env.DB.prepare(`SELECT v.content_json,v.content_text,v.r2_key,v.mime_type,j.status AS job_status,o.delivery_email_sent_at
  FROM deliverables v JOIN job_context j ON j.order_id=v.order_id AND j.job_id=v.job_id AND j.deliverable_id=v.deliverable_id
  JOIN orders o ON o.order_id=v.order_id JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.checkout_session_id=o.checkout_session_id AND p.customer_id=o.customer_id
@@ -139,7 +141,7 @@ export async function prepareNativeSandboxDelivery(request,env){
   if(!ctx||ctx.job_id!==b.job_id||ctx.order_id!==b.order_id||ctx.deliverable_id!==b.deliverable_id||ctx.product_key!==b.product_key)return json({success:false,error:"Stored brief identity mismatch"},409);
   try{
    const visualUnboxing=b.product_key==="unboxing_product_reveal"&&await requireUnboxingVisualCompletion(env,b,approved,ctx);
-   const media=visualUnboxing||["image_words","video_reel","guide_ebook","storyboard_showcase"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
+   const media=visualUnboxing||["image_words","video_reel","guide_ebook","storyboard_showcase",FR.KEY].includes(b.product_key)?await createNativeMedia(request,env,b):[];
    const view=NATIVE_OUTPUT_ADAPTERS[b.product_key](approved,ctx,media);
    // Validate and render before freezing the approved snapshot.
    link=await storeNativeLane(request,env,b,view);

@@ -1,3 +1,4 @@
+import { checkoutAvailable } from "./finished_reel_pilot.mjs";
 import { createReviewLink } from "./delivery_review.js";
 const SHOP_BASE = "https://makeyoustop.com";
 const BRAND = {
@@ -332,6 +333,7 @@ function productCopy(productKey) {
   const copy = {
     hooks: { name:"Hook Pack", subject:"Your personalised Hook Pack is ready", heading:"Your Hook Pack is ready", intro:"Your personalised Make You Stop Hook Pack is ready.", detail:"Inside are your 10 personalised hooks, Top 3 to test first, creative angles, opening direction, CTA starters and usage guidance." },
     image_words: { name:"Image / Words creative", subject:"Your finished Image / Words creative is ready", heading:"Your finished Image / Words creative is ready", intro:"Your personalised Make You Stop Image / Words creative is ready.", detail:"Open your finished creative and the supporting direction built around your brief and platform." },
+    unboxing_finished_reel: { name:"Finished Unboxing Reel", subject:"Your finished Unboxing Reel is ready", heading:"Your finished Unboxing Reel is ready", intro:"Your personalised Make You Stop Finished Unboxing Reel is ready.", detail:"Watch and download your finished silent vertical video, created from your supplied product photos or clips." },
     video_reel: { name:"Video / Reel", subject:"Your finished Video / Reel is ready", heading:"Your finished Video / Reel is ready", intro:"Your personalised Make You Stop Video / Reel is ready.", detail:"Open your finished vertical creative and the supporting guidance for the hook, story progression, on-screen text and platform use." },
     what_to_say_guide: { name:"What to Say Guide", subject:"Your personalised What to Say Guide is ready", heading:"Your What to Say Guide is ready", intro:"Your personalised Make You Stop What to Say Guide is ready.", detail:"Open your guide for the message structure, opening direction and practical delivery guidance built around your brief." },
     storyboard: { name:"Storyboard Pack", subject:"Your personalised Storyboard Pack is ready", heading:"Your Storyboard Pack is ready", intro:"Your personalised Make You Stop Storyboard Pack is ready.", detail:"Open your storyboard to see the creative directions, hook, story flow, shot direction, payoff and filming notes." },
@@ -359,10 +361,40 @@ function nextStepCards(productKey) {
   return [["Create another personalised creative →","Return to Make You Stop with your saved creator/brand context."],["Explore another format →","Choose the next format that fits your idea."],different];
 }
 
+// The only lane-specific recommendations added here are for the two Unboxing offers.
+async function unboxingRecommendations(request, env, body, productKey) {
+  if (!["unboxing_product_reveal","unboxing_finished_reel"].includes(productKey)) return [];
+  let recommendation = {
+    title:"Find your next hook →",
+    detail:"Discover fresh openings for your next product or campaign.",
+    destination:SHOP_BASE+"/?creative=hooks#creativeProductPage"
+  };
+  // Never suggest a test checkout to a live customer or before the new offer is ready.
+  if (productKey === "unboxing_product_reveal" && checkoutAvailable(env) &&
+      env.FINISHED_UNBOXING_STOREFRONT_READY === "true" &&
+      new URL(request.url).origin === "https://make-you-stop-upload.make-you-stop.workers.dev" &&
+      body.job_id && await tableExists(env,"checkout_payment_records")) {
+    const paid = await env.DB.prepare(`SELECT 1 AS verified FROM orders o
+      JOIN checkout_payment_records p ON p.order_id=o.order_id AND p.checkout_session_id=o.stripe_checkout_session_id
+      WHERE o.order_id=? AND o.product_key='unboxing_product_reveal' AND o.payment_status='paid'
+        AND p.livemode=0 AND p.payment_status='paid' AND p.amount_total=1900 AND p.currency='usd'
+        AND substr(p.checkout_session_id,1,8)='cs_test_'`).bind(body.order_id).first();
+    if (paid?.verified === 1) recommendation = {
+      title:"Turn your plan into a Finished Unboxing Reel →",
+      detail:"Use your own product photos or clips for a finished vertical reel. US$39 · Sandbox test.",
+      destination:SHOP_BASE+"/?finished_unboxing_sandbox=1#quickShopGrid"
+    };
+  }
+  const url = await makeTrackedUrl(request,env,{order_id:body.order_id,job_id:body.job_id||null,
+    link_type:"creative_recommendation",label:recommendation.title,destination_url:recommendation.destination});
+  return [{...recommendation,url}];
+}
+
 // Resolve actual finished files for lanes with a separate binary output.
 // The existing presentation button and Hooks behavior remain unchanged.
 export async function inspectFinishedFiles(env, body, productKey) {
   const types = {
+    unboxing_finished_reel: { kind:"videos", mime:"video/mp4", ext:".mp4", label:"Download finished Unboxing Reel (MP4)" },
     video_reel: { kind:"videos", mime:"video/mp4", ext:".mp4", label:"Download finished video (MP4)" },
     image_words: { kind:"images", mime:"image/png", ext:".png", label:"Download finished image" },
     guide_ebook: { kind:"guides", mime:"application/pdf", ext:".pdf", label:"Download finished guide (PDF)" }
@@ -483,7 +515,7 @@ export async function buildPackageDeliveryEmail(request,env) {
   const result=await inspectPackage(env,body.order_id);
   if(!result.ready)return json({success:false,ready:false,reason:result.reason,send_enabled:false},409);
   await ensureTables(env);
-  const names={hooks:"Hook Pack",image_words:"Image / Words",video_reel:"Video / Reel",what_to_say_guide:"What to Say Guide",storyboard:"Storyboard",storyboard_showcase:"Storyboard + Showcase",guide_ebook:"Guide / eBook",unboxing_product_reveal:"Unboxing / Product Reveal"};
+  const names={hooks:"Hook Pack",image_words:"Image / Words",video_reel:"Video / Reel",unboxing_finished_reel:"Finished Unboxing Reel",what_to_say_guide:"What to Say Guide",storyboard:"Storyboard",storyboard_showcase:"Storyboard + Showcase",guide_ebook:"Guide / eBook",unboxing_product_reveal:"Unboxing / Product Reveal"};
   if(result.items.some(item=>!names[item.job.deliverable_type]))return json({success:false,error:"Unsupported package lane"},409);
   const origin=new URL(request.url).origin;
   const statements=[],sections=[],seen=new Set();
@@ -583,7 +615,7 @@ export async function buildDeliveryEmail(request, env) {
 
   // Resolve the child lane from canonical job context, not the purchased bundle key.
   const purchasedKey = String(body.product_key || "hooks");
-  const supportedLanes = new Set(["hooks","image_words","video_reel","what_to_say_guide","storyboard","storyboard_showcase","guide_ebook","unboxing_product_reveal"]);
+  const supportedLanes = new Set(["hooks","image_words","video_reel","what_to_say_guide","storyboard","storyboard_showcase","guide_ebook","unboxing_product_reveal","unboxing_finished_reel"]);
   let productKey = purchasedKey;
   if (body.job_id) {
     const job = await env.DB.prepare(`SELECT product_key, deliverable_type, job_role, counts_toward_expected
@@ -638,8 +670,15 @@ export async function buildDeliveryEmail(request, env) {
   const terms = safeUrl(env.TERMS_URL) || `${SHOP_BASE}/#terms`;
   const refund = safeUrl(env.REFUND_POLICY_URL) || `${SHOP_BASE}/#refund-policy`;
   const privacy = safeUrl(env.PRIVACY_POLICY_URL) || `${SHOP_BASE}/#privacy`;
-  const cardsHtml = `<a class="next-card" href="${escapeHtml(upgradeUrl)}"><strong>Create something new →</strong><small>Choose a new creative, niche or campaign whenever you are ready.</small></a>`;
-  const brandUrl = `${SHOP_BASE}/#brand-path`;
+  const recommendations = await unboxingRecommendations(request,env,body,productKey);
+  const recommendationHtml = recommendations.map(card => `<a class="next-card" href="${escapeHtml(card.url)}"><strong>${escapeHtml(card.title)}</strong><small>${escapeHtml(card.detail)}</small></a>`).join("");
+  const cardsHtml = recommendationHtml + `<a class="next-card" href="${escapeHtml(upgradeUrl)}"><strong>Create something new →</strong><small>Choose a new creative, niche or campaign whenever you are ready.</small></a>`;
+  const directBrandUrl = `${SHOP_BASE}/#brand-path`;
+  const brandUrl = recommendations.length ? await makeTrackedUrl(request,env,{
+    order_id:body.order_id,job_id:body.job_id||null,link_type:"brand_ugc_interest",
+    label:"Explore Brand / UGC",destination_url:directBrandUrl
+  }) : directBrandUrl;
+  const recommendationText = recommendations.map(card => card.title+": "+card.url+"\n").join("");
 
   const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -670,7 +709,7 @@ body{margin:0;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 <a href="${escapeHtml(terms)}">Terms &amp; Conditions</a> · <a href="${escapeHtml(refund)}">Refund Policy</a> · <a href="${escapeHtml(privacy)}">Privacy Policy</a></div>
 </div></body></html>`;
 
-  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}${reviewText}\n\nWhat are you creating next?\nCreate something new: ${upgradeUrl}\nExplore Brand / UGC: ${brandUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
+  const text = `${copy.intro}\n\n${copy.detail}\n\n${primaryLabel}: ${openUrl}${finishedText ? "\n" + finishedText : ""}${reviewText}\n\nWhat are you creating next?\n${recommendationText}Create something new: ${upgradeUrl}\nExplore Brand / UGC: ${brandUrl}\n\nTerms & Conditions: ${terms}\nRefund Policy: ${refund}\nPrivacy Policy: ${privacy}\n\nMake You Stop · makeyoustop.com`;
 
   await insertEvent(env, body.order_id, body.job_id || null, "delivery_email_built", { product_key:productKey });
 

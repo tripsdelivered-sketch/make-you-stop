@@ -1,3 +1,4 @@
+import * as FR from "./finished_reel_pilot.mjs";
 const DEFAULT_TOKEN_TTL_HOURS = 72;
 
 function json(data, status = 200) {
@@ -359,7 +360,7 @@ async function ensureTables(env) {
     }
   }
 
-  for (const mapping of SEEDED_STRIPE_MAPPINGS) {
+  for (const mapping of [...SEEDED_STRIPE_MAPPINGS,...(FR.enabled(env)?FR.mappingKeys.map(mapping_key=>({mapping_key,product_key:FR.KEY})):[])]) {
     await env.DB.prepare(`
       INSERT INTO stripe_product_mappings (mapping_key, product_key, active, created_at, updated_at)
       VALUES (?, ?, 1, datetime('now'), datetime('now'))
@@ -370,7 +371,7 @@ async function ensureTables(env) {
     `).bind(mapping.mapping_key, mapping.product_key).run();
   }
 
-  for (const manifest of CORE_MANIFESTS) {
+  for (const manifest of [...CORE_MANIFESTS,...(FR.enabled(env)?[FR.manifest]:[])]) {
     await env.DB.prepare(`
       INSERT INTO product_manifests (
         product_key, display_name, manifest_version, manifest_json, active, created_at, updated_at
@@ -473,6 +474,12 @@ function extractStripePurchaseKeys(body) {
 
 async function resolveManifest(env, body) {
   let productKey = canonicalProductKey(body?.product_key);
+  const keys=extractStripePurchaseKeys(body);
+  if(FR.isPurchase(keys,productKey)){
+    if(!FR.enabled(env)||keys.some(k=>k.startsWith("price:")&&k!=="price:"+FR.PRICE)||keys.some(k=>k.startsWith("product:")&&k!=="product:"+FR.PRODUCT)||(productKey&&productKey!==FR.KEY))return null;
+    if(!productKey&&(!keys.includes("price:"+FR.PRICE)||!keys.includes("product:"+FR.PRODUCT)))return null;
+    productKey=FR.KEY;
+  }
 
   if (!productKey) {
     const candidates = extractStripePurchaseKeys(body);
@@ -797,6 +804,15 @@ export async function createShoppingIntent(request, env) {
     }
 
     const canonicalKey = canonicalProductKey(body.product_key);
+    // Keep the new checkout closed until the paid asset-release flow has been verified.
+    if(canonicalKey===FR.KEY){
+      if(!FR.checkoutAvailable(env)||new URL(request.url).hostname!=="make-you-stop-upload.make-you-stop.workers.dev")return publicJson({success:false,error:"Finished Unboxing Reel Sandbox checkout is not released"},503);
+      const intentId="intent_"+token(18),expiresAt=expiresAfterHours(24);
+      const checkout_url=FR.checkoutUrl(env,intentId);
+      if(!checkout_url)return publicJson({success:false,error:"Sandbox payment link is not configured"},503);
+      await env.DB.prepare("INSERT INTO shopping_intents(intent_id,brief_json,selected_product_key,source,active,created_at,expires_at) VALUES(?,?,?,'finished_unboxing_payment_first',1,datetime('now'),?)").bind(intentId,JSON.stringify({asset_status:"supplied_assets",asset_reuse_permission:"current_order_only"}),FR.KEY,expiresAt).run();
+      return publicJson({success:true,intent_id:intentId,product_key:FR.KEY,expires_at:expiresAt,checkout_url,mode:"sandbox"});
+    }
     const coreManifest = CORE_MANIFESTS.find((item) => item.product_key === canonicalKey);
     if (!coreManifest) return publicJson({ success: false, error: "Unknown product_key" }, 404);
 
@@ -922,6 +938,7 @@ export async function resolveProduct(request, env) {
 
   const resolved = await resolveManifest(env, body);
   if (!resolved) {
+    if(FR.isPurchase(extractStripePurchaseKeys(body),canonicalProductKey(body.product_key)))return json({success:true,resolved:false,migration_fallback_allowed:false,message:"Finished Unboxing Reel identity is disabled or conflicts"},409);
     return json({
       success: true,
       resolved: false,
@@ -942,6 +959,7 @@ export async function upsertStripeProductMapping(request, env) {
   const body = await readJson(request);
   if (!body || !safeId(body.product_key)) return json({ success: false, error: "Invalid product_key" }, 400);
 
+  if(body.product_key===FR.KEY||body.stripe_product_id===FR.PRODUCT||body.stripe_price_id===FR.PRICE)return json({success:false,error:"Finished Unboxing mapping is fixed"},409);
   const manifest = await resolveManifest(env, { product_key: body.product_key });
   if (!manifest) return json({ success: false, error: "Unknown product_key" }, 404);
 
@@ -1119,6 +1137,12 @@ export async function expandOrder(request, env, orderId, executionContext = null
     return json({ success: false, error: error.message || "Invalid shopping intent" }, 409);
   }
 
+  if(resolved.product_key===FR.KEY){
+    // Do not create a new job merely because a caller names a product. The verified
+    // registration must already exist and the linked shopping intent must match.
+    const proof=await env.DB.prepare("SELECT 1 FROM finished_unboxing_payments WHERE order_id=? AND checkout_session_id=? AND stripe_product_id=? AND stripe_price_id=?").bind(orderId,recordedSession,FR.PRODUCT,FR.PRICE).first();
+    if(!proof||!shoppingIntent)return json({success:false,error:"Verified Finished Unboxing purchase and intent required"},409);
+  }
   const requestType = safeId(body.request_type) ? body.request_type : "new";
   const jobMap = new Map();
   const deliverableMap = new Map();
@@ -1315,6 +1339,7 @@ export async function startIntakeFromCheckout(request, env, tallyBaseUrl) {
     LIMIT 1
   `).bind(intent.order_id).first();
 
+  if(intent.selected_product_key===FR.KEY)return FR.intakePage(request,env,sessionId);
   if (!job?.job_id && intent.source === "website") {
     return new Response("<h1>We are preparing your creative order.</h1><p>Your order has been received. Please contact hello@makeyoustop.com if you need assistance. Do not make another payment.</p>", {status:202,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
   }
@@ -1577,7 +1602,9 @@ async function claimProductionJobInternal(request, env, jobId, tablesReady) {
 
   if (!existing) return json({ success: false, error: "Job context not found" }, 404);
 
-  if (await orderRequiresMaterials(env, existing.order_id)) {
+  if(existing.product_key===FR.KEY){
+    if(!await FR.paidProof(env,existing)||!await FR.released(env,existing))return json({success:false,error:"Finished Unboxing asset release is not authorised"},409);
+  }else if (await orderRequiresMaterials(env, existing.order_id)) {
     return json({success:false,error:"Customer materials require verification before production",production_released:false},409);
   }
 
@@ -1740,7 +1767,12 @@ async function buildProductionContext(request, env, jobId, reviewedAssets, table
 
   // Material-dependent storefront jobs are held until the reviewed URL contract is proven.
   // Do not treat private R2 metadata as usable supplied assets.
-  if (reviewedAssets) {
+  const releasedFinished=job.product_key===FR.KEY&&!reviewedAssets;
+  if(releasedFinished){
+    if(!await FR.paidProof(env,job))return json({success:false,error:"Finished Unboxing payment identity required"},409);
+    reviewedAssets=await FR.released(env,job,{completed:job.status==="complete"});
+    if(!reviewedAssets)return json({success:false,error:"Finished Unboxing approved materials required"},409);
+  }else if (reviewedAssets) {
     const supplied = reviewedAssets.supplied_assets;
     const reviewedManifest = reviewedAssets.asset_manifest;
     if (!shoppingIntent || !briefRequiresMaterials(shoppingIntent.brief) || reviewedAssets.order_id !== job.order_id || reviewedAssets.job_id !== job.job_id || job.status !== "awaiting_intake" || job.intake_status !== "pending" || reviewedAssets.customer_context?.customer_id !== order.customer_id || reviewedAssets.customer_context?.brand_id !== order.brand_id || !Array.isArray(supplied) || !Array.isArray(reviewedManifest) || !supplied.length || supplied.length !== reviewedManifest.length || supplied.some((a,i)=>a.id !== reviewedManifest[i].asset_id || a.verification_status !== "verified" || a.availability_status !== "available" || !Number.isFinite(Date.parse(a.expires_at)) || Date.parse(a.expires_at) <= Date.now() || typeof a.url !== "string" || !a.url.startsWith("https://"))) {
@@ -1768,7 +1800,7 @@ async function buildProductionContext(request, env, jobId, reviewedAssets, table
   return json({
     success: true,
     contract: "production_context_v1",
-    ...(reviewedAssets ? { diagnostic_only:true, test_mode:true, production_released:false, dispatch_allowed:false } : {}),
+    ...(reviewedAssets&&!releasedFinished ? { diagnostic_only:true, test_mode:true, production_released:false, dispatch_allowed:false } : {}),
     engine_contract: "make_execution_v1",
     execution_contract: executionContract,
     engine_context: executionContract,
