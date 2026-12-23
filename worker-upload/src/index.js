@@ -1,5 +1,6 @@
 import { registerPresentationCompletion } from "./presentation_completion.js";
 import { authorizeProductionExecution } from "./production_execution_gate.js";
+import { uploadUnboxingVisualFrame } from "./unboxing_visual_runtime.mjs";
 import { verifiedImageManifest } from "./image_manifest.js";
 import { serveNativeMedia } from "./native_media_access.js";
 import { inspectNativeLane, prepareNativeSandboxDelivery, confirmNativeSandboxDelivery, classifyNativeDelivery } from "./native_sandbox_delivery.js";
@@ -851,6 +852,9 @@ export default {
           core_schema_ready: true
         });
       }
+
+      // Dedicated gated Unboxing visual Sandbox upload (not the generic uploader).
+      if (request.method === "PUT" && /^\/api\/unboxing-visual-v1\/frames\/[123]$/.test(path)) return uploadUnboxingVisualFrame(request, env, Number(path.slice(-1)), productionContext);
 
       // Backward-compatible Guide upload: existing Make #410 can continue PUT /
       if (request.method === "PUT" && (path === "/" || path === "/upload")) {

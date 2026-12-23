@@ -5,6 +5,7 @@ import { canonicalPaidRow } from "./native_sandbox_delivery.js";
 import { inspectFinishedFiles } from "./delivery_experience.js";
 import { verifiedFiles } from "./native_media_access.js";
 import { NATIVE_OUTPUT_ADAPTERS } from "./native_output_adapters.js";
+import { requireUnboxingVisualCompletion } from "./unboxing_visual_runtime.mjs";
 const prices={what_to_say_guide:900,storyboard:1200,unboxing_product_reveal:1900,storyboard_showcase:2200,guide_ebook:2900};
 const existing=new Set(["hooks","image_words","video_reel"]);
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -74,6 +75,7 @@ export async function registerPresentationCompletion(request,env){
    }
    media=verified.files.map(()=>({kind:"image"}));
   }
+  if(b.product_key==="unboxing_product_reveal"&&await requireUnboxingVisualCompletion(env,b,c,ctx))media=Array.from({length:3},()=>({kind:"image"}));
   // Reuse pure existing product validators, without generating presentation or media.
   NATIVE_OUTPUT_ADAPTERS[b.product_key](c,ctx,media);
   if(old&&row.job_status==="complete"){

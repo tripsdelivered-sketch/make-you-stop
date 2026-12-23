@@ -6,6 +6,7 @@ import { productionContext } from "./commerce_orchestration.js";
 import { storeNativeLane } from "./native_lane_access.js";
 import { createNativeMedia } from "./native_media_access.js";
 import { NATIVE_OUTPUT_ADAPTERS } from "./native_output_adapters.js";
+import { requireUnboxingVisualCompletion } from "./unboxing_visual_runtime.mjs";
 const prices={hooks:1900,image_words:900,video_reel:3900,storyboard:1200,storyboard_showcase:2200,what_to_say_guide:900,unboxing_product_reveal:1900,guide_ebook:2900};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safe=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,150}$/.test(v);
@@ -126,7 +127,7 @@ export async function prepareNativeSandboxDelivery(request,env){
   const canonicalize=v=>Array.isArray(v)?v.map(canonicalize):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonicalize(v[k])])):v;
   let approved;
   try{
-   const persisted=previous?JSON.parse(previous.content_json):stored?.approved_output;
+   const persisted=previous?JSON.parse(previous.content_json):b.product_key==="unboxing_product_reveal"&&stored?.unboxing_visual_v1!==undefined?stored:stored?.approved_output;
    const incoming=typeof b.structured_content==="string"?JSON.parse(b.structured_content):b.structured_content;
    if(persisted&&incoming&&JSON.stringify(canonicalize(persisted))!==JSON.stringify(canonicalize(incoming)))return json({success:false,error:"Approved output conflict"},409);
    approved=persisted??incoming;
@@ -137,7 +138,8 @@ export async function prepareNativeSandboxDelivery(request,env){
   const ctx=(await ctxResponse.json()).execution_contract;
   if(!ctx||ctx.job_id!==b.job_id||ctx.order_id!==b.order_id||ctx.deliverable_id!==b.deliverable_id||ctx.product_key!==b.product_key)return json({success:false,error:"Stored brief identity mismatch"},409);
   try{
-   const media=["image_words","video_reel","guide_ebook","storyboard_showcase"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
+   const visualUnboxing=b.product_key==="unboxing_product_reveal"&&await requireUnboxingVisualCompletion(env,b,approved,ctx);
+   const media=visualUnboxing||["image_words","video_reel","guide_ebook","storyboard_showcase"].includes(b.product_key)?await createNativeMedia(request,env,b):[];
    const view=NATIVE_OUTPUT_ADAPTERS[b.product_key](approved,ctx,media);
    // Validate and render before freezing the approved snapshot.
    link=await storeNativeLane(request,env,b,view);

@@ -1,5 +1,6 @@
 // Pure approved-output adapter. No generation, network, payment or persistence.
 // Only use with canonical verified creative output and verified brief.
+import {validateUnboxingVisualPlan,attachUnboxingVisualView} from "./unboxing_visual_runtime.mjs";
 const txt=v=>typeof v==="string"&&v.trim()?v:null;
 const block=(title,body,copyable=false)=>{if(!txt(body))throw Error("Missing approved "+title);return {title,body,copyable}};
 const optional=(title,body,copyable=false)=>txt(body)?[block(title,body,copyable)]:[];
@@ -31,16 +32,20 @@ export function whatToSayView(c,ctx){
  {id:"delivery",blocks:[block("Timing and pacing",c.timing_pacing),...items("Direct to camera",c.direct_to_camera_moments),...items("Delivery guidance",c.delivery_guidance),...items("Natural voice",c.natural_voice_guidance)]}
  ]);
 }
-export function unboxingView(c,ctx){
+export function unboxingView(c,ctx,media=[]){
  if(!Array.isArray(c.scenes)||c.scenes.length<3||c.scenes.length>20)throw Error("Expected approved reveal scenes");
  if(!Number.isInteger(c.duration_seconds)||c.duration_seconds<1||c.duration_seconds>60||c.scenes.some((s,i)=>s.scene_number!==i+1||!Number.isInteger(s.duration_seconds)||s.duration_seconds<1)||c.scenes.reduce((n,s)=>n+s.duration_seconds,0)!==c.duration_seconds)throw Error("Invalid reveal timing");
  const shots=c.scenes.flatMap(s=>[block("Scene "+s.scene_number+" — "+s.story_role+" ("+s.duration_seconds+"s)",s.story_beat),block("Visual direction",s.visual_direction),...optional("On-screen wording",s.on_screen_text,true),...optional("Suggested spoken wording",s.voiceover,true),block("Subject focus",s.product_or_subject_focus)]);
  const filming=c.scenes.flatMap(s=>[block("Scene "+s.scene_number+" — visual intent",s.visual_intent),block("Transition",s.transition),block("Transition logic",s.transition_logic),block("Retention purpose",s.retention_purpose)]);
- return view(ctx,[block("Opening hook",c.hook,true),block("Reveal concept",c.concept)],[
+ const base=view(ctx,[block("Opening hook",c.hook,true),block("Reveal concept",c.concept)],[
  {id:"strategy",blocks:[block("Core message",c.core_message),block("Visual direction",c.visual_direction),...optional("CTA",c.cta,true),...items("On-screen wording",c.on_screen_text,true)]},
  {id:"shots",blocks:shots},
  {id:"filming",blocks:[...filming,...optional("Suggested audio direction (not included)",c.audio_direction)]}
  ]);
+ const plan=validateUnboxingVisualPlan(c);
+ const result=attachUnboxingVisualView(base,plan,media);
+ if(!plan)return result;
+ return {...result,unboxing_duration_seconds:c.duration_seconds,unboxing_scene_cards:c.scenes.map(s=>({scene_number:s.scene_number,duration_seconds:s.duration_seconds,role:s.story_role,what_to_film:s.visual_direction,story_beat:s.story_beat,overlay_text:s.on_screen_text||"",spoken_wording:s.voiceover||"",transition:s.transition})),unboxing_visual_direction:c.visual_direction,unboxing_audio_direction:c.audio_direction||"",unboxing_caption_starter:[c.core_message,c.cta].filter(txt).join("\n"),unboxing_cta:c.cta||""};
 }
 
 const requireMedia=(media,kind,count)=>{
