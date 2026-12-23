@@ -871,8 +871,32 @@ function renderQuickShop(){
   const format=document.createElement('p');format.textContent='Planned: 1080 × 1920 MP4, silent; add your own platform audio.';
   const amount=document.createElement('div');amount.className='quick-price';amount.textContent='US$39';
   const unavailable=document.createElement('button');unavailable.type='button';unavailable.disabled=true;unavailable.textContent='Coming soon';unavailable.style.opacity='.65';unavailable.style.cursor='not-allowed';
-  const note=document.createElement('p');note.className='quick-pending';note.textContent='Not available for purchase yet.';
+  const note=document.createElement('p');note.className='quick-pending';note.textContent='Not available for purchase yet.';note.setAttribute('role','status');
   finished.append(heading,description,format,amount,unavailable,note);grid.appendChild(finished);
+  // Explicit preview entry only; the Worker controls availability and never returns a live checkout.
+  if(new URLSearchParams(window.location.search).get('finished_unboxing_sandbox')==='1'){
+   const api='https://make-you-stop-upload.make-you-stop.workers.dev';
+   const key='unboxing_finished_reel';
+   note.textContent='Checking Sandbox availability…';
+   fetch(api+'/api/finished-unboxing/availability',{cache:'no-store'}).then(async response=>{
+    const info=await response.json();
+    if(!response.ok||info.available!==true||info.mode!=='sandbox'||info.product_key!==key||info.currency!=='usd'||info.amount!==3900)throw new Error('Unavailable');
+    unavailable.disabled=false;unavailable.textContent='Test checkout — US$39';unavailable.style.opacity='1';unavailable.style.cursor='pointer';
+    note.textContent='Sandbox only. Pay with a test card, then upload your own photos or clips.';
+    unavailable.addEventListener('click',async()=>{
+     if(unavailable.disabled)return;
+     unavailable.disabled=true;note.textContent='Preparing secure Sandbox checkout…';
+     try{
+      const response=await fetch(api+'/api/shop-intents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_key:key,source:'finished_unboxing_payment_first'})});
+      const result=await response.json();
+      if(!response.ok||result.success!==true||result.mode!=='sandbox'||result.product_key!==key||typeof result.intent_id!=='string'||!/^intent_[A-Za-z0-9_-]+$/.test(result.intent_id))throw new Error('Unavailable');
+      const url=new URL(result.checkout_url);
+      if(url.origin!=='https://buy.stripe.com'||!/^\/test_[A-Za-z0-9]+$/.test(url.pathname)||url.searchParams.get('client_reference_id')!==result.intent_id||url.searchParams.size!==1||url.hash||url.username||url.password)throw new Error('Invalid Sandbox checkout');
+      window.location.assign(url.toString());
+     }catch{note.textContent='Sandbox checkout is not ready. No payment has been started.';unavailable.disabled=true;unavailable.textContent='Unavailable';}
+    });
+   }).catch(()=>{note.textContent='Sandbox checkout is not ready.';});
+  }
  }
  }
  const dialog=$('#quickSampleDialog');dialog.querySelector('.sample-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>$('#quickSampleMedia').replaceChildren());
