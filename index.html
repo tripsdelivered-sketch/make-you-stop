@@ -863,6 +863,17 @@ function renderQuickShop(){
  else tile.append(h,desc,price,link);
  const example=document.createElement('button');example.type='button';example.className='quick-example';example.textContent='View example';example.addEventListener('click',()=>openQuickSample(p,link));tile.append(example);
  grid.appendChild(tile);
+ // Preview listing only: a separate product, deliberately not in the purchasable catalogue.
+ if(key==='unboxing_product_reveal'){
+  const finished=document.createElement('article');finished.className='quick-shop-tile';finished.dataset.plannedProduct='unboxing_finished_reel';
+  const heading=document.createElement('h3');heading.textContent='Unboxing / Product Reveal — Finished Reel';
+  const description=document.createElement('p');description.textContent='You supply the product photos or clips. We create a finished vertical reveal with storytelling, on-screen wording and transitions.';
+  const format=document.createElement('p');format.textContent='Planned: 1080 × 1920 MP4, silent; add your own platform audio.';
+  const amount=document.createElement('div');amount.className='quick-price';amount.textContent='US$39';
+  const unavailable=document.createElement('button');unavailable.type='button';unavailable.disabled=true;unavailable.textContent='Coming soon';unavailable.style.opacity='.65';unavailable.style.cursor='not-allowed';
+  const note=document.createElement('p');note.className='quick-pending';note.textContent='Not available for purchase yet.';
+  finished.append(heading,description,format,amount,unavailable,note);grid.appendChild(finished);
+ }
  }
  const dialog=$('#quickSampleDialog');dialog.querySelector('.sample-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>$('#quickSampleMedia').replaceChildren());
  const chooseQuickAudience=next=>{
